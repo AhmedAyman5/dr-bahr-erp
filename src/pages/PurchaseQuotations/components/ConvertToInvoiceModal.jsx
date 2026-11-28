@@ -19,6 +19,7 @@ import ErrorState from "../../../components/ui/ErrorState";
 import Input from "../../../components/ui/Input";
 import LoadingState from "../../../components/ui/LoadingState";
 import Modal from "../../../components/ui/Modal";
+import RadioCards from "../../../components/ui/RadioCards";
 import Select from "../../../components/ui/Select";
 import useLoadData from "../../../hooks/useLoadData";
 import { todayDay } from "../../../utils/dates";
@@ -31,6 +32,7 @@ const PAYMENT_HINTS = {
   CASH: "يُسجَّل المدفوع = صافي الفاتورة",
   CREDIT: "المدفوع 0، ويمكن تعديله في الفاتورة قبل الترحيل",
 };
+const PAYMENT_OPTIONS = PAYMENT_TYPES.map((type) => ({ ...type, hint: PAYMENT_HINTS[type.value] }));
 
 function ConvertToInvoiceModal({ quotation, onClose, onConverted, onStatusConflict }) {
   const needsWarehouse = !quotation.warehouseId;
@@ -145,40 +147,16 @@ function ConvertToInvoiceModal({ quotation, onClose, onConverted, onStatusConfli
         </p>
         {formError && <Alert type="error">{formError}</Alert>}
 
-        <fieldset>
-          <legend className="mb-1 block text-sm font-medium text-slate-700">
-            طريقة الدفع
-            <span className="ms-1 text-red-600">*</span>
-          </legend>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {PAYMENT_TYPES.map((type) => {
-              const checked = form.paymentType === type.value;
-              return (
-                <label
-                  key={type.value}
-                  className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 transition-colors ${
-                    checked ? "border-primary bg-primary-soft" : "border-slate-300 hover:bg-slate-50"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name="paymentType"
-                    value={type.value}
-                    checked={checked}
-                    onChange={() => change({ paymentType: type.value })}
-                    disabled={saving}
-                    className="mt-1 accent-primary"
-                  />
-                  <span>
-                    <span className="block text-sm font-semibold text-slate-900">{type.label}</span>
-                    <span className="block text-xs text-slate-500">{PAYMENT_HINTS[type.value]}</span>
-                  </span>
-                </label>
-              );
-            })}
-          </div>
-          {fieldErrors.paymentType && <p className="mt-1 text-xs text-red-600">{fieldErrors.paymentType}</p>}
-        </fieldset>
+        <RadioCards
+          legend="طريقة الدفع"
+          name="paymentType"
+          required
+          options={PAYMENT_OPTIONS}
+          value={form.paymentType}
+          onChange={(paymentType) => change({ paymentType })}
+          error={fieldErrors.paymentType}
+          disabled={saving}
+        />
 
         <DateInput
           label="تاريخ الفاتورة"

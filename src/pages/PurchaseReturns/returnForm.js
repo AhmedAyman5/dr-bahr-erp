@@ -1,6 +1,7 @@
 // Plain functions of the purchase return pages (PurchaseReturnForm / components/ReturnEditor / details):
 // starting values, the unsaved-changes check, the live totals preview of both kinds, the client validation and the
-// stock checks ("المتاح في المخزن"). No React, no API calls. The body is built in purchaseReturnsApi.js.
+// server error fields. No React, no API calls. The body is built in purchaseReturnsApi.js; the stock checks
+// ("المتاح في المخزن") are in returnStock.js.
 //
 // The form object (every number is the typed text):
 //   { kind: "linked" | "free",                                 // من فاتورة شراء / بدون فاتورة (fixed after creation)
@@ -10,16 +11,10 @@
 //     supplierId, branchId, warehouseId,                       // not linked
 //     discountType: "percent" | "amount", discount, tax,       // not linked (linked: the invoice's)
 //     lines: [line objects, utils/documentLines.js] }          // not linked
-import { todayDay } from "../../utils/dates";
-import { calcDocumentTotals, calcLineTotal, roundHalfUp } from "../../utils/documentTotals";
-import {
-  LINE_NOTES_MAX,
-  filledLineIndexes,
-  lineFromServer,
-  newLine,
-  validateLines,
-  validatePercent,
-} from "../../utils/documentLines";
+import { toDay, todayDay } from "../../utils/dates";
+import { calcDocumentTotals, calcLineTotal, roundHalfUp, toNumber } from "../../utils/documentTotals";
+import { LINE_NOTES_MAX, filledLineIndexes, lineFromServer, newLine, validateLines } from "../../utils/documentLines";
+import { autoWarehouseId, discountFromServer, validateDiscountAndTax } from "../../utils/documents";
 import { validateMoney } from "../../utils/money";
 
 export const REASON_MAX = 250;
@@ -37,33 +32,40 @@ export const INVOICE_NOT_POSTED =
 
 const DECIMALS_4 = { maxDecimals: 4 };
 
-// An API day ("2026-11-20T00:00:00.000Z") → "2026-11-20" (never through a Date: the day must not shift).
-export function toDay(value) {
-  return value ? value.slice(0, 10) : "";
-}
+// Server errors → the form (ReturnEditor's handleSaveError):
+// a server line field → the field name of a not-linked line object (utils/documentLines.js);
+export const FREE_LINE_FIELDS = {
+  productId: "productId",
+  itemUnitId: "itemUnitId",
+  quantity: "quantity",
+  unitCost: "price",
+  notes: "notes",
+};
+// a server line field → the field of a linked row (form.quantities[lineId]);
+export const LINKED_ROW_FIELDS = { quantity: "quantity", notes: "notes", purchaseInvoiceLineId: "quantity" };
+// a server header field → the form field that shows its error;
+export const HEADER_FIELDS = {
+  returnDate: "returnDate",
+  purchaseInvoiceId: "purchaseInvoiceId",
+  supplierId: "supplierId",
+  branchId: "branchId",
+  warehouseId: "warehouseId",
+  discountPercent: "discount",
+  discountValue: "discount",
+  taxPercent: "tax",
+  refundAmount: "refundAmount",
+  reason: "reason",
+  notes: "notes",
+};
+// a not-linked dropdown choice that no longer exists (DOES_NOT_EXIST): what to clear.
+export const CLEAR_ON_MISSING = {
+  supplierId: { supplierId: "" },
+  branchId: { branchId: "", warehouseId: "" },
+  warehouseId: { warehouseId: "" },
+};
 
 function isBlank(text) {
   return String(text ?? "").trim() === "";
-}
-
-// A typed number → a number, or null when it is not a plain number.
-function toNumber(text) {
-  const value = String(text ?? "").trim();
-  return /^\d+(\.\d+)?$/.test(value) ? Number(value) : null;
-}
-
-export function getDefaultCurrency(currencies) {
-  return currencies.find((currency) => currency.isDefault) ?? null;
-}
-
-// The warehouses of a branch; the only one is chosen by itself.
-export function getBranchWarehouses(inventories, branchId) {
-  return inventories.filter((inventory) => inventory.branchId === branchId);
-}
-
-export function autoWarehouseId(inventories, branchId) {
-  const warehouses = branchId ? getBranchWarehouses(inventories, branchId) : [];
-  return warehouses.length === 1 ? warehouses[0].id : "";
 }
 
 // The saved lines of a linked return → { [invoiceLineId]: { quantity, notes, notesOpen } }. Two saved lines on the
@@ -121,16 +123,6 @@ export function getInitialForm(ret, lists, invoiceId = "") {
       quantities: quantitiesFromLines(ret.lines),
     };
   }
-  // The server stores the computed amount in discountValue: a percent above 0 means percent mode.
-  const percent = Number(ret.discountPercent);
-  const amount = Number(ret.discountValue);
-  let discountType = "percent";
-  let discount = "0";
-  if (percent > 0) discount = String(ret.discountPercent);
-  else if (amount > 0) {
-    discountType = "amount";
-    discount = String(ret.discountValue);
-  }
   return {
     ...common,
     kind: "free",
@@ -138,8 +130,7 @@ export function getInitialForm(ret, lists, invoiceId = "") {
     supplierId: ret.supplierId,
     branchId: ret.branchId,
     warehouseId: ret.warehouseId,
-    discountType,
-    discount,
+    ...discountFromServer(ret),
     tax: String(ret.taxPercent ?? "0"),
     lines: ret.lines.map((line) => lineFromServer(line, line.unitCost)),
   };
@@ -291,16 +282,7 @@ export function validateForm(form, invalidDates, linked = {}) {
     if (!form.supplierId) errors.supplierId = "اختر المورد";
     if (!form.branchId) errors.branchId = "اختر الفرع";
     if (!form.warehouseId) errors.warehouseId = "اختر المخزن";
-    if (form.discountType === "percent") {
-      const error = validatePercent(form.discount);
-      if (error) errors.discount = error;
-    } else {
-      const error = validateMoney(form.discount, { min: 0 });
-      if (error) errors.discount = error;
-      else if (Number(form.discount || 0) > preview.subTotal) errors.discount = "قيمة الخصم أكبر من الإجمالي";
-    }
-    const taxError = validatePercent(form.tax);
-    if (taxError) errors.tax = taxError;
+    Object.assign(errors, validateDiscountAndTax(form, preview.subTotal));
     const lines = validateLines(form.lines);
     lineErrors = lines.errors;
     if (lines.filledCount === 0) linesError = "يجب إضافة بند واحد على الأقل";
@@ -315,74 +297,4 @@ export function validateForm(form, invalidDates, linked = {}) {
     linesError,
     ok: Object.keys(errors).length === 0 && !hasLineErrors && !linesError,
   };
-}
-
-// ─── Stock ("المتاح في المخزن") ──────────────────────────────────────────────────────────────────────────────
-
-// The stock rows of a warehouse (GET /product-inventory/inventory/:id) → Map productId → { quantity, costPrice }
-// (pieces, the average cost). A product that is not in the warehouse has no entry (= 0 available).
-export function toStockMap(stockRows) {
-  return new Map(
-    (stockRows ?? []).map((row) => [row.productId, { quantity: Number(row.quantity), costPrice: row.costPrice }]),
-  );
-}
-
-// The pieces this return needs per STOCK product: Map productId → pieces (lines of the same product added up).
-// items = [{ productId, itemType, quantity (number), factor (number) }] — one per line with a valid quantity.
-export function piecesByProduct(items) {
-  const needed = new Map();
-  for (const item of items) {
-    if (item.itemType !== "STOCK" || !(item.quantity > 0) || !(item.factor > 0)) continue;
-    needed.set(item.productId, roundHalfUp((needed.get(item.productId) ?? 0) + item.quantity * item.factor, 4));
-  }
-  return needed;
-}
-
-// The products whose needed pieces are more than the warehouse has → Set of productIds.
-export function getShortProducts(needed, stockMap) {
-  const short = new Set();
-  for (const [productId, pieces] of needed) {
-    if (pieces > (stockMap.get(productId)?.quantity ?? 0)) short.add(productId);
-  }
-  return short;
-}
-
-// Linked form rows → piecesByProduct items (product / factor from the invoice line).
-export function linkedStockItems(form, invoice) {
-  return (invoice?.lines ?? []).flatMap((line) => {
-    const quantity = rowQuantity(form, line.id);
-    if (quantity === null) return [];
-    return [
-      { productId: line.productId, itemType: line.product?.itemType, quantity, factor: Number(line.unitFactor) },
-    ];
-  });
-}
-
-// Not-linked form lines → piecesByProduct items. The factor comes from the loaded units of the product (the primary
-// unit is 1 even before they load); a line whose factor is not known yet is skipped.
-export function freeStockItems(form, productById, unitsByProduct) {
-  return form.lines.flatMap((line) => {
-    const quantity = toNumber(line.quantity);
-    const product = productById.get(line.productId);
-    if (!product || !line.itemUnitId || quantity === null || quantity <= 0) return [];
-    const unit = unitsByProduct[line.productId]?.units?.find((item) => item.itemUnitId === line.itemUnitId);
-    const factor = unit ? Number(unit.factor) : line.itemUnitId === product.primaryItemUnitId ? 1 : null;
-    if (factor === null) return [];
-    return [{ productId: line.productId, itemType: product.itemType, quantity, factor }];
-  });
-}
-
-// Details page (a DRAFT): the numbers (from 1) of the STOCK lines whose product needs more pieces (all its lines
-// added up) than the warehouse has now. Posting would refuse them (INSUFFICIENT_STOCK).
-export function getShortLines(ret, stockRows) {
-  const needed = piecesByProduct(
-    ret.lines.map((line) => ({
-      productId: line.productId,
-      itemType: line.product?.itemType,
-      quantity: Number(line.baseQuantity),
-      factor: 1,
-    })),
-  );
-  const short = getShortProducts(needed, toStockMap(stockRows));
-  return ret.lines.flatMap((line, index) => (short.has(line.productId) ? [index + 1] : []));
 }

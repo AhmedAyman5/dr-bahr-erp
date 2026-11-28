@@ -1,0 +1,62 @@
+// Plain helpers shared by the document pages (quotations, invoices, returns): the header discount of a saved
+// document, the header discount / tax checks, the options of the header dropdowns, the default currency and the
+// warehouses of a branch. No React, no API calls. The line helpers are in utils/documentLines.js.
+import { validatePercent } from "./documentLines";
+import { validateMoney } from "./money";
+
+// A saved document's header discount → the form's { discountType, discount }.
+// The server stores the COMPUTED amount in discountValue, so a percent above 0 means percent mode.
+export function discountFromServer(saved) {
+  if (Number(saved.discountPercent) > 0) return { discountType: "percent", discount: String(saved.discountPercent) };
+  if (Number(saved.discountValue) > 0) return { discountType: "amount", discount: String(saved.discountValue) };
+  return { discountType: "percent", discount: "0" };
+}
+
+// The header discount / tax checks of a form (TotalsBox's inputs). subTotal = the preview's subTotal: a discount
+// amount can't be bigger. → { discount?, tax? } (only the fields with an error)
+export function validateDiscountAndTax(form, subTotal) {
+  const errors = {};
+  if (form.discountType === "percent") {
+    const error = validatePercent(form.discount);
+    if (error) errors.discount = error;
+  } else {
+    const error = validateMoney(form.discount, { min: 0 });
+    if (error) errors.discount = error;
+    else if (Number(form.discount || 0) > subTotal) errors.discount = "قيمة الخصم أكبر من الإجمالي";
+  }
+  const taxError = validatePercent(form.tax);
+  if (taxError) errors.tax = taxError;
+  return errors;
+}
+
+// Suppliers → SearchSelect options: the name, the code under it, found by its code too.
+export function toSupplierOptions(suppliers) {
+  return suppliers.map((supplier) => ({
+    value: supplier.id,
+    label: supplier.name,
+    sub: supplier.code,
+    keywords: supplier.code,
+  }));
+}
+
+// options + the saved choice when it is not in them (deleted) → { options, missing }.
+// The Select shows it as "<name> (محذوف)"; missing → the page grays it (selectClassName="text-slate-400").
+export function withMissing(options, value, savedName) {
+  if (!value || options.some((option) => option.value === value)) return { options, missing: false };
+  return { options: [...options, { value, label: `${savedName || "محذوف"} (محذوف)` }], missing: true };
+}
+
+export function getDefaultCurrency(currencies) {
+  return currencies.find((currency) => currency.isDefault) ?? null;
+}
+
+// The warehouses of a branch.
+export function getBranchWarehouses(inventories, branchId) {
+  return inventories.filter((inventory) => inventory.branchId === branchId);
+}
+
+// The warehouse chosen by itself for a branch: its only warehouse, else "" (the user chooses).
+export function autoWarehouseId(inventories, branchId) {
+  const warehouses = branchId ? getBranchWarehouses(inventories, branchId) : [];
+  return warehouses.length === 1 ? warehouses[0].id : "";
+}

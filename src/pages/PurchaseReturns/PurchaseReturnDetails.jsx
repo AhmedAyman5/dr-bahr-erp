@@ -1,6 +1,5 @@
 // One purchase return (مرتجع شراء): /purchase-returns/:id — read only, with the actions.
-// The buttons follow the state machine (week2flow §6.3):
-//   DRAFT      تعديل · ترحيل · حذف       POSTED  إلغاء المرتجع       CANCELLED  (nothing)
+// The buttons follow the state machine (week2flow §6.3): returnActions.js.
 // ترحيل takes every STOCK line OUT of the warehouse at the current average cost (the average does not change);
 // إلغاء المرتجع puts them back at the same cost, and the quantities can be returned again on the invoice.
 // After an action the return the server returned is shown right away (no reload). 409 INVALID_STATUS (someone changed
@@ -10,22 +9,19 @@
 // - STOCK lines that need more pieces than the warehouse has now (posting would refuse them).
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ClipboardList, Pencil, Send, Trash2, XCircle } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import DocumentActions from "../../components/documents/DocumentActions";
 import TotalsBox from "../../components/documents/TotalsBox";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
-import DataTable from "../../components/ui/DataTable";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
-import StackedCell from "../../components/ui/StackedCell";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useRouteMessage from "../../hooks/useRouteMessage";
-import { getErrorMessage, getLineError } from "../../utils/errors";
-import { formatDateTime, formatDay, formatMoney, formatNumber, formatQuantity } from "../../utils/format";
+import { getDefaultCurrency } from "../../utils/documents";
+import { getErrorMessage, getLineError, isNotFoundError } from "../../utils/errors";
 import {
   cancelPurchaseReturn,
   deletePurchaseReturn,
@@ -36,21 +32,21 @@ import {
   getWarehouseStock,
   postPurchaseReturn,
 } from "./purchaseReturnsApi";
-import { INVOICE_NOT_POSTED, getDefaultCurrency, getShortLines } from "./returnForm";
+import { getReturnActions } from "./returnActions";
+import { INVOICE_NOT_POSTED } from "./returnForm";
+import { getShortLines } from "./returnStock";
+import ReturnInfo from "./components/ReturnInfo";
+import ReturnLinesCard from "./components/ReturnLinesCard";
 
 const LIST_LINK = "/purchase-returns";
 const INVOICE_NO_LONGER_POSTED = "الفاتورة الأصلية لم تعد مُرحّلة";
-
-function isNotFound(err) {
-  return err?.response?.status === 404;
-}
 
 // The linked invoice (its currency + status), or { missing: true } when it was deleted.
 async function loadInvoice(invoiceId) {
   try {
     return { invoice: await getPurchaseInvoice(invoiceId) };
   } catch (err) {
-    if (isNotFound(err)) return { invoice: null, missing: true };
+    if (isNotFoundError(err)) return { invoice: null, missing: true };
     throw err;
   }
 }
@@ -60,7 +56,7 @@ async function loadStock(warehouseId) {
   try {
     return await getWarehouseStock(warehouseId);
   } catch (err) {
-    if (isNotFound(err)) return null;
+    if (isNotFoundError(err)) return null;
     throw err;
   }
 }
@@ -72,7 +68,7 @@ async function loadDetails(id) {
   try {
     ret = await getPurchaseReturn(id);
   } catch (err) {
-    if (isNotFound(err)) return { ret: null };
+    if (isNotFoundError(err)) return { ret: null };
     throw err;
   }
   const [currencies, products, linked, stockRows] = await Promise.all([
@@ -90,28 +86,6 @@ async function loadDetails(id) {
     invoiceMissing: Boolean(linked.missing),
     stockRows,
   };
-}
-
-function renderMoney4(value) {
-  return <span dir="ltr">{formatMoney(value, { maxDecimals: 4 })}</span>;
-}
-
-// "admin — 26 نوفمبر 2026 في 7:34 م". <bdi> keeps a Latin username and the date's digits in their own order.
-function renderUserAndDate(user, date) {
-  return (
-    <>
-      <bdi>{user?.username ?? "-"}</bdi> — <bdi>{formatDateTime(date)}</bdi>
-    </>
-  );
-}
-
-function InfoItem({ label, children, wide = false }) {
-  return (
-    <div className={wide ? "sm:col-span-2 lg:col-span-3" : ""}>
-      <dt className="text-xs font-medium text-slate-500">{label}</dt>
-      <dd className="mt-0.5 text-sm text-slate-900">{children}</dd>
-    </div>
-  );
 }
 
 function PurchaseReturnDetails() {
@@ -140,7 +114,7 @@ function PurchaseReturnDetails() {
     const lineError = getLineError(err);
     setErrorLineIndex(lineError ? lineError.lineIndex : null);
     // Someone changed / deleted it meanwhile: show the real state.
-    if (err.response?.data?.code === "INVALID_STATUS" || isNotFound(err)) refresh();
+    if (err.response?.data?.code === "INVALID_STATUS" || isNotFoundError(err)) refresh();
   }
 
   function showUpdated(updated, message) {
@@ -185,198 +159,10 @@ function PurchaseReturnDetails() {
     }
   }
 
-  function getActions() {
-    const warehouse = ret.warehouse?.name ?? "المخزن";
-    const edit = {
-      key: "edit",
-      label: "تعديل",
-      icon: Pencil,
-      variant: "secondary",
-      to: `/purchase-returns/${ret.id}/edit`,
-    };
-    const postBlockedTitle = invoiceBlocked ? INVOICE_NOT_POSTED : shortText;
-    const post = {
-      key: "post",
-      label: "ترحيل",
-      icon: Send,
-      variant: "primary",
-      onClick: handlePost,
-      disabled: Boolean(postBlockedTitle),
-      title: postBlockedTitle || undefined,
-      confirm: {
-        title: "ترحيل المرتجع",
-        message: `سيتم إخراج كميات البنود من «${warehouse}» بمتوسط التكلفة الحالي. بعد الترحيل لا يمكن تعديل المرتجع أو حذفه، ويمكن إلغاؤه فقط.`,
-        confirmLabel: "ترحيل المرتجع",
-        confirmVariant: "primary",
-      },
-    };
-    const remove = {
-      key: "delete",
-      label: "حذف",
-      icon: Trash2,
-      variant: "danger-ghost",
-      onClick: handleDelete,
-      confirm: {
-        title: "حذف المرتجع",
-        message: `هل أنت متأكد من حذف مرتجع الشراء ${ret.code}؟`,
-        confirmLabel: "حذف المرتجع",
-      },
-    };
-    const cancel = {
-      key: "cancel",
-      label: "إلغاء المرتجع",
-      icon: XCircle,
-      variant: "danger-ghost",
-      onClick: handleCancel,
-      confirm: {
-        title: "إلغاء المرتجع",
-        message: `ستعود كميات المرتجع إلى «${warehouse}» بنفس التكلفة التي خرجت بها، وتصبح متاحة للإرجاع مرة أخرى على الفاتورة. لا يمكن التراجع عن الإلغاء.`,
-        confirmLabel: "إلغاء المرتجع",
-        cancelLabel: "رجوع",
-      },
-    };
-    const byStatus = { DRAFT: [edit, post, remove], POSTED: [cancel], CANCELLED: [] };
-    return byStatus[ret.status] ?? [];
-  }
-
-  function renderProduct(line) {
-    return (
-      <StackedCell
-        main={<span className="block max-w-56 whitespace-normal">{line.product?.name ?? "-"}</span>}
-        sub={
-          <>
-            {line.product?.code}
-            {line.product?.itemType === "SERVICE" && <span className="block">خدمة — لا تخرج من المخزن</span>}
-            {line.notes && <span className="block max-w-56 whitespace-normal">{line.notes}</span>}
-          </>
-        }
-      />
-    );
-  }
-
-  // Under the quantity: "= 24 قطعة" (factor ≠ 1) and, for a linked line, what the invoice line bought.
-  function renderQuantity(line) {
-    const pieces =
-      Number(line.unitFactor) !== 1
-        ? `= ${formatQuantity(line.baseQuantity)} ${data.primaryUnits.get(line.productId) || "بالوحدة الأساسية"}`
-        : "";
-    const source = line.purchaseInvoiceLine
-      ? `من بند الفاتورة: ${formatQuantity(line.purchaseInvoiceLine.quantity)} ${line.itemUnit?.name ?? ""}`
-      : "";
-    return (
-      <StackedCell
-        main={<span dir="ltr">{formatQuantity(line.quantity)}</span>}
-        sub={
-          pieces || source ? (
-            <>
-              {pieces && <span className="block">{pieces}</span>}
-              {source && <span className="block max-w-36 whitespace-normal">{source}</span>}
-            </>
-          ) : null
-        }
-      />
-    );
-  }
-
-  function getLineColumns() {
-    return [
-      { key: "number", label: "#", render: (_, index) => <span className="text-slate-500">{index + 1}</span> },
-      { key: "product", label: "الصنف", render: renderProduct },
-      {
-        key: "unit",
-        label: "الوحدة",
-        render: (line) => (
-          <StackedCell
-            main={line.itemUnit?.name ?? "-"}
-            sub={Number(line.unitFactor) !== 1 ? `المعامل ${formatNumber(line.unitFactor)}` : null}
-          />
-        ),
-      },
-      { key: "quantity", label: "الكمية", render: renderQuantity },
-      { key: "unitCost", label: "سعر الوحدة", render: (line) => renderMoney4(line.unitCost) },
-      {
-        key: "lineTotal",
-        label: "الإجمالي",
-        render: (line) => <span className="font-semibold">{renderMoney4(line.lineTotal)}</span>,
-      },
-    ];
-  }
-
-  // "كارت الصنف" of a STOCK line once its quantities moved (POSTED / CANCELLED).
-  function renderLineActions(line, index) {
-    if (line.product?.itemType !== "STOCK") return null;
-    return (
-      <Button
-        variant="ghost"
-        className="px-2"
-        to={`/item-card?product=${line.productId}&inventory=${ret.warehouseId}`}
-        title="كارت الصنف"
-        aria-label={`كارت الصنف — البند ${index + 1}`}
-      >
-        <ClipboardList size={16} />
-      </Button>
-    );
-  }
-
   // Linked: the invoice's currency (its amounts); not linked: the default currency.
   function currencyOf() {
     if (ret.purchaseInvoiceId) return data.invoice?.currency ?? null;
     return data.defaultCurrency;
-  }
-
-  function renderInfo() {
-    const invoice = ret.purchaseInvoice;
-    const currency = currencyOf();
-    return (
-      <section className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
-        <h2 className="mb-3 text-base font-semibold text-slate-900">بيانات المرتجع</h2>
-        <dl className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <InfoItem label="المورد">
-            <StackedCell main={ret.supplier?.name ?? "-"} sub={ret.supplier?.code} />
-          </InfoItem>
-          <InfoItem label="الفاتورة الأصلية">
-            {invoice ? (
-              <StackedCell
-                main={
-                  <Link to={`/purchase-invoices/${invoice.id}`} dir="ltr" className="font-medium text-primary hover:underline">
-                    {invoice.code}
-                  </Link>
-                }
-                sub={
-                  <>
-                    {formatDay(invoice.invoiceDate)}
-                    {invoice.supplierInvoiceNumber && (
-                      <>
-                        {" "}
-                        · فاتورة المورد <bdi>{invoice.supplierInvoiceNumber}</bdi>
-                      </>
-                    )}
-                  </>
-                }
-              />
-            ) : (
-              "بدون فاتورة"
-            )}
-          </InfoItem>
-          <InfoItem label="تاريخ المرتجع">{formatDay(ret.returnDate)}</InfoItem>
-          <InfoItem label="الفرع">{ret.branch?.name ?? "-"}</InfoItem>
-          <InfoItem label="المخزن">{ret.warehouse?.name ?? "-"}</InfoItem>
-          <InfoItem label="العملة">{currency ? `${currency.name} (${currency.code})` : "-"}</InfoItem>
-          <InfoItem label="سبب الإرجاع">{ret.reason || "—"}</InfoItem>
-          <InfoItem label="أنشأه">{renderUserAndDate(ret.createdByUser, ret.createdDate)}</InfoItem>
-          <InfoItem label="آخر تعديل">
-            {ret.modifiedByUser ? renderUserAndDate(ret.modifiedByUser, ret.modifiedDate) : "—"}
-          </InfoItem>
-          {ret.postedByUser && <InfoItem label="رحّله">{renderUserAndDate(ret.postedByUser, ret.postedDate)}</InfoItem>}
-          {ret.cancelledByUser && (
-            <InfoItem label="ألغاه">{renderUserAndDate(ret.cancelledByUser, ret.cancelledDate)}</InfoItem>
-          )}
-          <InfoItem label="ملاحظات" wide>
-            <span className="whitespace-pre-line">{ret.notes || "—"}</span>
-          </InfoItem>
-        </dl>
-      </section>
-    );
   }
 
   function renderContent() {
@@ -394,7 +180,6 @@ function PurchaseReturnDetails() {
         />
       );
     }
-    const moved = ret.status !== "DRAFT";
     const currency = currencyOf();
     const isDefaultCurrency = !currency || currency.id === data.defaultCurrency?.id;
     return (
@@ -413,16 +198,8 @@ function PurchaseReturnDetails() {
             </Link>
           </Alert>
         )}
-        {renderInfo()}
-        <section className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
-          <h2 className="mb-3 text-base font-semibold text-slate-900">البنود</h2>
-          <DataTable
-            columns={getLineColumns()}
-            rows={ret.lines}
-            renderActions={moved ? renderLineActions : undefined}
-            rowClassName={(_, index) => (index === errorLineIndex ? "bg-red-50" : "")}
-          />
-        </section>
+        <ReturnInfo ret={ret} currency={currency} />
+        <ReturnLinesCard ret={ret} primaryUnits={data.primaryUnits} errorLineIndex={errorLineIndex} />
         <TotalsBox
           subTotal={ret.subTotal}
           discountValue={ret.discountValue}
@@ -449,13 +226,20 @@ function PurchaseReturnDetails() {
   ) : (
     "مرتجع شراء"
   );
+  const actions = ready
+    ? getReturnActions(ret, invoiceBlocked ? INVOICE_NOT_POSTED : shortText, {
+        onPost: handlePost,
+        onCancel: handleCancel,
+        onDelete: handleDelete,
+      })
+    : [];
 
   return (
     <div>
       <PageHeader
         title={title}
         back={{ to: LIST_LINK, label: "مرتجعات الشراء" }}
-        action={ready && <DocumentActions key={ret.status} actions={getActions()} />}
+        action={ready && <DocumentActions key={ret.status} actions={actions} />}
       />
       {successMessage && (
         <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>

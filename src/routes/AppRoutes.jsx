@@ -6,37 +6,42 @@
 // protects full-page forms from losing typed data. The route tree is written with <Route> elements as before
 // (createRoutesFromElements); the guards still check on every render (ProtectedRoute, PublicOnlyRoute,
 // RoleRoute). A page that crashes while rendering shows RouteError (Arabic) instead of the router's own screen.
+import { lazy } from "react";
 import { Route, RouterProvider, createBrowserRouter, createRoutesFromElements } from "react-router-dom";
 import MainLayout from "../components/layout/MainLayout";
-import Branches from "../pages/Branches/Branches";
-import Categories from "../pages/Categories/Categories";
-import Currencies from "../pages/Currencies/Currencies";
-import Customers from "../pages/Customers/Customers";
-import Employees from "../pages/Employees/Employees";
 import Home from "../pages/Home/Home";
-import Inventories from "../pages/Inventories/Inventories";
-import ItemCard from "../pages/ItemCard/ItemCard";
-import ItemUnits from "../pages/ItemUnits/ItemUnits";
 import Login from "../pages/Login/Login";
 import NotFound from "../pages/NotFound/NotFound";
-import ProductStock from "../pages/ProductStock/ProductStock";
-import Products from "../pages/Products/Products";
-import PurchaseInvoiceDetails from "../pages/PurchaseInvoices/PurchaseInvoiceDetails";
-import PurchaseInvoiceForm from "../pages/PurchaseInvoices/PurchaseInvoiceForm";
-import PurchaseInvoices from "../pages/PurchaseInvoices/PurchaseInvoices";
-import PurchaseReturnDetails from "../pages/PurchaseReturns/PurchaseReturnDetails";
-import PurchaseReturnForm from "../pages/PurchaseReturns/PurchaseReturnForm";
-import PurchaseReturns from "../pages/PurchaseReturns/PurchaseReturns";
-import PurchaseQuotationDetails from "../pages/PurchaseQuotations/PurchaseQuotationDetails";
-import PurchaseQuotationForm from "../pages/PurchaseQuotations/PurchaseQuotationForm";
-import PurchaseQuotations from "../pages/PurchaseQuotations/PurchaseQuotations";
-import StockMovements from "../pages/StockMovements/StockMovements";
-import Suppliers from "../pages/Suppliers/Suppliers";
-import Users from "../pages/Users/Users";
 import ProtectedRoute from "./ProtectedRoute";
 import PublicOnlyRoute from "./PublicOnlyRoute";
 import RoleRoute from "./RoleRoute";
 import RouteError from "./RouteError";
+
+// Code splitting: every page below is its own file in the build, downloaded the first time it opens (MainLayout
+// shows LoadingState meanwhile; a link keeps the current page on screen until the new one is ready). The login page,
+// the home page, NotFound, the layout and the guards stay in the main file. A new page is added the same way.
+const Branches = lazy(() => import("../pages/Branches/Branches"));
+const Categories = lazy(() => import("../pages/Categories/Categories"));
+const Currencies = lazy(() => import("../pages/Currencies/Currencies"));
+const Customers = lazy(() => import("../pages/Customers/Customers"));
+const Employees = lazy(() => import("../pages/Employees/Employees"));
+const Inventories = lazy(() => import("../pages/Inventories/Inventories"));
+const ItemCard = lazy(() => import("../pages/ItemCard/ItemCard"));
+const ItemUnits = lazy(() => import("../pages/ItemUnits/ItemUnits"));
+const ProductStock = lazy(() => import("../pages/ProductStock/ProductStock"));
+const Products = lazy(() => import("../pages/Products/Products"));
+const PurchaseInvoiceDetails = lazy(() => import("../pages/PurchaseInvoices/PurchaseInvoiceDetails"));
+const PurchaseInvoiceForm = lazy(() => import("../pages/PurchaseInvoices/PurchaseInvoiceForm"));
+const PurchaseInvoices = lazy(() => import("../pages/PurchaseInvoices/PurchaseInvoices"));
+const PurchaseReturnDetails = lazy(() => import("../pages/PurchaseReturns/PurchaseReturnDetails"));
+const PurchaseReturnForm = lazy(() => import("../pages/PurchaseReturns/PurchaseReturnForm"));
+const PurchaseReturns = lazy(() => import("../pages/PurchaseReturns/PurchaseReturns"));
+const PurchaseQuotationDetails = lazy(() => import("../pages/PurchaseQuotations/PurchaseQuotationDetails"));
+const PurchaseQuotationForm = lazy(() => import("../pages/PurchaseQuotations/PurchaseQuotationForm"));
+const PurchaseQuotations = lazy(() => import("../pages/PurchaseQuotations/PurchaseQuotations"));
+const StockMovements = lazy(() => import("../pages/StockMovements/StockMovements"));
+const Suppliers = lazy(() => import("../pages/Suppliers/Suppliers"));
+const Users = lazy(() => import("../pages/Users/Users"));
 
 const router = createBrowserRouter(
   createRoutesFromElements(

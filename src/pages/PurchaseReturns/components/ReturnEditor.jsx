@@ -1,115 +1,50 @@
 // The purchase return form (new + edit) as a full page: header card, the lines, the totals (+ the refund), a sticky
 // save bar. Rendered by PurchaseReturnForm once its data is loaded, so the form state starts from it.
 // Same pattern as the invoice form (pages/PurchaseInvoices/components/InvoiceEditor), with two kinds:
-// - LINKED (من فاتورة شراء): the invoice (GET /purchase-invoices/:id) + what is left to return (/returnable) load when
-//   it is chosen; components/InvoiceReturnLines shows one row per invoice line. The totals preview uses the invoice's
-//   discount SHARE and tax % (read only, "من الفاتورة"). Other DRAFT returns of the invoice → an amber note (the
-//   first one posted takes the quantity).
+// - LINKED (من فاتورة شراء): components/InvoiceReturnLines shows one row per line of the chosen invoice; the totals
+//   preview uses the invoice's discount SHARE and tax % (read only, "من الفاتورة").
 // - NOT LINKED (بدون فاتورة): LinesTable without the line discount column + the header discount / tax like an invoice.
-// - Both: the stock of the warehouse (GET /product-inventory/inventory/:id) under each product ("المتاح في المخزن"),
-//   amber when this return needs more (a warning only); المبلغ المسترد نقدًا in the totals.
-// - A linked return whose invoice is no longer POSTED (cancelled / deleted meanwhile): amber alert, حفظ disabled
-//   (leaving still asks about unsaved changes). A new return from a link (?invoice=) to an invoice that is not
-//   POSTED: a clear message + a link back to it.
+// - Both: the warehouse stock under each product ("المتاح في المخزن", amber when this return needs more: a warning);
+//   المبلغ المسترد نقدًا in the totals.
+// What loads while the form is filled (the invoice + returnable, the invoice picker, the stock): ../useReturnFormData.
+// A linked return whose invoice is no longer POSTED (cancelled / deleted meanwhile): amber alert, حفظ disabled
+// (leaving still asks about unsaved changes).
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Save } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import Alert from "../../../components/ui/Alert";
-import Button from "../../../components/ui/Button";
-import EmptyState from "../../../components/ui/EmptyState";
-import ErrorState from "../../../components/ui/ErrorState";
-import LoadingState from "../../../components/ui/LoadingState";
-import TotalsBox from "../../../components/documents/TotalsBox";
+import FormSaveBar from "../../../components/documents/FormSaveBar";
 import LinesTable from "../../../components/documents/LinesTable";
+import SaveErrorAlert from "../../../components/documents/SaveErrorAlert";
+import SectionCard from "../../../components/documents/SectionCard";
 import UnsavedChangesDialog from "../../../components/ui/UnsavedChangesDialog";
-import useLoadData from "../../../hooks/useLoadData";
+import useProductUnits from "../../../hooks/useProductUnits";
 import useUnsavedChanges from "../../../hooks/useUnsavedChanges";
-import { filledLineIndexes } from "../../../utils/documentLines";
+import { clearChangedLineMarks, filledLineIndexes } from "../../../utils/documentLines";
+import { autoWarehouseId, getDefaultCurrency } from "../../../utils/documents";
 import { getErrorMessage, getLineError } from "../../../utils/errors";
-import { DOCUMENT_STATUSES, getLabel } from "../../../utils/labels";
+import { createPurchaseReturn, getProductUnits, updatePurchaseReturn } from "../purchaseReturnsApi";
 import {
-  createPurchaseReturn,
-  getPostedInvoices,
-  getProductUnits,
-  getPurchaseInvoice,
-  getReturnable,
-  getWarehouseStock,
-  updatePurchaseReturn,
-} from "../purchaseReturnsApi";
-import {
+  CLEAR_ON_MISSING,
+  FREE_LINE_FIELDS,
+  HEADER_FIELDS,
   INVOICE_NOT_POSTED,
-  autoWarehouseId,
-  freeStockItems,
-  getDefaultCurrency,
+  LINKED_ROW_FIELDS,
   getInitialForm,
   getPreview,
-  getShortProducts,
   isFormDirty,
-  linkedStockItems,
-  piecesByProduct,
   sentLineIds,
-  toStockMap,
   validateForm,
 } from "../returnForm";
+import useReturnFormData from "../useReturnFormData";
+import InvoiceBlockedAlert from "./InvoiceBlockedAlert";
 import InvoiceReturnLines from "./InvoiceReturnLines";
+import LinkedReturnLines from "./LinkedReturnLines";
 import ReturnHeaderFields from "./ReturnHeaderFields";
+import ReturnTotals from "./ReturnTotals";
 import StockHint from "./StockHint";
 
 const FORM_ID = "return-form";
 const CHECK_FIELDS = "راجع الحقول المحددة باللون الأحمر";
-const REFUND_HINT = "اتركه 0 لو سيُخصم المرتجع من حساب المورد";
-
-// A server line field → the field name of a not-linked line object (utils/documentLines.js).
-const FREE_LINE_FIELDS = { productId: "productId", itemUnitId: "itemUnitId", quantity: "quantity", unitCost: "price", notes: "notes" };
-// A server line field → the field of a linked row (form.quantities[lineId]).
-const LINKED_ROW_FIELDS = { quantity: "quantity", notes: "notes", purchaseInvoiceLineId: "quantity" };
-// A server header field → the form field that shows its error.
-const HEADER_FIELDS = {
-  returnDate: "returnDate",
-  purchaseInvoiceId: "purchaseInvoiceId",
-  supplierId: "supplierId",
-  branchId: "branchId",
-  warehouseId: "warehouseId",
-  discountPercent: "discount",
-  discountValue: "discount",
-  taxPercent: "tax",
-  refundAmount: "refundAmount",
-  reason: "reason",
-  notes: "notes",
-};
-// A not-linked dropdown choice that no longer exists (DOES_NOT_EXIST): what to clear.
-const CLEAR_ON_MISSING = {
-  supplierId: { supplierId: "" },
-  branchId: { branchId: "", warehouseId: "" },
-  warehouseId: { warehouseId: "" },
-};
-
-function isNotFound(err) {
-  return err?.response?.status === 404;
-}
-
-// The linked invoice + what is left to return, or { missing: true } (deleted / unknown id), or null (none chosen).
-async function loadInvoiceData(invoiceId) {
-  if (!invoiceId) return null;
-  try {
-    const [invoice, returnable] = await Promise.all([getPurchaseInvoice(invoiceId), getReturnable(invoiceId)]);
-    return { invoice, returnable };
-  } catch (err) {
-    if (isNotFound(err)) return { missing: true };
-    throw err;
-  }
-}
-
-// The stock of a warehouse, or null (none chosen / deleted warehouse: no hint).
-async function loadStock(warehouseId) {
-  if (!warehouseId) return null;
-  try {
-    return await getWarehouseStock(warehouseId);
-  } catch (err) {
-    if (isNotFound(err)) return null;
-    throw err;
-  }
-}
 
 function ReturnEditor({ ret, lists, initialUnits, linkInvoiceId, onRefreshLists }) {
   const navigate = useNavigate();
@@ -131,39 +66,13 @@ function ReturnEditor({ ret, lists, initialUnits, linkInvoiceId, onRefreshLists 
   const [highlightIndex, setHighlightIndex] = useState(null); // not linked
   const [highlightLineId, setHighlightLineId] = useState(null); // linked
   const [saving, setSaving] = useState(false);
-  // The units of each product used on a not-linked line (cached): { [productId]: { status, units } }.
-  const [unitsByProduct, setUnitsByProduct] = useState(initialUnits);
+  // The units of each product used on a not-linked line (cached).
+  const [unitsByProduct, loadUnits] = useProductUnits(initialUnits, getProductUnits);
 
   const isLinked = form.kind === "linked";
   const invoiceLocked = isLinked && kindLocked;
-
-  // The linked invoice (+ returnable), loaded whenever the chosen invoice changes.
-  const invoiceLoad = useLoadData(() => loadInvoiceData(isLinked ? form.purchaseInvoiceId : ""), [
-    isLinked ? form.purchaseInvoiceId : "",
-  ]);
-  const invoiceData = invoiceLoad.loading ? null : invoiceLoad.data;
-  const invoice = invoiceData?.invoice ?? null;
-  const returnable = invoiceData?.returnable ?? null;
-  const invoiceMissing = Boolean(invoiceData?.missing);
-  const invoiceNotPosted = Boolean(invoice) && invoice.status !== "POSTED";
-  const blocked = isLinked && (invoiceMissing || invoiceNotPosted);
-
-  // The invoice picker (new linked return): the newest 100 POSTED invoices, of one supplier when chosen.
-  const pickerOn = isLinked && !invoiceLocked;
-  const pickerLoad = useLoadData(() => (pickerOn ? getPostedInvoices(form.filterSupplierId) : []), [
-    pickerOn ? "on" : "off",
-    form.filterSupplierId,
-  ]);
-
-  // The stock of the return's warehouse (linked: the invoice's).
-  const warehouseId = isLinked ? (invoice?.warehouseId ?? "") : form.warehouseId;
-  const stockLoad = useLoadData(() => loadStock(warehouseId), [warehouseId]);
-  const stockReady = !stockLoad.loading && !stockLoad.error && Array.isArray(stockLoad.data);
-  const stockMap = toStockMap(stockReady ? stockLoad.data : []);
-  const needed = piecesByProduct(
-    isLinked ? linkedStockItems(form, invoice) : freeStockItems(form, productById, unitsByProduct),
-  );
-  const shortProducts = stockReady ? getShortProducts(needed, stockMap) : new Set();
+  const { invoiceLoad, invoice, returnable, invoiceMissing, blocked, picker, stockReady, stockMap, shortProducts } =
+    useReturnFormData(form, { invoiceLocked, productById, unitsByProduct });
 
   const dirty = isFormDirty(form, initialForm) || invalidDates.returnDate;
   const guard = useUnsavedChanges(dirty);
@@ -230,35 +139,13 @@ function ReturnEditor({ ret, lists, initialUnits, linkInvoiceId, onRefreshLists 
     if (linesError) setLinesError("");
   }
 
-  // A changed not-linked row loses its error marks. Adding / removing a row moves the rows: all marks go.
+  // A changed not-linked row loses its error marks (utils/documentLines.clearChangedLineMarks).
   function changeLines(lines) {
-    if (lines.length !== form.lines.length) {
-      setLineErrors([]);
-      setHighlightIndex(null);
-    } else {
-      const changedIndex = lines.findIndex((line, index) => line !== form.lines[index]);
-      if (changedIndex !== -1 && lineErrors[changedIndex]) {
-        const next = [...lineErrors];
-        next[changedIndex] = {};
-        setLineErrors(next);
-      }
-      if (changedIndex === highlightIndex) setHighlightIndex(null);
-    }
+    const marks = clearChangedLineMarks(form.lines, lines, lineErrors, highlightIndex);
+    setLineErrors(marks.lineErrors);
+    setHighlightIndex(marks.highlightIndex);
     setForm({ ...form, lines });
     if (linesError) setLinesError("");
-  }
-
-  async function loadUnits(productId, { retry = false } = {}) {
-    const cached = unitsByProduct[productId];
-    if (cached && !retry && cached.status !== "error") return;
-    setUnitsByProduct((old) => ({ ...old, [productId]: { status: "loading", units: [] } }));
-    let entry;
-    try {
-      entry = { status: "ready", units: await getProductUnits(productId) };
-    } catch (err) {
-      entry = { status: isNotFound(err) ? "missing" : "error", units: [] };
-    }
-    setUnitsByProduct((old) => ({ ...old, [productId]: entry }));
   }
 
   function handleLineError(err, message, code) {
@@ -364,93 +251,6 @@ function ReturnEditor({ ret, lists, initialUnits, linkInvoiceId, onRefreshLists 
     );
   }
 
-  // The amber alert of a linked return whose invoice can't be used.
-  function renderBlockedAlert() {
-    if (!blocked) return null;
-    if (isEdit) {
-      return (
-        <Alert type="warning" className="mb-4">
-          {INVOICE_NOT_POSTED}
-        </Alert>
-      );
-    }
-    const invoiceLink = (
-      <Link to={`/purchase-invoices/${form.purchaseInvoiceId}`} className="ms-1 font-medium underline">
-        عرض الفاتورة
-      </Link>
-    );
-    return (
-      <Alert type="warning" className="mb-4">
-        {invoiceMissing ? (
-          "فاتورة الشراء غير موجودة أو محذوفة"
-        ) : (
-          <>
-            لا يمكن عمل مرتجع من الفاتورة <span dir="ltr">{invoice.code}</span> لأن حالتها «
-            {getLabel(DOCUMENT_STATUSES, invoice.status)}»؛ المرتجع يكون من فاتورة مُرحّلة فقط.
-            {invoiceLink}
-          </>
-        )}
-      </Alert>
-    );
-  }
-
-  // Other DRAFT returns of the same invoice: the first one posted takes the quantity.
-  function renderOtherDrafts() {
-    const drafts = (invoice?.purchaseReturns ?? []).filter((item) => item.status === "DRAFT" && item.id !== ret?.id);
-    if (drafts.length === 0) return null;
-    return (
-      <Alert type="warning" className="mb-3">
-        توجد مرتجعات مسودة أخرى على هذه الفاتورة:{" "}
-        {drafts.map((item, index) => (
-          <span key={item.id}>
-            {index > 0 && "، "}
-            <Link to={`/purchase-returns/${item.id}`} dir="ltr" className="font-medium underline">
-              {item.code}
-            </Link>
-          </span>
-        ))}{" "}
-        — أول مرتجع يُرحَّل يأخذ الكمية
-      </Alert>
-    );
-  }
-
-  function renderLinkedLines() {
-    if (!form.purchaseInvoiceId) return <p className="text-sm text-slate-500">اختر فاتورة الشراء لعرض بنودها</p>;
-    if (invoiceLoad.loading) return <LoadingState message="جارٍ تحميل بنود الفاتورة..." />;
-    if (invoiceLoad.error) return <ErrorState message={invoiceLoad.error} onRetry={invoiceLoad.reload} />;
-    if (!invoice || !returnable) return null;
-    const anyLeft = returnable.lines.some((line) => Number(line.remainingQuantity) > 0);
-    if (!anyLeft) {
-      return (
-        <EmptyState
-          message="تم إرجاع كل بنود هذه الفاتورة بالكامل، لا توجد كميات متاحة للإرجاع"
-          action={
-            <Button to={`/purchase-invoices/${invoice.id}`} variant="secondary">
-              عرض الفاتورة
-            </Button>
-          }
-        />
-      );
-    }
-    return (
-      <>
-        {renderOtherDrafts()}
-        <InvoiceReturnLines
-          invoice={invoice}
-          returnable={returnable}
-          quantities={form.quantities}
-          onChange={changeRow}
-          lineTotals={preview.lineTotals}
-          errors={rowErrors}
-          highlightLineId={highlightLineId}
-          primaryUnitName={primaryUnitName}
-          renderStockHint={(line) => stockHintFor(line.productId, line.product?.itemType)}
-          disabled={saving || blocked}
-        />
-      </>
-    );
-  }
-
   function renderFreeLines() {
     return (
       <LinesTable
@@ -472,37 +272,19 @@ function ReturnEditor({ ret, lists, initialUnits, linkInvoiceId, onRefreshLists 
     );
   }
 
-  const refundRow = {
-    key: "refund",
-    label: "المبلغ المسترد نقدًا",
-    input: {
-      value: form.refundAmount,
-      onChange: (refundAmount) => changeHeader({ refundAmount }),
-      error: errors.refundAmount,
-      disabled: saving || blocked,
-      hint: REFUND_HINT,
-    },
-  };
-  const invoiceCurrency = invoice?.currency;
-  const currencyCaption =
-    isLinked && invoiceCurrency && invoiceCurrency.id !== defaultCurrency?.id
-      ? `المبالغ بعملة الفاتورة: ${invoiceCurrency.name} (${invoiceCurrency.code})`
-      : undefined;
   const saveTitle = blocked ? (isEdit ? INVOICE_NOT_POSTED : "اختر فاتورة شراء مُرحّلة") : undefined;
 
   return (
     <form id={FORM_ID} onSubmit={handleSubmit} noValidate>
-      {topError && (
-        <Alert type="error" className="mb-4">
-          {topError}
-          {statusBlocked && isEdit && (
-            <Link to={`/purchase-returns/${ret.id}`} className="ms-2 font-medium underline">
-              عرض التفاصيل
-            </Link>
-          )}
-        </Alert>
+      <SaveErrorAlert message={topError} detailsLink={statusBlocked && isEdit ? `/purchase-returns/${ret.id}` : null} />
+      {blocked && (
+        <InvoiceBlockedAlert
+          isEdit={isEdit}
+          invoiceId={form.purchaseInvoiceId}
+          invoice={invoice}
+          invoiceMissing={invoiceMissing}
+        />
       )}
-      {renderBlockedAlert()}
 
       <ReturnHeaderFields
         form={form}
@@ -512,8 +294,8 @@ function ReturnEditor({ ret, lists, initialUnits, linkInvoiceId, onRefreshLists 
         kindLocked={kindLocked}
         invoiceLocked={invoiceLocked}
         invoice={invoice}
-        pickerInvoices={pickerOn && !pickerLoad.loading ? (pickerLoad.data ?? []) : []}
-        pickerLoading={pickerOn && pickerLoad.loading}
+        pickerInvoices={picker.invoices}
+        pickerLoading={picker.loading}
         disabled={saving}
         onChange={changeHeader}
         onDateChange={changeDate}
@@ -522,75 +304,61 @@ function ReturnEditor({ ret, lists, initialUnits, linkInvoiceId, onRefreshLists 
         onInvoiceChange={changeInvoice}
         onBranchChange={changeBranch}
       />
-      {pickerOn && pickerLoad.error && (
+      {picker.error && (
         <Alert type="error" className="mb-4">
-          تعذر تحميل فواتير الشراء: {pickerLoad.error}
+          تعذر تحميل فواتير الشراء: {picker.error}
         </Alert>
       )}
 
-      <section className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
-        <h2 className="mb-3 text-base font-semibold text-slate-900">البنود</h2>
+      <SectionCard title="البنود">
         {linesError && (
           <Alert type="error" className="mb-3">
             {linesError}
           </Alert>
         )}
-        {isLinked ? renderLinkedLines() : renderFreeLines()}
-      </section>
-
-      {isLinked ? (
-        <TotalsBox
-          subTotal={preview.subTotal}
-          discountValue={preview.discountValue}
-          discountPercent={invoice?.discountPercent}
-          taxValue={preview.taxValue}
-          taxPercent={invoice?.taxPercent}
-          netTotal={preview.netTotal}
-          preview
-          ratesNote="من الفاتورة"
-          extraRows={[refundRow]}
-          currencyCaption={currencyCaption}
-        />
-      ) : (
-        <TotalsBox
-          subTotal={preview.subTotal}
-          discountValue={preview.discountValue}
-          taxValue={preview.taxValue}
-          netTotal={preview.netTotal}
-          editor={{
-            discountType: form.discountType,
-            discount: form.discount,
-            tax: form.tax,
-            errors: { discount: errors.discount, tax: errors.tax },
-            disabled: saving,
-            onDiscountTypeChange: (discountType) => changeHeader({ discountType, discount: "0" }),
-            onDiscountChange: (discount) => changeHeader({ discount }),
-            onTaxChange: (tax) => changeHeader({ tax }),
-          }}
-          extraRows={[refundRow]}
-        />
-      )}
-
-      {/* Save bar: stays at the bottom of the screen while the page scrolls (see InvoiceEditor). */}
-      <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 mt-6 flex items-center gap-2 border-t border-slate-200 bg-white px-4 py-3 lg:-bottom-6 lg:-mx-6 lg:-mb-6 lg:px-6">
-        {blocked ? (
-          // A disabled button shows no tooltip in every browser: the title sits on a wrapper.
-          <span title={saveTitle}>
-            <Button type="submit" disabled>
-              <Save size={16} />
-              حفظ
-            </Button>
-          </span>
+        {isLinked ? (
+          <LinkedReturnLines
+            invoiceId={form.purchaseInvoiceId}
+            invoiceLoad={invoiceLoad}
+            invoice={invoice}
+            returnable={returnable}
+            retId={ret?.id}
+          >
+            <InvoiceReturnLines
+              invoice={invoice}
+              returnable={returnable}
+              quantities={form.quantities}
+              onChange={changeRow}
+              lineTotals={preview.lineTotals}
+              errors={rowErrors}
+              highlightLineId={highlightLineId}
+              primaryUnitName={primaryUnitName}
+              renderStockHint={(line) => stockHintFor(line.productId, line.product?.itemType)}
+              disabled={saving || blocked}
+            />
+          </LinkedReturnLines>
         ) : (
-          <Button type="submit" loading={saving} disabled={isLinked && invoiceLoad.loading && Boolean(form.purchaseInvoiceId)}>
-            <Save size={16} />
-            حفظ
-          </Button>
+          renderFreeLines()
         )}
-        <Button variant="secondary" disabled={saving} onClick={() => navigate(cancelTo)}>
-          إلغاء
-        </Button>
-      </div>
+      </SectionCard>
+
+      <ReturnTotals
+        form={form}
+        errors={errors}
+        preview={preview}
+        invoice={invoice}
+        defaultCurrency={defaultCurrency}
+        saving={saving}
+        blocked={blocked}
+        onChange={changeHeader}
+      />
+
+      <FormSaveBar
+        saving={saving}
+        onCancel={() => navigate(cancelTo)}
+        saveDisabled={isLinked && invoiceLoad.loading && Boolean(form.purchaseInvoiceId)}
+        blockedTitle={saveTitle}
+      />
 
       <UnsavedChangesDialog guard={guard} />
     </form>

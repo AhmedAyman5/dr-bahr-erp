@@ -17,7 +17,7 @@
 //   // → { subTotal: 1500, discountValue: 150, taxValue: 189, netTotal: 1539 }
 
 // Text from an input → a number, or null when it is not a plain number ("" counts as 0 only where noted).
-function toNumber(text) {
+export function toNumber(text) {
   const value = String(text ?? "").trim();
   if (!/^\d+(\.\d+)?$/.test(value)) return null;
   return Number(value);

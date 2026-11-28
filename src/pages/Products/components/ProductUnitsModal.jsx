@@ -10,23 +10,19 @@
 //   refreshes its list and shows "الصنف غير موجود أو محذوف".
 //
 // One modal, two views (never a modal on top of a modal):
-// - list: the primary unit first (badge "أساسية", read-only), then the other units (تعديل / حذف);
-// - form: add / edit one unit. "رجوع" goes back to the list; it and X / Escape ask first when the
+// - list (components/ProductUnitsList): the primary unit first (badge "أساسية", read-only), then the other units
+//   (تعديل / حذف);
+// - form (components/ProductUnitForm, helpers in ../productUnits.js): add / edit one unit. "رجوع" goes back to the list; it and X / Escape ask first when the
 //   form has unsaved changes (Modal's onCancel + dirty).
 // Stock is always counted in the primary unit; the server converts with the factor.
 import { useState } from "react";
-import { Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import Alert from "../../../components/ui/Alert";
 import Button from "../../../components/ui/Button";
 import ConfirmDialog from "../../../components/ui/ConfirmDialog";
-import DataTable from "../../../components/ui/DataTable";
-import ErrorState from "../../../components/ui/ErrorState";
-import LoadingState from "../../../components/ui/LoadingState";
 import Modal from "../../../components/ui/Modal";
 import useAutoHideMessage from "../../../hooks/useAutoHideMessage";
 import useLoadData from "../../../hooks/useLoadData";
 import { getErrorMessage } from "../../../utils/errors";
-import { formatMoney, formatNumber } from "../../../utils/format";
 import { validateMoney } from "../../../utils/money";
 import {
   createProductUnit,
@@ -35,47 +31,16 @@ import {
   getProductUnits,
   updateProductUnit,
 } from "../productsApi";
+import { DECIMALS, FIELD_MESSAGES, FORM_FIELDS, getFactorError, getInitialForm } from "../productUnits";
 import ProductUnitForm from "./ProductUnitForm";
+import ProductUnitsList from "./ProductUnitsList";
 
 const FORM_ID = "product-unit-form";
-const DECIMALS = { maxDecimals: 4 };
 const UNIT_MISSING = "الوحدة غير موجودة أو محذوفة";
 
-// Field errors from the server that have their own text on this form (the rest: utils/errors.js).
-const FIELD_MESSAGES = {
-  "ALREADY_EXISTS:barcode": "الباركود مستخدم بالفعل",
-  "BELONGS_TO_DELETED:barcode": "هذا الباركود مرتبط بوحدة محذوفة",
-  "VALIDATION_FAILED:factor": "العدد يجب أن يكون أكبر من صفر، وبحد أقصى 4 أرقام بعد العلامة العشرية",
-  "VALIDATION_FAILED:retailPrice": "السعر يجب ألا يقل عن 0، وبحد أقصى 4 أرقام بعد العلامة العشرية",
-};
-// Fields of this form: a server error about one of them is shown under it.
-const FORM_FIELDS = ["itemUnitId", "factor", "barcode", "retailPrice"];
-
+// A 404 here has the code NOT_FOUND (the product or the product unit is gone).
 function isNotFound(err) {
   return err?.response?.data?.code === "NOT_FOUND";
-}
-
-// "" when valid. Required, a number > 0 with at most 4 decimals.
-function getFactorError(text) {
-  if (text.trim() === "") return "العدد مطلوب";
-  const error = validateMoney(text, DECIMALS);
-  if (error) return error;
-  if (Number(text) <= 0) return "العدد يجب أن يكون أكبر من صفر";
-  return "";
-}
-
-// Starting values: the row's data on edit, empty on add. Numbers are kept as typed text.
-function getInitialForm(unit) {
-  return {
-    itemUnitId: unit?.itemUnitId ?? "",
-    factor: unit ? String(unit.factor) : "",
-    barcode: unit?.barcode ?? "",
-    retailPrice: unit?.retailPrice == null ? "" : String(unit.retailPrice),
-  };
-}
-
-function renderPrice(value) {
-  return <span dir="ltr">{formatMoney(value, DECIMALS)}</span>;
 }
 
 function ProductUnitsModal({ product, onClose, onProductMissing }) {
@@ -93,7 +58,6 @@ function ProductUnitsModal({ product, onClose, onProductMissing }) {
   const units = data?.units ?? [];
   const itemUnits = data?.itemUnits ?? [];
   const primary = units.find((unit) => unit.isPrimary);
-  const otherUnits = units.filter((unit) => !unit.isPrimary);
   const primaryName = primary?.itemUnit?.name ?? product.primaryItemUnit?.name ?? "الوحدة الأساسية";
 
   const [successMessage, showSuccessMessage, hideSuccessMessage] = useAutoHideMessage();
@@ -233,92 +197,6 @@ function ProductUnitsModal({ product, onClose, onProductMissing }) {
     }
   }
 
-  const columns = [
-    {
-      key: "unit",
-      label: "الوحدة",
-      render: (row) => (
-        <span className="inline-flex items-center gap-1.5">
-          {row.itemUnit?.name ?? "-"}
-          {row.isPrimary && (
-            <span className="rounded-full bg-primary-soft px-1.5 py-0.5 text-xs font-medium text-primary">أساسية</span>
-          )}
-        </span>
-      ),
-    },
-    {
-      key: "content",
-      label: "المحتوى",
-      render: (row) =>
-        row.isPrimary ? (
-          <span className="text-slate-500">الوحدة الأساسية</span>
-        ) : (
-          `1 ${row.itemUnit?.name ?? ""} = ${formatNumber(row.factor)} ${primaryName}`
-        ),
-    },
-    { key: "barcode", label: "الباركود", render: (row) => (row.barcode ? <span dir="ltr">{row.barcode}</span> : "-") },
-    { key: "retailPrice", label: "سعر البيع", render: (row) => renderPrice(row.retailPrice) },
-  ];
-
-  function renderActions(row) {
-    if (row.isPrimary) {
-      return (
-        <span
-          className="inline-flex px-2 text-slate-400"
-          role="img"
-          title="تُعدَّل من بيانات الصنف"
-          aria-label="تُعدَّل من بيانات الصنف"
-        >
-          <Lock size={16} />
-        </span>
-      );
-    }
-    const name = row.itemUnit?.name ?? "";
-    return (
-      <>
-        <Button variant="ghost" className="px-2" title="تعديل" aria-label={`تعديل وحدة ${name}`} onClick={() => openForm(row)}>
-          <Pencil size={16} />
-        </Button>
-        <Button
-          variant="danger-ghost"
-          className="px-2"
-          title="حذف"
-          aria-label={`حذف وحدة ${name}`}
-          onClick={() => setUnitToDelete(row)}
-        >
-          <Trash2 size={16} />
-        </Button>
-      </>
-    );
-  }
-
-  function renderAddButton() {
-    return (
-      <Button onClick={() => openForm(null)}>
-        <Plus size={18} />
-        إضافة وحدة
-      </Button>
-    );
-  }
-
-  function renderList() {
-    if (loading) return <LoadingState message="جارٍ تحميل الوحدات..." />;
-    if (error) return <ErrorState message={error} onRetry={reload} />;
-
-    return (
-      <div className="space-y-4">
-        {otherUnits.length > 0 && <div className="flex justify-end">{renderAddButton()}</div>}
-        <DataTable columns={columns} rows={units} rowKey="itemUnitId" renderActions={renderActions} />
-        {otherUnits.length === 0 && (
-          <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center">
-            <p className="text-sm text-slate-500">لا توجد وحدات أخرى. أضف وحدة مثل الكرتونة أو الدستة.</p>
-            {renderAddButton()}
-          </div>
-        )}
-      </div>
-    );
-  }
-
   function renderForm() {
     return (
       <>
@@ -388,7 +266,20 @@ function ProductUnitsModal({ product, onClose, onProductMissing }) {
             {refreshError}
           </Alert>
         )}
-        {formOpen ? renderForm() : renderList()}
+        {formOpen ? (
+          renderForm()
+        ) : (
+          <ProductUnitsList
+            units={units}
+            primaryName={primaryName}
+            loading={loading}
+            error={error}
+            onRetry={reload}
+            onAdd={() => openForm(null)}
+            onEdit={openForm}
+            onDelete={setUnitToDelete}
+          />
+        )}
       </Modal>
 
       <ConfirmDialog

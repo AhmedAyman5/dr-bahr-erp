@@ -595,6 +595,9 @@ test.describe("with backend", () => {
     await expect(page.getByRole("button", { name: "تحويل لفاتورة" })).toBeHidden();
     await info.getByRole("link", { name: invoiceCode }).click();
     await expect(page).toHaveURL(invoiceUrl);
+    // Wait for the invoice page itself: afterEach deletes this draft, and a page still loading (lazy code first,
+    // then GET /purchase-invoices/:id) would otherwise get a 404 → a console error.
+    await expect(heading).toContainText(invoiceCode);
   });
 
   test("convert: a quotation without a warehouse asks for one of its branch's warehouses", async ({ page, request }) => {

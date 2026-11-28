@@ -1,0 +1,38 @@
+// The amber alert of a LINKED return whose invoice can't be used (deleted, or no longer POSTED). ReturnEditor shows it
+// when useReturnFormData says `blocked` (حفظ is disabled then).
+// - edit: the saved draft can only be deleted (INVOICE_NOT_POSTED);
+// - new (the invoice from ?invoice=<id> or the picker): why + "عرض الفاتورة".
+import { Link } from "react-router-dom";
+import Alert from "../../../components/ui/Alert";
+import { DOCUMENT_STATUSES, getLabel } from "../../../utils/labels";
+import { INVOICE_NOT_POSTED } from "../returnForm";
+
+function InvoiceBlockedAlert({ isEdit, invoiceId, invoice, invoiceMissing }) {
+  if (isEdit) {
+    return (
+      <Alert type="warning" className="mb-4">
+        {INVOICE_NOT_POSTED}
+      </Alert>
+    );
+  }
+  const invoiceLink = (
+    <Link to={`/purchase-invoices/${invoiceId}`} className="ms-1 font-medium underline">
+      عرض الفاتورة
+    </Link>
+  );
+  return (
+    <Alert type="warning" className="mb-4">
+      {invoiceMissing ? (
+        "فاتورة الشراء غير موجودة أو محذوفة"
+      ) : (
+        <>
+          لا يمكن عمل مرتجع من الفاتورة <span dir="ltr">{invoice.code}</span> لأن حالتها «
+          {getLabel(DOCUMENT_STATUSES, invoice.status)}»؛ المرتجع يكون من فاتورة مُرحّلة فقط.
+          {invoiceLink}
+        </>
+      )}
+    </Alert>
+  );
+}
+
+export default InvoiceBlockedAlert;

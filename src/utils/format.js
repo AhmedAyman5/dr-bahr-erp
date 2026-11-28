@@ -108,3 +108,9 @@ export function formatMoney(value, options = {}) {
   });
   return rounded < 0 ? `-${text}` : text;
 }
+
+// formatMoney4("12.3456") → "12.3456"  |  "15" → "15.00": formatMoney with up to 4 decimals, for Decimal(18,4)
+// values (unit prices / costs, line totals, a line discount amount, the exchange rate).
+export function formatMoney4(value) {
+  return formatMoney(value, { maxDecimals: 4 });
+}

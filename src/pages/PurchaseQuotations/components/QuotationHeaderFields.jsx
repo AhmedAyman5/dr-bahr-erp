@@ -2,41 +2,29 @@
 // saving live in QuotationEditor.
 // A saved supplier / branch / warehouse that is no longer active (deleted) stays visible as "<name> (محذوف)"
 // in gray (names from the quotation); saving then explains it (DOES_NOT_EXIST).
+import SectionCard from "../../../components/documents/SectionCard";
 import DateInput from "../../../components/ui/DateInput";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import Select from "../../../components/ui/Select";
 import Textarea from "../../../components/ui/Textarea";
+import { getBranchWarehouses, toSupplierOptions, withMissing } from "../../../utils/documents";
 import { NOTES_MAX } from "../quotationForm";
 
-// options + the saved choice when it is not in them (deleted) → { options, missing }.
-function withMissing(options, value, savedName) {
-  if (!value || options.some((option) => option.value === value)) return { options, missing: false };
-  return { options: [...options, { value, label: `${savedName || "محذوف"} (محذوف)` }], missing: true };
-}
-
 function QuotationHeaderFields({ form, errors, lists, quotation, disabled, onChange, onDateChange }) {
-  const supplierOptions = lists.suppliers.map((supplier) => ({
-    value: supplier.id,
-    label: supplier.name,
-    sub: supplier.code,
-    keywords: supplier.code,
-  }));
+  const supplierOptions = toSupplierOptions(lists.suppliers);
   const branches = withMissing(
     lists.branches.map((branch) => ({ value: branch.id, label: branch.name })),
     form.branchId,
     quotation?.branch?.name,
   );
   const warehouses = withMissing(
-    lists.inventories
-      .filter((inventory) => inventory.branchId === form.branchId)
-      .map((inventory) => ({ value: inventory.id, label: inventory.name })),
+    getBranchWarehouses(lists.inventories, form.branchId).map((item) => ({ value: item.id, label: item.name })),
     form.warehouseId,
     quotation?.warehouse?.name,
   );
 
   return (
-    <section className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="mb-3 text-base font-semibold text-slate-900">بيانات العرض</h2>
+    <SectionCard title="بيانات العرض">
       <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <SearchSelect
           label="المورد"
@@ -100,7 +88,7 @@ function QuotationHeaderFields({ form, errors, lists, quotation, disabled, onCha
           disabled={disabled}
         />
       </div>
-    </section>
+    </SectionCard>
   );
 }
 

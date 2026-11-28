@@ -19,6 +19,9 @@
 //   const [lines, setLines] = useState([newLine()]);
 //   const { errors, filledCount, hasErrors } = validateLines(lines);
 //   const sentIndexes = filledLineIndexes(lines); // server "lines.N" → form row sentIndexes[N]
+//   const marks = clearChangedLineMarks(form.lines, lines, lineErrors, highlightIndex); // the user changed the lines
+import { toDay } from "./dates";
+import { formatNumber, formatQuantity } from "./format";
 import { validateMoney } from "./money";
 
 export const LINE_NOTES_MAX = 250;
@@ -72,7 +75,7 @@ export function lineFromServer(line, price) {
     notesOpen: Boolean(line.notes),
     batchNumber: line.batchNumber ?? "",
     batchOpen: Boolean(line.batchNumber),
-    expiryDate: line.expiryDate ? line.expiryDate.slice(0, 10) : "",
+    expiryDate: toDay(line.expiryDate),
     savedProductName: line.product?.name ?? "",
     savedProductCode: line.product?.code ?? "",
     savedUnitName: line.itemUnit?.name ?? "",
@@ -102,6 +105,60 @@ export function isEmptyLine(line) {
 // The server's "lines.N" is the N-th SENT line → form row filledLineIndexes(lines)[N].
 export function filledLineIndexes(lines) {
   return lines.flatMap((line, index) => (isEmptyLine(line) ? [] : [index]));
+}
+
+// The error marks of the rows after the user changed the lines (LinesTable's onChange): a changed row loses its
+// errors and the red highlight; adding / removing a row moves the rows, so every mark goes.
+// → { lineErrors, highlightIndex } (the same objects when nothing had to change).
+export function clearChangedLineMarks(oldLines, newLines, lineErrors, highlightIndex) {
+  if (newLines.length !== oldLines.length) return { lineErrors: [], highlightIndex: null };
+  const changedIndex = newLines.findIndex((line, index) => line !== oldLines[index]);
+  let nextErrors = lineErrors;
+  if (changedIndex !== -1 && lineErrors[changedIndex]) {
+    nextErrors = [...lineErrors];
+    nextErrors[changedIndex] = {};
+  }
+  return { lineErrors: nextErrors, highlightIndex: changedIndex === highlightIndex ? null : highlightIndex };
+}
+
+// The unit dropdown of a line (LinesTable): the primary unit first ("قطعة"), then "كرتونة (12 قطعة)".
+// entry = unitsByProduct[line.productId] (hooks/useProductUnits), product = the line's product: its primary unit is
+// known from the product list before the units load. A chosen unit that is not in the list shows its saved name while
+// the units load, and "<name> (محذوف)" once they are loaded (it was removed). → { options, unitMissing }
+export function getUnitOptions(line, entry, product) {
+  let options = [];
+  if (entry?.status === "ready") {
+    const primaryName = entry.units.find((unit) => unit.isPrimary)?.itemUnit?.name ?? "";
+    options = entry.units.map((unit) => ({
+      value: unit.itemUnitId,
+      label: unit.isPrimary
+        ? (unit.itemUnit?.name ?? "")
+        : `${unit.itemUnit?.name ?? ""} (${formatNumber(unit.factor)} ${primaryName})`,
+    }));
+  } else if (product) {
+    options = [{ value: product.primaryItemUnitId, label: product.primaryItemUnit?.name ?? "الوحدة الأساسية" }];
+  }
+  let unitMissing = false;
+  if (line.itemUnitId && !options.some((option) => option.value === line.itemUnitId)) {
+    // Still loading → the saved name; loaded (or the product is gone) and not there → it was removed.
+    const known = entry?.status === "ready" || entry?.status === "missing";
+    unitMissing = known;
+    const name = line.savedUnitName || "وحدة";
+    options.push({ value: line.itemUnitId, label: known ? `${name} (محذوف)` : name });
+  }
+  return { options, unitMissing };
+}
+
+// "= 120 قطعة": the line's quantity in the primary unit (quantity × factor), or "" when there is nothing to show
+// (units not loaded, factor 1, no quantity above 0). entry = unitsByProduct[line.productId].
+export function getBaseQuantityText(line, entry) {
+  if (entry?.status !== "ready") return "";
+  const unit = entry.units.find((item) => item.itemUnitId === line.itemUnitId);
+  const factor = Number(unit?.factor);
+  const quantity = Number(line.quantity);
+  if (!unit || factor === 1 || String(line.quantity).trim() === "" || !(quantity > 0)) return "";
+  const primaryName = entry.units.find((item) => item.isPrimary)?.itemUnit?.name ?? "";
+  return `= ${formatQuantity(quantity * factor)} ${primaryName}`;
 }
 
 // A percent (discount %, tax %): empty = 0, else 0 to 100 with at most 2 decimals. "" when valid.

@@ -1,0 +1,121 @@
+// The "البنود" card of an invoice's details: the saved lines (read only) with the expiry / batch under the product,
+// "= 120 قطعة" under the quantity and, once posted, the cost of one piece in the warehouse under the price.
+// A posted / cancelled invoice: "كارت الصنف" on each STOCK line. errorLineIndex: the line of a failed action (red).
+// primaryUnits = Map productId → primary unit name; defaultSymbol = the default currency's symbol (stock costs).
+import ItemCardButton from "../../../components/ui/ItemCardButton";
+import LineDiscountText from "../../../components/documents/LineDiscountText";
+import SectionCard from "../../../components/documents/SectionCard";
+import DataTable from "../../../components/ui/DataTable";
+import StackedCell from "../../../components/ui/StackedCell";
+import { dayToText } from "../../../utils/dates";
+import { formatMoney4, formatNumber, formatQuantity } from "../../../utils/format";
+
+// The gray line under the product: "صلاحية 30/06/2027 · تشغيلة B12" + the line notes.
+function renderProduct(line) {
+  const details = [
+    line.expiryDate ? `صلاحية ${dayToText(line.expiryDate)}` : "",
+    line.batchNumber ? `تشغيلة ${line.batchNumber}` : "",
+  ].filter(Boolean);
+  return (
+    <StackedCell
+      main={<span className="block max-w-56 whitespace-normal">{line.product?.name ?? "-"}</span>}
+      sub={
+        <>
+          {line.product?.code}
+          {details.length > 0 && (
+            <span dir="auto" className="block max-w-56 whitespace-normal">
+              {details.join(" · ")}
+            </span>
+          )}
+          {line.notes && <span className="block max-w-56 whitespace-normal">{line.notes}</span>}
+        </>
+      }
+    />
+  );
+}
+
+function InvoiceLinesCard({ invoice, primaryUnits, defaultSymbol, errorLineIndex }) {
+  // Under the price: the cost of ONE piece in the warehouse (default currency) once posted; SERVICE: no stock.
+  function renderPriceSub(line) {
+    if (line.product?.itemType === "SERVICE") return "خدمة — لا تدخل المخزن";
+    if (invoice.status === "DRAFT") return null;
+    return (
+      <>
+        تكلفة القطعة في المخزن: <span dir="ltr">{formatMoney4(line.stockUnitCost)}</span> {defaultSymbol}
+      </>
+    );
+  }
+
+  const columns = [
+    { key: "number", label: "#", render: (_, index) => <span className="text-slate-500">{index + 1}</span> },
+    { key: "product", label: "الصنف", render: renderProduct },
+    {
+      key: "unit",
+      label: "الوحدة",
+      render: (line) => (
+        <StackedCell
+          main={line.itemUnit?.name ?? "-"}
+          sub={Number(line.unitFactor) !== 1 ? `المعامل ${formatNumber(line.unitFactor)}` : null}
+        />
+      ),
+    },
+    {
+      key: "quantity",
+      label: "الكمية",
+      render: (line) => (
+        <StackedCell
+          main={<span dir="ltr">{formatQuantity(line.quantity)}</span>}
+          sub={
+            Number(line.unitFactor) !== 1
+              ? `= ${formatQuantity(line.baseQuantity)} ${primaryUnits.get(line.productId) || "بالوحدة الأساسية"}`
+              : null
+          }
+        />
+      ),
+    },
+    {
+      key: "unitCost",
+      label: "سعر شراء الوحدة",
+      render: (line) => {
+        const sub = renderPriceSub(line);
+        return (
+          <StackedCell
+            main={<span dir="ltr">{formatMoney4(line.unitCost)}</span>}
+            sub={sub && <span className="block max-w-36 whitespace-normal">{sub}</span>}
+          />
+        );
+      },
+    },
+    { key: "discount", label: "الخصم", render: (line) => <LineDiscountText line={line} /> },
+    {
+      key: "lineTotal",
+      label: "الإجمالي",
+      render: (line) => (
+        <span className="font-semibold">
+          <span dir="ltr">{formatMoney4(line.lineTotal)}</span>
+        </span>
+      ),
+    },
+  ];
+
+  // "كارت الصنف" of a STOCK line once its quantities moved (POSTED / CANCELLED).
+  function renderLineActions(line, index) {
+    if (line.product?.itemType !== "STOCK") return null;
+    return (
+      <ItemCardButton productId={line.productId} warehouseId={invoice.warehouseId} label={`كارت الصنف — البند ${index + 1}`} />
+    );
+  }
+
+  return (
+    <SectionCard title="البنود">
+      <DataTable
+        columns={columns}
+        rows={invoice.lines}
+        renderActions={invoice.status !== "DRAFT" ? renderLineActions : undefined}
+        rowClassName={(_, index) => (index === errorLineIndex ? "bg-red-50" : "")}
+      />
+    </SectionCard>
+  );
+}
+
+export default InvoiceLinesCard;

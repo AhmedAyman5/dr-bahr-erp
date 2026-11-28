@@ -9,33 +9,22 @@
 // - Both: تاريخ المرتجع* · سبب الإرجاع (quick chips fill it) · ملاحظات.
 // A saved supplier / branch / warehouse that is no longer active shows as "<name> (محذوف)" in gray.
 import { Link } from "react-router-dom";
+import BranchWarehouseFields from "../../../components/documents/BranchWarehouseFields";
+import { InfoItem } from "../../../components/documents/InfoGrid";
+import SectionCard from "../../../components/documents/SectionCard";
 import DateInput from "../../../components/ui/DateInput";
 import Input from "../../../components/ui/Input";
+import RadioCards from "../../../components/ui/RadioCards";
 import SearchSelect from "../../../components/ui/SearchSelect";
-import Select from "../../../components/ui/Select";
 import Textarea from "../../../components/ui/Textarea";
 import { formatDay, formatMoney, formatNumber } from "../../../utils/format";
-import { NOTES_MAX, REASON_CHIPS, REASON_MAX, getBranchWarehouses } from "../returnForm";
+import { toSupplierOptions } from "../../../utils/documents";
+import { NOTES_MAX, REASON_CHIPS, REASON_MAX } from "../returnForm";
 
 const KINDS = [
   { value: "linked", label: "من فاتورة شراء", hint: "الأسعار والخصم والضريبة من الفاتورة — موصى به" },
   { value: "free", label: "بدون فاتورة", hint: "لبضاعة لا توجد فاتورتها في النظام" },
 ];
-
-// options + the saved choice when it is not in them (deleted) → { options, missing }.
-function withMissing(options, value, savedName) {
-  if (!value || options.some((option) => option.value === value)) return { options, missing: false };
-  return { options: [...options, { value, label: `${savedName || "محذوف"} (محذوف)` }], missing: true };
-}
-
-function InfoItem({ label, children }) {
-  return (
-    <div>
-      <dt className="text-xs font-medium text-slate-500">{label}</dt>
-      <dd className="mt-0.5 text-sm text-slate-900">{children}</dd>
-    </div>
-  );
-}
 
 // A read-only header value (not in a <dl>): the fixed invoice of a linked return.
 function ReadOnlyField({ label, children }) {
@@ -44,41 +33,6 @@ function ReadOnlyField({ label, children }) {
       <span className="block text-sm font-medium text-slate-700">{label}</span>
       <p className="mt-1 text-sm text-slate-900">{children}</p>
     </div>
-  );
-}
-
-function KindCards({ value, onChange, disabled }) {
-  return (
-    <fieldset className="sm:col-span-2 lg:col-span-3">
-      <legend className="mb-1 block text-sm font-medium text-slate-700">نوع المرتجع</legend>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {KINDS.map((kind) => {
-          const checked = value === kind.value;
-          return (
-            <label
-              key={kind.value}
-              className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 transition-colors ${
-                checked ? "border-primary bg-primary-soft" : "border-slate-300 hover:bg-slate-50"
-              }`}
-            >
-              <input
-                type="radio"
-                name="returnKind"
-                value={kind.value}
-                checked={checked}
-                onChange={() => onChange(kind.value)}
-                disabled={disabled}
-                className="mt-1 accent-primary"
-              />
-              <span>
-                <span className="block text-sm font-semibold text-slate-900">{kind.label}</span>
-                <span className="block text-xs text-slate-500">{kind.hint}</span>
-              </span>
-            </label>
-          );
-        })}
-      </div>
-    </fieldset>
   );
 }
 
@@ -164,16 +118,23 @@ function ReturnHeaderFields({
   onInvoiceChange,
   onBranchChange,
 }) {
-  const supplierOptions = lists.suppliers.map((supplier) => ({
-    value: supplier.id,
-    label: supplier.name,
-    sub: supplier.code,
-    keywords: supplier.code,
-  }));
+  const supplierOptions = toSupplierOptions(lists.suppliers);
   const isLinked = form.kind === "linked";
 
   function renderKind() {
-    if (!kindLocked) return <KindCards value={form.kind} onChange={onKindChange} disabled={disabled} />;
+    if (!kindLocked) {
+      return (
+        <RadioCards
+          legend="نوع المرتجع"
+          name="returnKind"
+          options={KINDS}
+          value={form.kind}
+          onChange={onKindChange}
+          disabled={disabled}
+          className="sm:col-span-2 lg:col-span-3"
+        />
+      );
+    }
     return (
       <div className="sm:col-span-2 lg:col-span-3">
         <span className="block text-sm font-medium text-slate-700">نوع المرتجع</span>
@@ -244,17 +205,6 @@ function ReturnHeaderFields({
   }
 
   function renderFreeFields() {
-    const branches = withMissing(
-      lists.branches.map((branch) => ({ value: branch.id, label: branch.name })),
-      form.branchId,
-      ret?.branch?.name,
-    );
-    const branchWarehouses = getBranchWarehouses(lists.inventories, form.branchId);
-    const warehouses = withMissing(
-      branchWarehouses.map((inventory) => ({ value: inventory.id, label: inventory.name })),
-      form.warehouseId,
-      ret?.warehouse?.name,
-    );
     return (
       <>
         <SearchSelect
@@ -268,45 +218,23 @@ function ReturnHeaderFields({
           error={errors.supplierId}
           disabled={disabled}
         />
-        <Select
-          label="الفرع"
-          required
-          value={form.branchId}
-          onChange={(event) => onBranchChange(event.target.value)}
-          options={branches.options}
-          placeholder="اختر الفرع"
-          error={errors.branchId}
-          readOnly={disabled}
-          selectClassName={branches.missing ? "text-slate-400" : ""}
+        <BranchWarehouseFields
+          form={form}
+          errors={errors}
+          branches={lists.branches}
+          inventories={lists.inventories}
+          savedBranchName={ret?.branch?.name}
+          savedWarehouseName={ret?.warehouse?.name}
+          disabled={disabled}
+          onBranchChange={onBranchChange}
+          onWarehouseChange={(warehouseId) => onChange({ warehouseId })}
         />
-        <div>
-          <Select
-            label="المخزن"
-            required
-            value={form.warehouseId}
-            onChange={(event) => onChange({ warehouseId: event.target.value })}
-            options={warehouses.options}
-            placeholder="اختر المخزن"
-            error={errors.warehouseId}
-            readOnly={!form.branchId || disabled}
-            selectClassName={warehouses.missing ? "text-slate-400" : ""}
-          />
-          {form.branchId && branchWarehouses.length === 0 && (
-            <p className="mt-1 text-xs text-amber-700">
-              لا توجد مخازن في هذا الفرع.{" "}
-              <Link to="/inventories" className="font-medium underline">
-                صفحة المخازن
-              </Link>
-            </p>
-          )}
-        </div>
       </>
     );
   }
 
   return (
-    <section className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="mb-3 text-base font-semibold text-slate-900">بيانات المرتجع</h2>
+    <SectionCard title="بيانات المرتجع">
       <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {renderKind()}
         {isLinked ? renderInvoicePicker() : renderFreeFields()}
@@ -336,7 +264,7 @@ function ReturnHeaderFields({
           disabled={disabled}
         />
       </div>
-    </section>
+    </SectionCard>
   );
 }
 

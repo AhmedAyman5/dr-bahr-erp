@@ -4,89 +4,41 @@
 // - payment type (نقدي / آجل) → the paid / remaining rows of the totals; آجل also has a due date;
 // - currency + exchange rate (another currency than the default one);
 // - expiry date / batch number under the product of each line (components/LineExpiryFields);
-// - the duplicate supplier bill check: on leaving رقم فاتورة المورد (or choosing the supplier) the server is asked
-//   whether this supplier already has an invoice with this number → an amber warning (never blocks saving).
-//   Saving with a number that was not checked yet checks first: a duplicate then asks "حفظ على أي حال".
+// - the duplicate supplier bill check (../useDuplicateBill): an amber warning under رقم فاتورة المورد (never blocks
+//   saving). Saving with a number that was not checked yet checks first: a duplicate then asks "حفظ على أي حال".
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { Save } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import Alert from "../../../components/ui/Alert";
-import Button from "../../../components/ui/Button";
 import ConfirmDialog from "../../../components/ui/ConfirmDialog";
-import TotalsBox from "../../../components/documents/TotalsBox";
+import FormSaveBar from "../../../components/documents/FormSaveBar";
 import LinesTable from "../../../components/documents/LinesTable";
+import SaveErrorAlert from "../../../components/documents/SaveErrorAlert";
+import SectionCard from "../../../components/documents/SectionCard";
+import TotalsBox from "../../../components/documents/TotalsBox";
 import UnsavedChangesDialog from "../../../components/ui/UnsavedChangesDialog";
+import useProductUnits from "../../../hooks/useProductUnits";
 import useUnsavedChanges from "../../../hooks/useUnsavedChanges";
-import { filledLineIndexes } from "../../../utils/documentLines";
+import { clearChangedLineMarks, filledLineIndexes } from "../../../utils/documentLines";
+import { autoWarehouseId, getDefaultCurrency } from "../../../utils/documents";
 import { getErrorMessage, getLineError } from "../../../utils/errors";
+import { createPurchaseInvoice, getProductUnits, updatePurchaseInvoice } from "../purchaseInvoicesApi";
 import {
-  createPurchaseInvoice,
-  getProductUnits,
-  searchSupplierInvoices,
-  updatePurchaseInvoice,
-} from "../purchaseInvoicesApi";
-import {
-  autoWarehouseId,
-  findDuplicateInvoice,
-  getDefaultCurrency,
+  CLEAR_ON_MISSING,
+  HEADER_FIELDS,
+  LINE_FIELDS,
   getInitialForm,
+  getPaymentRows,
   getPreview,
   isFormDirty,
   showsBatchInput,
   validateForm,
 } from "../invoiceForm";
+import useDuplicateBill from "../useDuplicateBill";
 import InvoiceHeaderFields from "./InvoiceHeaderFields";
 import LineExpiryFields from "./LineExpiryFields";
 
 const FORM_ID = "invoice-form";
 const CHECK_FIELDS = "راجع الحقول المحددة باللون الأحمر";
-
-// A server line field → the field name of the line object (utils/documentLines.js).
-const LINE_FIELDS = {
-  productId: "productId",
-  itemUnitId: "itemUnitId",
-  quantity: "quantity",
-  unitCost: "price",
-  discountPercent: "discount",
-  discountValue: "discount",
-  batchNumber: "batchNumber",
-  expiryDate: "expiryDate",
-  notes: "notes",
-};
-// A server header field → the form field that shows its error.
-const HEADER_FIELDS = {
-  supplierId: "supplierId",
-  supplierInvoiceNumber: "supplierInvoiceNumber",
-  invoiceDate: "invoiceDate",
-  dueDate: "dueDate",
-  paymentType: "paymentType",
-  branchId: "branchId",
-  warehouseId: "warehouseId",
-  currencyId: "currencyId",
-  exchangeRate: "exchangeRate",
-  discountPercent: "discount",
-  discountValue: "discount",
-  taxPercent: "tax",
-  paidAmount: "paidAmount",
-  notes: "notes",
-};
-// A dropdown choice that no longer exists (DOES_NOT_EXIST): what to clear.
-const CLEAR_ON_MISSING = {
-  supplierId: { supplierId: "" },
-  branchId: { branchId: "", warehouseId: "" },
-  warehouseId: { warehouseId: "" },
-  currencyId: { currencyId: "", exchangeRate: "" },
-};
-
-function isNotFound(err) {
-  return err?.response?.status === 404;
-}
-
-// The pair the duplicate check looks at, e.g. "s1|nile-778" ("" when one of them is empty).
-function billKey(form) {
-  const number = form.supplierInvoiceNumber.trim().toLowerCase();
-  return form.supplierId && number ? `${form.supplierId}|${number}` : "";
-}
 
 function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
   const navigate = useNavigate();
@@ -104,11 +56,8 @@ function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
   const [statusBlocked, setStatusBlocked] = useState(false); // INVALID_STATUS: link to the details
   const [highlightIndex, setHighlightIndex] = useState(null);
   const [saving, setSaving] = useState(false);
-  // The units of each product used on a line (cached): { [productId]: { status, units } }.
-  const [unitsByProduct, setUnitsByProduct] = useState(initialUnits);
-  // Answers of the duplicate check: { [billKey]: the other invoice or null }. The warning shows the answer for
-  // the CURRENT supplier + number, so an answer found earlier is on screen whenever it still applies.
-  const [billChecks, setBillChecks] = useState({});
+  const [unitsByProduct, loadUnits] = useProductUnits(initialUnits, getProductUnits);
+  const bill = useDuplicateBill(form, invoice?.id);
   const [duplicateToConfirm, setDuplicateToConfirm] = useState(null);
 
   const dirty =
@@ -118,7 +67,6 @@ function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
   const guard = useUnsavedChanges(dirty);
   const preview = getPreview(form);
   const cancelTo = isEdit ? `/purchase-invoices/${invoice.id}` : "/purchase-invoices";
-  const duplicate = billChecks[billKey(form)] ?? null;
   const currency = lists.currencies.find((item) => item.id === form.currencyId);
 
   function changeHeader(changes) {
@@ -143,60 +91,18 @@ function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
     changeHeader({ currencyId, exchangeRate: "" });
   }
 
-  // Asks the server for the supplier's invoices with this number (exact match kept). Answer stored by key.
-  // A failed check shows nothing: it is a warning only.
-  async function checkBill(nextForm) {
-    const key = billKey(nextForm);
-    if (!key) return null;
-    try {
-      const invoices = await searchSupplierInvoices(nextForm.supplierId, nextForm.supplierInvoiceNumber.trim());
-      const found = findDuplicateInvoice(invoices, nextForm.supplierInvoiceNumber, invoice?.id);
-      setBillChecks((old) => ({ ...old, [key]: found }));
-      return found;
-    } catch {
-      return null;
-    }
-  }
-
   function changeSupplier(supplierId) {
-    const nextForm = { ...form, supplierId };
     changeHeader({ supplierId });
-    if (billKey(nextForm) && !(billKey(nextForm) in billChecks)) checkBill(nextForm);
-  }
-
-  function handleBillNumberBlur() {
-    if (billKey(form) && !(billKey(form) in billChecks)) checkBill(form);
+    bill.checkIfNew({ ...form, supplierId });
   }
 
   // A changed row loses its error marks. Adding / removing a row moves the rows: all marks go.
   function changeLines(lines) {
-    if (lines.length !== form.lines.length) {
-      setLineErrors([]);
-      setHighlightIndex(null);
-    } else {
-      const changedIndex = lines.findIndex((line, index) => line !== form.lines[index]);
-      if (changedIndex !== -1 && lineErrors[changedIndex]) {
-        const next = [...lineErrors];
-        next[changedIndex] = {};
-        setLineErrors(next);
-      }
-      if (changedIndex === highlightIndex) setHighlightIndex(null);
-    }
+    const marks = clearChangedLineMarks(form.lines, lines, lineErrors, highlightIndex);
+    setLineErrors(marks.lineErrors);
+    setHighlightIndex(marks.highlightIndex);
     setForm({ ...form, lines });
     if (linesError) setLinesError("");
-  }
-
-  async function loadUnits(productId, { retry = false } = {}) {
-    const cached = unitsByProduct[productId];
-    if (cached && !retry && cached.status !== "error") return;
-    setUnitsByProduct((old) => ({ ...old, [productId]: { status: "loading", units: [] } }));
-    let entry;
-    try {
-      entry = { status: "ready", units: await getProductUnits(productId) };
-    } catch (err) {
-      entry = { status: isNotFound(err) ? "missing" : "error", units: [] };
-    }
-    setUnitsByProduct((old) => ({ ...old, [productId]: entry }));
   }
 
   function handleSaveError(err) {
@@ -270,10 +176,9 @@ function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
 
     // A number that was never checked (e.g. Enter in the field): check it now. A duplicate whose warning was
     // already on screen saves directly; a new one asks first.
-    const key = billKey(form);
-    if (key && !(key in billChecks)) {
+    if (bill.isUnchecked(form)) {
       setSaving(true);
-      const found = await checkBill(form);
+      const found = await bill.check(form);
       setSaving(false);
       if (found) {
         setDuplicateToConfirm(found);
@@ -305,47 +210,12 @@ function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
     return [{ key: "batch", label: "+ رقم التشغيلة", onClick: () => update({ batchOpen: true }) }];
   }
 
-  // المدفوع / المتبقي under الصافي: نقدي = paid in full; آجل = the paid input; nothing chosen → no rows.
-  function getPaymentRows() {
-    if (form.paymentType === "CASH") {
-      return [
-        { key: "paid", label: "المدفوع", value: preview.paid, hint: "مدفوع بالكامل" },
-        { key: "remaining", label: "المتبقي", value: 0 },
-      ];
-    }
-    if (form.paymentType === "CREDIT") {
-      return [
-        {
-          key: "paid",
-          label: "المدفوع",
-          input: {
-            value: form.paidAmount,
-            onChange: (paidAmount) => changeHeader({ paidAmount }),
-            error: errors.paidAmount,
-            disabled: saving,
-          },
-        },
-        { key: "remaining", label: "المتبقي", value: preview.remaining, strong: true },
-      ];
-    }
-    return [];
-  }
-
   const currencyCaption =
     currency && !currency.isDefault ? `المبالغ بعملة: ${currency.name} (${currency.code})` : undefined;
 
   return (
     <form id={FORM_ID} onSubmit={handleSubmit} noValidate>
-      {topError && (
-        <Alert type="error" className="mb-4">
-          {topError}
-          {statusBlocked && isEdit && (
-            <Link to={`/purchase-invoices/${invoice.id}`} className="ms-2 font-medium underline">
-              عرض التفاصيل
-            </Link>
-          )}
-        </Alert>
-      )}
+      <SaveErrorAlert message={topError} detailsLink={statusBlocked && isEdit ? `/purchase-invoices/${invoice.id}` : null} />
 
       <InvoiceHeaderFields
         form={form}
@@ -353,17 +223,16 @@ function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
         lists={lists}
         invoice={invoice}
         disabled={saving}
-        duplicate={duplicate}
+        duplicate={bill.duplicate}
         onChange={changeHeader}
         onDateChange={changeDate}
         onSupplierChange={changeSupplier}
         onBranchChange={changeBranch}
         onCurrencyChange={changeCurrency}
-        onBillNumberBlur={handleBillNumberBlur}
+        onBillNumberBlur={() => bill.checkIfNew(form)}
       />
 
-      <section className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
-        <h2 className="mb-3 text-base font-semibold text-slate-900">البنود</h2>
+      <SectionCard title="البنود">
         {linesError && (
           <Alert type="error" className="mb-3">
             {linesError}
@@ -383,7 +252,7 @@ function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
           getLineLinks={getLineLinks}
           disabled={saving}
         />
-      </section>
+      </SectionCard>
 
       <TotalsBox
         subTotal={preview.subTotal}
@@ -400,20 +269,15 @@ function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
           onDiscountChange: (discount) => changeHeader({ discount }),
           onTaxChange: (tax) => changeHeader({ tax }),
         }}
-        extraRows={getPaymentRows()}
+        extraRows={getPaymentRows(form, preview, {
+          error: errors.paidAmount,
+          disabled: saving,
+          onChange: (paidAmount) => changeHeader({ paidAmount }),
+        })}
         currencyCaption={currencyCaption}
       />
 
-      {/* Save bar: stays at the bottom of the screen while the page scrolls (see QuotationEditor). */}
-      <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 mt-6 flex items-center gap-2 border-t border-slate-200 bg-white px-4 py-3 lg:-bottom-6 lg:-mx-6 lg:-mb-6 lg:px-6">
-        <Button type="submit" loading={saving}>
-          <Save size={16} />
-          حفظ
-        </Button>
-        <Button variant="secondary" disabled={saving} onClick={() => navigate(cancelTo)}>
-          إلغاء
-        </Button>
-      </div>
+      <FormSaveBar saving={saving} onCancel={() => navigate(cancelTo)} />
 
       <ConfirmDialog
         open={Boolean(duplicateToConfirm)}

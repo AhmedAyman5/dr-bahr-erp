@@ -40,9 +40,11 @@ import DataTable from "../ui/DataTable";
 import Input from "../ui/Input";
 import SearchSelect from "../ui/SearchSelect";
 import Select from "../ui/Select";
+import LineDiscountInput from "./LineDiscountInput";
+import LineNotesInput from "./LineNotesInput";
 import { calcLineTotal } from "../../utils/documentTotals";
-import { LINE_NOTES_MAX, isEmptyLine, newLine } from "../../utils/documentLines";
-import { formatMoney, formatNumber, formatQuantity } from "../../utils/format";
+import { getBaseQuantityText, getUnitOptions, isEmptyLine, newLine } from "../../utils/documentLines";
+import { formatMoney4 } from "../../utils/format";
 
 const DECIMAL_INPUT = { inputMode: "decimal", dir: "ltr", autoComplete: "off" };
 const LINK_CLASSES =
@@ -60,33 +62,6 @@ function RequiredLabel({ children }) {
 function productOption(product) {
   const sub = product.itemType === "SERVICE" ? `${product.code} · خدمي` : product.code;
   return { value: product.id, label: product.name, sub, keywords: `${product.code} ${product.barcode ?? ""}` };
-}
-
-// The "%" / "مبلغ" toggle of a line discount.
-function LineDiscountToggle({ value, onChange, disabled, rowNumber }) {
-  const options = [
-    { value: "percent", label: "%" },
-    { value: "amount", label: "مبلغ" },
-  ];
-  return (
-    <div role="radiogroup" aria-label={`نوع خصم البند ${rowNumber}`} className="inline-flex shrink-0 rounded-lg border border-slate-300 p-0.5">
-      {options.map((option) => (
-        <button
-          key={option.value}
-          type="button"
-          role="radio"
-          aria-checked={value === option.value}
-          disabled={disabled}
-          onClick={() => onChange(option.value)}
-          className={`rounded-md px-1.5 py-1 text-xs font-medium outline-none focus-visible:ring-2 focus-visible:ring-primary/40 ${
-            value === option.value ? "bg-primary text-white" : "text-slate-600 hover:bg-slate-100"
-          }`}
-        >
-          {option.label}
-        </button>
-      ))}
-    </div>
-  );
 }
 
 function LinesTable({
@@ -153,45 +128,6 @@ function LinesTable({
     else setIndexToDelete(index);
   }
 
-  // The unit dropdown of a line: primary unit first ("قطعة"), then "كرتونة (12 قطعة)".
-  function getUnitOptions(line) {
-    const entry = unitsByProduct[line.productId];
-    const product = productById.get(line.productId);
-    let options = [];
-    if (entry?.status === "ready") {
-      const primaryName = entry.units.find((unit) => unit.isPrimary)?.itemUnit?.name ?? "";
-      options = entry.units.map((unit) => ({
-        value: unit.itemUnitId,
-        label: unit.isPrimary
-          ? (unit.itemUnit?.name ?? "")
-          : `${unit.itemUnit?.name ?? ""} (${formatNumber(unit.factor)} ${primaryName})`,
-      }));
-    } else if (product) {
-      options = [{ value: product.primaryItemUnitId, label: product.primaryItemUnit?.name ?? "الوحدة الأساسية" }];
-    }
-    let unitMissing = false;
-    if (line.itemUnitId && !options.some((option) => option.value === line.itemUnitId)) {
-      // Still loading → the saved name; loaded (or the product is gone) and not there → it was removed.
-      const known = entry?.status === "ready" || entry?.status === "missing";
-      unitMissing = known;
-      const name = line.savedUnitName || "وحدة";
-      options.push({ value: line.itemUnitId, label: known ? `${name} (محذوف)` : name });
-    }
-    return { options, unitMissing };
-  }
-
-  // "= 120 قطعة": the quantity in the primary unit (quantity × factor), or "" when there is nothing to show.
-  function getBaseQuantityText(line) {
-    const entry = unitsByProduct[line.productId];
-    if (entry?.status !== "ready") return "";
-    const unit = entry.units.find((item) => item.itemUnitId === line.itemUnitId);
-    const factor = Number(unit?.factor);
-    const quantity = Number(line.quantity);
-    if (!unit || factor === 1 || String(line.quantity).trim() === "" || !(quantity > 0)) return "";
-    const primaryName = entry.units.find((item) => item.isPrimary)?.itemUnit?.name ?? "";
-    return `= ${formatQuantity(quantity * factor)} ${primaryName}`;
-  }
-
   // The "+ ..." links under the product: the page's links (e.g. رقم التشغيلة), then the notes link.
   function renderLinks(line, index) {
     const links = getLineLinks ? getLineLinks(line, index, (changes) => updateLine(index, changes)) : [];
@@ -234,20 +170,13 @@ function LinesTable({
           />
           {renderLineDetails?.(line, index, (changes) => updateLine(index, changes))}
           {line.notesOpen && (
-            <div className="mt-1">
-              <input
-                aria-label={`ملاحظة البند ${index + 1}`}
-                placeholder="ملاحظة للبند"
-                maxLength={LINE_NOTES_MAX}
-                value={line.notes}
-                onChange={(event) => updateLine(index, { notes: event.target.value })}
-                disabled={disabled}
-                className={`w-full rounded-lg border px-2 py-1 text-xs outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 ${
-                  errors[index]?.notes ? "border-red-600" : "border-slate-300"
-                }`}
-              />
-              {errors[index]?.notes && <p className="mt-1 text-xs text-red-600">{errors[index].notes}</p>}
-            </div>
+            <LineNotesInput
+              rowNumber={index + 1}
+              value={line.notes}
+              onChange={(notes) => updateLine(index, { notes })}
+              error={errors[index]?.notes}
+              disabled={disabled}
+            />
           )}
           {renderLinks(line, index)}
         </div>
@@ -257,8 +186,8 @@ function LinesTable({
       key: "unit",
       label: <RequiredLabel>الوحدة</RequiredLabel>,
       render: (line, index) => {
-        const { options, unitMissing } = getUnitOptions(line);
         const entry = unitsByProduct[line.productId];
+        const { options, unitMissing } = getUnitOptions(line, entry, productById.get(line.productId));
         return (
           <div className="w-36">
             <Select
@@ -289,7 +218,7 @@ function LinesTable({
       key: "quantity",
       label: <RequiredLabel>الكمية</RequiredLabel>,
       render: (line, index) => {
-        const baseQuantity = showBaseQuantity ? getBaseQuantityText(line) : "";
+        const baseQuantity = showBaseQuantity ? getBaseQuantityText(line, unitsByProduct[line.productId]) : "";
         return (
           <div className="w-20">
             <Input
@@ -330,33 +259,15 @@ function LinesTable({
           {
             key: "discount",
             label: "خصم البند",
-            render: (line, index) => {
-              const error = errors[index]?.discount;
-              return (
-                <div className="w-32">
-                  <div className="flex items-center gap-1">
-                    <input
-                      aria-label={`${line.discountType === "percent" ? "نسبة خصم" : "قيمة خصم"} البند ${index + 1}`}
-                      {...DECIMAL_INPUT}
-                      value={line.discount}
-                      onChange={(event) => updateLine(index, { discount: event.target.value })}
-                      disabled={disabled}
-                      aria-invalid={Boolean(error)}
-                      className={`w-full min-w-0 rounded-lg border bg-white px-2 py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 ${
-                        error ? "border-red-600" : "border-slate-300"
-                      }`}
-                    />
-                    <LineDiscountToggle
-                      value={line.discountType}
-                      onChange={(discountType) => updateLine(index, { discountType })}
-                      disabled={disabled}
-                      rowNumber={index + 1}
-                    />
-                  </div>
-                  {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
-                </div>
-              );
-            },
+            render: (line, index) => (
+              <LineDiscountInput
+                line={line}
+                rowNumber={index + 1}
+                error={errors[index]?.discount}
+                disabled={disabled}
+                onChange={(changes) => updateLine(index, changes)}
+              />
+            ),
           },
         ]
       : []),
@@ -372,7 +283,7 @@ function LinesTable({
         const total = isEmptyLine(line) ? null : calcLineTotal(line);
         return (
           <span dir="ltr" className="block w-24 pt-2 text-end font-medium">
-            {total === null ? "—" : formatMoney(total, { maxDecimals: 4 })}
+            {total === null ? "—" : formatMoney4(total)}
           </span>
         );
       },

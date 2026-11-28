@@ -9,6 +9,8 @@
 // Week 2 document lines: the field is "lines.N.<field>" (N starts at 0), e.g. "lines.2.quantity"
 // → "البند رقم 3: الكمية المتاحة في المخزن غير كافية". To highlight that row in a form:
 //   const lineError = getLineError(err); // { lineIndex: 2, field: "quantity" } or null
+//
+// A 404 (GET /:id of a deleted / unknown record) is usually not shown as an error: if (isNotFoundError(err)) ...
 
 const ERROR_AR = {
   VALIDATION_FAILED: "البيانات المدخلة غير صحيحة، راجع حقل {field}",
@@ -193,6 +195,12 @@ function parseLineField(field) {
 // getLineError(err) → { lineIndex: 2, field: "quantity" } (lineIndex starts at 0) or null.
 export function getLineError(error) {
   return parseLineField(error?.response?.data?.field);
+}
+
+// A 404 answer: the record (GET /:id) was deleted or never existed. Pages show "غير موجود أو محذوف" (or treat it as
+// "no data") instead of an error state. isNotFoundError(err) → true / false.
+export function isNotFoundError(error) {
+  return error?.response?.status === 404;
 }
 
 export function getErrorMessage(error, options = {}) {

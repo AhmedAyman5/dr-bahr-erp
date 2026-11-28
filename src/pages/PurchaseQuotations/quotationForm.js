@@ -1,33 +1,53 @@
 // Plain functions of the quotation form (PurchaseQuotationForm / components/QuotationEditor):
-// starting values, the unsaved-changes check, the live totals preview and the client validation.
+// starting values, the unsaved-changes check, the live totals preview, the client validation and the server error
+// fields.
 // No React, no API calls. The body sent to the API is built in purchaseQuotationsApi.js.
 //
 // The form object (every number is the typed text):
 //   { quotationDate, validUntil, supplierId, branchId, warehouseId, notes,
 //     discountType: "percent" | "amount", discount, tax, lines: [line objects, utils/documentLines.js] }
-import { todayDay } from "../../utils/dates";
+import { toDay, todayDay } from "../../utils/dates";
 import { calcDocumentTotals, calcLineTotal } from "../../utils/documentTotals";
-import {
-  filledLineIndexes,
-  lineFromServer,
-  newLine,
-  validateLines,
-  validatePercent,
-} from "../../utils/documentLines";
-import { validateMoney } from "../../utils/money";
+import { filledLineIndexes, lineFromServer, newLine, validateLines } from "../../utils/documentLines";
+import { discountFromServer, validateDiscountAndTax } from "../../utils/documents";
 
 export const NOTES_MAX = 500;
 // Quotations that can still be edited (week2flow §6.1).
 export const EDITABLE_STATUSES = ["DRAFT", "SENT"];
 
+// Server errors → the form (QuotationEditor's handleSaveError):
+// a server line field → the field name of the line object (utils/documentLines.js);
+export const LINE_FIELDS = {
+  productId: "productId",
+  itemUnitId: "itemUnitId",
+  quantity: "quantity",
+  unitPrice: "price",
+  discountPercent: "discount",
+  discountValue: "discount",
+  notes: "notes",
+};
+// a server header field → the form field that shows its error;
+export const HEADER_FIELDS = {
+  supplierId: "supplierId",
+  quotationDate: "quotationDate",
+  validUntil: "validUntil",
+  branchId: "branchId",
+  warehouseId: "warehouseId",
+  discountPercent: "discount",
+  discountValue: "discount",
+  taxPercent: "tax",
+  notes: "notes",
+};
+// a dropdown choice that no longer exists (DOES_NOT_EXIST): what to clear.
+export const CLEAR_ON_MISSING = {
+  supplierId: { supplierId: "" },
+  branchId: { branchId: "", warehouseId: "" },
+  warehouseId: { warehouseId: "" },
+};
+
 // The "منتهي" badge (validUntil has passed): only while the quotation is still open (list + details).
 export function showsExpired(quotation) {
   return Boolean(quotation.isExpired) && ["DRAFT", "SENT", "ACCEPTED"].includes(quotation.status);
-}
-
-// An API day ("2026-11-20T00:00:00.000Z") → "2026-11-20" (never through a Date: the day must not shift).
-function toDay(value) {
-  return value ? value.slice(0, 10) : "";
 }
 
 // Starting values. quotation = the saved quotation (edit) or null (new).
@@ -47,16 +67,6 @@ export function getInitialForm(quotation, branches) {
       lines: [newLine()],
     };
   }
-  // The server stores the computed amount in discountValue: a percent above 0 means percent mode.
-  const percent = Number(quotation.discountPercent);
-  const amount = Number(quotation.discountValue);
-  let discountType = "percent";
-  let discount = "0";
-  if (percent > 0) discount = String(quotation.discountPercent);
-  else if (amount > 0) {
-    discountType = "amount";
-    discount = String(quotation.discountValue);
-  }
   return {
     quotationDate: toDay(quotation.quotationDate),
     validUntil: toDay(quotation.validUntil),
@@ -64,8 +74,7 @@ export function getInitialForm(quotation, branches) {
     branchId: quotation.branchId,
     warehouseId: quotation.warehouseId ?? "",
     notes: quotation.notes ?? "",
-    discountType,
-    discount,
+    ...discountFromServer(quotation),
     tax: String(quotation.taxPercent ?? "0"),
     lines: quotation.lines.map((line) => lineFromServer(line, line.unitPrice)),
   };
@@ -113,16 +122,7 @@ export function validateForm(form, invalidDates) {
   if (!form.branchId) errors.branchId = "اختر الفرع";
   if (form.notes.trim().length > NOTES_MAX) errors.notes = `الحد الأقصى ${NOTES_MAX} حرف`;
 
-  if (form.discountType === "percent") {
-    const error = validatePercent(form.discount);
-    if (error) errors.discount = error;
-  } else {
-    const error = validateMoney(form.discount, { min: 0 });
-    if (error) errors.discount = error;
-    else if (Number(form.discount || 0) > getPreview(form).subTotal) errors.discount = "قيمة الخصم أكبر من الإجمالي";
-  }
-  const taxError = validatePercent(form.tax);
-  if (taxError) errors.tax = taxError;
+  Object.assign(errors, validateDiscountAndTax(form, getPreview(form).subTotal));
 
   const lines = validateLines(form.lines);
   const linesError = lines.filledCount === 0 ? "يجب إضافة بند واحد على الأقل" : "";

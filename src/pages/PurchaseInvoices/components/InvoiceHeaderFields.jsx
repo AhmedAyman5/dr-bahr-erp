@@ -9,24 +9,23 @@
 import { useId } from "react";
 import { Link } from "react-router-dom";
 import { AlertTriangle } from "lucide-react";
+import BranchWarehouseFields from "../../../components/documents/BranchWarehouseFields";
+import SectionCard from "../../../components/documents/SectionCard";
 import DateInput from "../../../components/ui/DateInput";
 import Input from "../../../components/ui/Input";
+import RadioCards from "../../../components/ui/RadioCards";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import Select from "../../../components/ui/Select";
 import Textarea from "../../../components/ui/Textarea";
 import { PAYMENT_TYPES } from "../../../utils/labels";
-import { NOTES_MAX, getBranchWarehouses, getDefaultCurrency } from "../invoiceForm";
+import { getDefaultCurrency, toSupplierOptions, withMissing } from "../../../utils/documents";
+import { NOTES_MAX } from "../invoiceForm";
 
 const PAYMENT_HINTS = {
   CASH: "المدفوع = صافي الفاتورة",
   CREDIT: "يُدفع جزء أو لا شيء الآن، والباقي لاحقًا",
 };
-
-// options + the saved choice when it is not in them (deleted) → { options, missing }.
-function withMissing(options, value, savedName) {
-  if (!value || options.some((option) => option.value === value)) return { options, missing: false };
-  return { options: [...options, { value, label: `${savedName || "محذوف"} (محذوف)` }], missing: true };
-}
+const PAYMENT_OPTIONS = PAYMENT_TYPES.map((type) => ({ ...type, hint: PAYMENT_HINTS[type.value] }));
 
 function currencyLabel(currency) {
   const label = `${currency.name} — ${currency.code}`;
@@ -42,45 +41,6 @@ function DuplicateBillWarning({ invoice }) {
         هذا الرقم مسجل بالفعل في الفاتورة <span dir="ltr">{invoice.code}</span> لنفس المورد
       </span>
     </p>
-  );
-}
-
-function PaymentTypeCards({ value, onChange, error, disabled }) {
-  return (
-    <fieldset className="lg:col-span-2">
-      <legend className="mb-1 block text-sm font-medium text-slate-700">
-        طريقة الدفع
-        <span className="ms-1 text-red-600">*</span>
-      </legend>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-        {PAYMENT_TYPES.map((type) => {
-          const checked = value === type.value;
-          return (
-            <label
-              key={type.value}
-              className={`flex cursor-pointer items-start gap-2 rounded-lg border p-3 transition-colors ${
-                checked ? "border-primary bg-primary-soft" : "border-slate-300 hover:bg-slate-50"
-              }`}
-            >
-              <input
-                type="radio"
-                name="paymentType"
-                value={type.value}
-                checked={checked}
-                onChange={() => onChange(type.value)}
-                disabled={disabled}
-                className="mt-1 accent-primary"
-              />
-              <span>
-                <span className="block text-sm font-semibold text-slate-900">{type.label}</span>
-                <span className="block text-xs text-slate-500">{PAYMENT_HINTS[type.value]}</span>
-              </span>
-            </label>
-          );
-        })}
-      </div>
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
-    </fieldset>
   );
 }
 
@@ -129,23 +89,7 @@ function InvoiceHeaderFields({
   onCurrencyChange,
   onBillNumberBlur,
 }) {
-  const supplierOptions = lists.suppliers.map((supplier) => ({
-    value: supplier.id,
-    label: supplier.name,
-    sub: supplier.code,
-    keywords: supplier.code,
-  }));
-  const branches = withMissing(
-    lists.branches.map((branch) => ({ value: branch.id, label: branch.name })),
-    form.branchId,
-    invoice?.branch?.name,
-  );
-  const branchWarehouses = getBranchWarehouses(lists.inventories, form.branchId);
-  const warehouses = withMissing(
-    branchWarehouses.map((inventory) => ({ value: inventory.id, label: inventory.name })),
-    form.warehouseId,
-    invoice?.warehouse?.name,
-  );
+  const supplierOptions = toSupplierOptions(lists.suppliers);
   const currencies = withMissing(
     lists.currencies.map((currency) => ({ value: currency.id, label: currencyLabel(currency) })),
     form.currencyId,
@@ -156,8 +100,7 @@ function InvoiceHeaderFields({
   const showRate = Boolean(form.currencyId) && form.currencyId !== defaultCurrency?.id;
 
   return (
-    <section className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="mb-3 text-base font-semibold text-slate-900">بيانات الفاتورة</h2>
+    <SectionCard title="بيانات الفاتورة">
       <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <SearchSelect
           label="المورد"
@@ -194,11 +137,16 @@ function InvoiceHeaderFields({
 
         {/* One full row: the cards take two columns, the due date (آجل only) the third — nothing jumps. */}
         <div className="grid grid-cols-1 items-start gap-4 sm:col-span-2 lg:col-span-3 lg:grid-cols-3">
-          <PaymentTypeCards
+          <RadioCards
+            legend="طريقة الدفع"
+            name="paymentType"
+            required
+            options={PAYMENT_OPTIONS}
             value={form.paymentType}
             onChange={(paymentType) => onChange({ paymentType })}
             error={errors.paymentType}
             disabled={disabled}
+            className="lg:col-span-2"
           />
           {form.paymentType === "CREDIT" && (
             <DateInput
@@ -211,38 +159,17 @@ function InvoiceHeaderFields({
           )}
         </div>
 
-        <Select
-          label="الفرع"
-          required
-          value={form.branchId}
-          onChange={(event) => onBranchChange(event.target.value)}
-          options={branches.options}
-          placeholder="اختر الفرع"
-          error={errors.branchId}
-          readOnly={disabled}
-          selectClassName={branches.missing ? "text-slate-400" : ""}
+        <BranchWarehouseFields
+          form={form}
+          errors={errors}
+          branches={lists.branches}
+          inventories={lists.inventories}
+          savedBranchName={invoice?.branch?.name}
+          savedWarehouseName={invoice?.warehouse?.name}
+          disabled={disabled}
+          onBranchChange={onBranchChange}
+          onWarehouseChange={(warehouseId) => onChange({ warehouseId })}
         />
-        <div>
-          <Select
-            label="المخزن"
-            required
-            value={form.warehouseId}
-            onChange={(event) => onChange({ warehouseId: event.target.value })}
-            options={warehouses.options}
-            placeholder="اختر المخزن"
-            error={errors.warehouseId}
-            readOnly={!form.branchId || disabled}
-            selectClassName={warehouses.missing ? "text-slate-400" : ""}
-          />
-          {form.branchId && branchWarehouses.length === 0 && (
-            <p className="mt-1 text-xs text-amber-700">
-              لا توجد مخازن في هذا الفرع.{" "}
-              <Link to="/inventories" className="font-medium underline">
-                صفحة المخازن
-              </Link>
-            </p>
-          )}
-        </div>
         <div>
           <Select
             label="العملة"
@@ -285,7 +212,7 @@ function InvoiceHeaderFields({
           disabled={disabled}
         />
       </div>
-    </section>
+    </SectionCard>
   );
 }
 

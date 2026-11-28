@@ -33,6 +33,12 @@ export function todayDay() {
   return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
 }
 
+// An API day ("2026-11-20T00:00:00.000Z") → "2026-11-20" for a form (never through a Date: the day must not shift).
+// null / "" → "".
+export function toDay(value) {
+  return value ? value.slice(0, 10) : "";
+}
+
 // ─── DD/MM/YYYY text (DateInput) ─────────────────────────────────────────────────────────────────────────
 
 // Years accepted by DateInput: catches typos like 0202 or 20266.

@@ -1,21 +1,16 @@
 // Plain functions of the purchase invoice pages (PurchaseInvoiceForm / components/InvoiceEditor / details):
-// starting values, the unsaved-changes check, the live totals preview, the client validation, the duplicate
-// supplier-bill check and the expiry checks. No React, no API calls. The body is built in purchaseInvoicesApi.js.
+// starting values, the unsaved-changes check, the live totals preview (+ the paid / remaining rows), the client
+// validation, the server error fields, the duplicate supplier-bill check and the expiry checks. No React, no API
+// calls. The body is built in purchaseInvoicesApi.js.
 //
 // The form object (every number is the typed text):
 //   { invoiceDate, supplierId, supplierInvoiceNumber, paymentType: "" | "CASH" | "CREDIT", dueDate,
 //     branchId, warehouseId, currencyId, exchangeRate, notes,
 //     discountType: "percent" | "amount", discount, tax, paidAmount, lines: [line objects, utils/documentLines.js] }
-import { todayDay } from "../../utils/dates";
+import { toDay, todayDay } from "../../utils/dates";
 import { calcDocumentTotals, calcLineTotal, roundHalfUp } from "../../utils/documentTotals";
-import {
-  filledLineIndexes,
-  isEmptyLine,
-  lineFromServer,
-  newLine,
-  validateLines,
-  validatePercent,
-} from "../../utils/documentLines";
+import { filledLineIndexes, isEmptyLine, lineFromServer, newLine, validateLines } from "../../utils/documentLines";
+import { autoWarehouseId, discountFromServer, getDefaultCurrency, validateDiscountAndTax } from "../../utils/documents";
 import { validateMoney } from "../../utils/money";
 
 export const NOTES_MAX = 500;
@@ -26,24 +21,43 @@ export const EXPIRY_REQUIRED = "تاريخ الصلاحية مطلوب لهذا 
 export const PAID_TOO_MUCH = "المدفوع أكبر من صافي الفاتورة";
 export const DUE_BEFORE_INVOICE = "تاريخ الاستحقاق لا يمكن أن يكون قبل تاريخ الفاتورة";
 
-// An API day ("2026-11-20T00:00:00.000Z") → "2026-11-20" (never through a Date: the day must not shift).
-export function toDay(value) {
-  return value ? value.slice(0, 10) : "";
-}
-
-export function getDefaultCurrency(currencies) {
-  return currencies.find((currency) => currency.isDefault) ?? null;
-}
-
-// The warehouses of a branch; the only one is chosen by itself.
-export function getBranchWarehouses(inventories, branchId) {
-  return inventories.filter((inventory) => inventory.branchId === branchId);
-}
-
-export function autoWarehouseId(inventories, branchId) {
-  const warehouses = branchId ? getBranchWarehouses(inventories, branchId) : [];
-  return warehouses.length === 1 ? warehouses[0].id : "";
-}
+// Server errors → the form (InvoiceEditor's handleSaveError):
+// a server line field → the field name of the line object (utils/documentLines.js);
+export const LINE_FIELDS = {
+  productId: "productId",
+  itemUnitId: "itemUnitId",
+  quantity: "quantity",
+  unitCost: "price",
+  discountPercent: "discount",
+  discountValue: "discount",
+  batchNumber: "batchNumber",
+  expiryDate: "expiryDate",
+  notes: "notes",
+};
+// a server header field → the form field that shows its error;
+export const HEADER_FIELDS = {
+  supplierId: "supplierId",
+  supplierInvoiceNumber: "supplierInvoiceNumber",
+  invoiceDate: "invoiceDate",
+  dueDate: "dueDate",
+  paymentType: "paymentType",
+  branchId: "branchId",
+  warehouseId: "warehouseId",
+  currencyId: "currencyId",
+  exchangeRate: "exchangeRate",
+  discountPercent: "discount",
+  discountValue: "discount",
+  taxPercent: "tax",
+  paidAmount: "paidAmount",
+  notes: "notes",
+};
+// a dropdown choice that no longer exists (DOES_NOT_EXIST): what to clear.
+export const CLEAR_ON_MISSING = {
+  supplierId: { supplierId: "" },
+  branchId: { branchId: "", warehouseId: "" },
+  warehouseId: { warehouseId: "" },
+  currencyId: { currencyId: "", exchangeRate: "" },
+};
 
 // Starting values. invoice = the saved invoice (edit) or null (new). lists = { branches, inventories, currencies }.
 // New: today's date, no payment type (the user must choose), the only branch / warehouse chosen by itself,
@@ -70,16 +84,6 @@ export function getInitialForm(invoice, lists) {
       lines: [newLine()],
     };
   }
-  // The server stores the computed amount in discountValue: a percent above 0 means percent mode.
-  const percent = Number(invoice.discountPercent);
-  const amount = Number(invoice.discountValue);
-  let discountType = "percent";
-  let discount = "0";
-  if (percent > 0) discount = String(invoice.discountPercent);
-  else if (amount > 0) {
-    discountType = "amount";
-    discount = String(invoice.discountValue);
-  }
   const isDefaultCurrency = invoice.currencyId === defaultCurrency?.id;
   return {
     invoiceDate: toDay(invoice.invoiceDate),
@@ -92,8 +96,7 @@ export function getInitialForm(invoice, lists) {
     currencyId: invoice.currencyId,
     exchangeRate: isDefaultCurrency ? "" : String(invoice.exchangeRate),
     notes: invoice.notes ?? "",
-    discountType,
-    discount,
+    ...discountFromServer(invoice),
     tax: String(invoice.taxPercent ?? "0"),
     paidAmount: invoice.paymentType === "CREDIT" ? String(invoice.paidAmount) : "0",
     lines: invoice.lines.map((line) => lineFromServer(line, line.unitCost)),
@@ -147,6 +150,33 @@ export function getPreview(form) {
   return { ...totals, paid, remaining, lineTotals };
 }
 
+// المدفوع / المتبقي under الصافي (TotalsBox extraRows): نقدي = paid in full; آجل = the paid input + the remaining;
+// no payment type chosen → no rows. paidInput = { error, disabled, onChange(paidAmount) } of the آجل input.
+export function getPaymentRows(form, preview, paidInput) {
+  if (form.paymentType === "CASH") {
+    return [
+      { key: "paid", label: "المدفوع", value: preview.paid, hint: "مدفوع بالكامل" },
+      { key: "remaining", label: "المتبقي", value: 0 },
+    ];
+  }
+  if (form.paymentType === "CREDIT") {
+    return [
+      {
+        key: "paid",
+        label: "المدفوع",
+        input: {
+          value: form.paidAmount,
+          onChange: paidInput.onChange,
+          error: paidInput.error,
+          disabled: paidInput.disabled,
+        },
+      },
+      { key: "remaining", label: "المتبقي", value: preview.remaining, strong: true },
+    ];
+  }
+  return [];
+}
+
 // The lines table (components/LineExpiryFields): is the expiry date input shown? Always for a product with
 // hasExpiryDate; for another product only while a date is filled / half typed (nothing hidden is ever sent).
 export function showsExpiryInput(line, product) {
@@ -194,16 +224,7 @@ export function validateForm(form, invalidDates, productById, defaultCurrencyId)
   if (form.notes.trim().length > NOTES_MAX) errors.notes = `الحد الأقصى ${NOTES_MAX} حرف`;
 
   const preview = getPreview(form);
-  if (form.discountType === "percent") {
-    const error = validatePercent(form.discount);
-    if (error) errors.discount = error;
-  } else {
-    const error = validateMoney(form.discount, { min: 0 });
-    if (error) errors.discount = error;
-    else if (Number(form.discount || 0) > preview.subTotal) errors.discount = "قيمة الخصم أكبر من الإجمالي";
-  }
-  const taxError = validatePercent(form.tax);
-  if (taxError) errors.tax = taxError;
+  Object.assign(errors, validateDiscountAndTax(form, preview.subTotal));
 
   if (isCredit) {
     const error = validateMoney(form.paidAmount, { min: 0 });

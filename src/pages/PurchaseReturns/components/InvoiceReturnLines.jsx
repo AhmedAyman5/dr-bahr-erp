@@ -10,8 +10,8 @@
 // - Quantities are in the LINE's unit (cartons); stock is in pieces (the gray "= 24 قطعة").
 // - highlightLineId (a server error on that line): red row, scrolled into view.
 import { useEffect, useRef } from "react";
-import { formatMoney, formatNumber, formatQuantity } from "../../../utils/format";
-import { LINE_NOTES_MAX } from "../../../utils/documentLines";
+import { formatMoney4, formatNumber, formatQuantity } from "../../../utils/format";
+import LineNotesInput from "../../../components/documents/LineNotesInput";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
 import { invoiceUnitCost } from "../returnForm";
@@ -67,27 +67,19 @@ function InvoiceReturnLines({
       label: "الصنف",
       render: (line, index) => {
         const row = rowOf(line.id);
-        const error = errors[line.id]?.notes;
         return (
           <div className="w-44 pt-1">
             <span className="block whitespace-normal font-medium text-slate-900">{line.product?.name ?? "-"}</span>
             <span className="block text-xs text-slate-500">{line.product?.code}</span>
             {renderStockHint(line)}
             {row.notesOpen ? (
-              <div className="mt-1">
-                <input
-                  aria-label={`ملاحظة البند ${index + 1}`}
-                  placeholder="ملاحظة للبند"
-                  maxLength={LINE_NOTES_MAX}
-                  value={row.notes}
-                  onChange={(event) => onChange(line.id, { notes: event.target.value })}
-                  disabled={disabled}
-                  className={`w-full rounded-lg border px-2 py-1 text-xs outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 ${
-                    error ? "border-red-600" : "border-slate-300"
-                  }`}
-                />
-                {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
-              </div>
+              <LineNotesInput
+                rowNumber={index + 1}
+                value={row.notes}
+                onChange={(notes) => onChange(line.id, { notes })}
+                error={errors[line.id]?.notes}
+                disabled={disabled}
+              />
             ) : (
               <button
                 type="button"
@@ -199,7 +191,7 @@ function InvoiceReturnLines({
       label: "سعر الوحدة",
       render: (line) => (
         <span dir="ltr" className="block pt-2 text-end">
-          {formatMoney(invoiceUnitCost(line), { maxDecimals: 4 })}
+          {formatMoney4(invoiceUnitCost(line))}
         </span>
       ),
     },
@@ -210,7 +202,7 @@ function InvoiceReturnLines({
         const total = lineTotals[line.id];
         return (
           <span dir="ltr" className="block w-24 pt-2 text-end font-medium">
-            {total === null || total === undefined ? "—" : formatMoney(total, { maxDecimals: 4 })}
+            {total === null || total === undefined ? "—" : formatMoney4(total)}
           </span>
         );
       },

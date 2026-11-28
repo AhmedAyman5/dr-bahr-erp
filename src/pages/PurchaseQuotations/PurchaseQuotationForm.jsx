@@ -13,6 +13,8 @@ import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
+import { loadLinesUnits } from "../../hooks/useProductUnits";
+import { isNotFoundError } from "../../utils/errors";
 import { QUOTATION_STATUSES, getLabel } from "../../utils/labels";
 import {
   getBranches,
@@ -32,18 +34,8 @@ async function loadQuotation(id) {
   try {
     return await getPurchaseQuotation(id);
   } catch (err) {
-    if (err.response?.status === 404) return null;
+    if (isNotFoundError(err)) return null;
     throw err;
-  }
-}
-
-// The units of one product for the line dropdown. A deleted product (404) → "missing".
-async function loadUnitsEntry(productId) {
-  try {
-    return { status: "ready", units: await getProductUnits(productId) };
-  } catch (err) {
-    if (err.response?.status === 404) return { status: "missing", units: [] };
-    return { status: "error", units: [] };
   }
 }
 
@@ -56,14 +48,7 @@ async function loadFormData(id) {
     getProducts(),
     id ? loadQuotation(id) : null,
   ]);
-  const units = {};
-  if (quotation && EDITABLE_STATUSES.includes(quotation.status)) {
-    const productIds = [...new Set(quotation.lines.map((line) => line.productId))];
-    const entries = await Promise.all(productIds.map(loadUnitsEntry));
-    productIds.forEach((productId, index) => {
-      units[productId] = entries[index];
-    });
-  }
+  const units = quotation && EDITABLE_STATUSES.includes(quotation.status) ? await loadLinesUnits(quotation.lines, getProductUnits) : {};
   return { lists: { suppliers, branches, inventories, products }, quotation, units };
 }
 
