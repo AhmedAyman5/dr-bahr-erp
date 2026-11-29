@@ -24,6 +24,7 @@ import { createProduct, getProduct, updateProduct } from "../productsApi";
 
 const FORM_ID = "product-form";
 const PRIMARY_UNIT_LOCKED = "لا يمكن تغيير الوحدة الأساسية بعد استخدام الصنف (له حركات مخزن أو وحدات)";
+const SERVICE_NO_EXPIRY = "الأصناف الخدمية ليس لها مخزون ولا تاريخ صلاحية";
 
 // Prices and reorderLimit are Decimal(18,4) and may not be negative.
 const DECIMAL_RULES = { min: 0, maxDecimals: 4 };
@@ -43,7 +44,8 @@ function getInitialForm(product) {
     wholesalePrice: String(product?.wholesalePrice ?? ""),
     bulkWholesalePrice: String(product?.bulkWholesalePrice ?? ""),
     reorderLimit: String(product?.reorderLimit ?? "0"),
-    hasExpiryDate: product?.hasExpiryDate ?? false,
+    // A SERVICE product has no stock, so no expiry date: always unchecked (also fixes old data saved with true).
+    hasExpiryDate: product?.itemType === "SERVICE" ? false : (product?.hasExpiryDate ?? false),
   };
 }
 
@@ -80,6 +82,7 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
 
+  const isService = form.itemType === "SERVICE";
   const isDirty = Object.keys(initialForm).some((key) => form[key] !== initialForm[key]);
 
   // Edit mode: the product's details, to know if it has units. Add mode loads nothing.
@@ -97,7 +100,10 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
   // Works for text inputs, Selects and the checkbox.
   function handleChange(event) {
     const { name, type, value, checked } = event.target;
-    setForm({ ...form, [name]: type === "checkbox" ? checked : value });
+    const changes = { [name]: type === "checkbox" ? checked : value };
+    // Changing the type unchecks the expiry box (SERVICE: disabled; STOCK: the user ticks it if needed).
+    if (name === "itemType") changes.hasExpiryDate = false;
+    setForm({ ...form, ...changes });
     setFieldErrors({ ...fieldErrors, [name]: "" });
   }
 
@@ -245,16 +251,27 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
 
         <FormSection title="المخزون">
           <Input label="حد إعادة الطلب" {...numberInputProps("reorderLimit")} />
-          <label className="flex items-center gap-2 self-end py-2 text-sm font-medium text-slate-700">
-            <input
-              type="checkbox"
-              name="hasExpiryDate"
-              checked={form.hasExpiryDate}
-              onChange={handleChange}
-              className="h-4 w-4 rounded border-slate-300 accent-primary focus-visible:ring-2 focus-visible:ring-primary/40"
-            />
-            للصنف تاريخ صلاحية
-          </label>
+          <div className="self-end">
+            <label
+              className={`flex items-center gap-2 py-2 text-sm font-medium ${isService ? "text-slate-400" : "text-slate-700"}`}
+            >
+              <input
+                type="checkbox"
+                name="hasExpiryDate"
+                checked={form.hasExpiryDate}
+                onChange={handleChange}
+                disabled={isService}
+                aria-describedby={isService ? "service-no-expiry-hint" : undefined}
+                className="h-4 w-4 rounded border-slate-300 accent-primary focus-visible:ring-2 focus-visible:ring-primary/40"
+              />
+              للصنف تاريخ صلاحية
+            </label>
+            {isService && (
+              <p id="service-no-expiry-hint" className="text-xs text-slate-500">
+                {SERVICE_NO_EXPIRY}
+              </p>
+            )}
+          </div>
         </FormSection>
       </form>
     </Modal>

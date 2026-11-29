@@ -24,7 +24,8 @@ function toProductBody(form, isEdit) {
     wholesalePrice: toMoneyNumber(form.wholesalePrice, DECIMALS),
     bulkWholesalePrice: toMoneyNumber(form.bulkWholesalePrice, DECIMALS),
     reorderLimit: toMoneyNumber(form.reorderLimit, DECIMALS),
-    hasExpiryDate: Boolean(form.hasExpiryDate),
+    // A SERVICE product has no stock → never an expiry date (create and edit: also fixes old data).
+    hasExpiryDate: form.itemType === "SERVICE" ? false : Boolean(form.hasExpiryDate),
   };
 }
 

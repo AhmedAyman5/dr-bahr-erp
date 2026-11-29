@@ -43,6 +43,9 @@ const PRICE_ORDER_WARNING =
 const PRIMARY_UNIT_LOCKED = "لا يمكن تغيير الوحدة الأساسية بعد استخدام الصنف (له حركات مخزن أو وحدات)";
 const SERVICE_IN_WAREHOUSE = "لا يمكن تحويل الصنف إلى خدمي وهو موجود في مخزن";
 
+// A SERVICE product has no stock, so no expiry date.
+const SERVICE_NO_EXPIRY_HINT = "الأصناف الخدمية ليس لها مخزون ولا تاريخ صلاحية";
+
 // The table row that contains this text.
 function rowWith(page, text) {
   return page.getByRole("row").filter({ hasText: text });
@@ -375,6 +378,71 @@ test.describe("with backend", () => {
     const badge = rowWith(page, name).getByRole("cell").nth(COL.unit).getByText("خدمي");
     await expect(badge).toBeVisible();
     await expect(badge).toHaveClass(/bg-slate-100/);
+  });
+
+  test("SERVICE has no expiry date: خدمي disables + unchecks the box with a hint, مخزني enables it, POST sends false", async ({
+    page,
+  }) => {
+    const name = `صنف خدمي بلا صلاحية ${tag}`;
+    await page.goto("/products");
+    const dialog = await openAddAndFill(page, { name });
+    const expiry = dialog.getByLabel("للصنف تاريخ صلاحية");
+    const hint = dialog.getByText(SERVICE_NO_EXPIRY_HINT);
+
+    // STOCK: enabled, no hint. Tick it, then choose خدمي.
+    await expect(expiry).toBeEnabled();
+    await expect(hint).toHaveCount(0);
+    await expiry.check();
+    await dialog.getByLabel("نوع الصنف").selectOption({ label: "خدمي" });
+    await expect(expiry).toBeDisabled();
+    await expect(expiry).not.toBeChecked();
+    await expect(hint).toBeVisible();
+
+    // Back to مخزني: enabled again, still unchecked (the user ticks it if needed).
+    await dialog.getByLabel("نوع الصنف").selectOption({ label: "مخزني" });
+    await expect(expiry).toBeEnabled();
+    await expect(expiry).not.toBeChecked();
+    await expect(hint).toHaveCount(0);
+    await expiry.check();
+
+    // خدمي again → saved without an expiry date.
+    await dialog.getByLabel("نوع الصنف").selectOption({ label: "خدمي" });
+    await expect(expiry).not.toBeChecked();
+    const requestPromise = waitForProductWrite(page, "POST");
+    await saveWithCodeRetry(page, dialog.getByRole("button", { name: "حفظ" }));
+    const body = (await requestPromise).postDataJSON();
+    expect(body.itemType).toBe("SERVICE");
+    expect(body.hasExpiryDate).toBe(false);
+    await expect(dialog).toBeHidden();
+  });
+
+  test("edit: a SERVICE product saved with hasExpiryDate true shows the box unchecked + disabled, PATCH sends false", async ({
+    page,
+    request,
+  }) => {
+    // Old data (the backend does not refuse it): SERVICE + hasExpiryDate true.
+    const product = await createProduct(request, { name: `خدمة قديمة ${tag}`, itemType: "SERVICE", hasExpiryDate: true });
+    expect(product.hasExpiryDate).toBe(true);
+    await page.goto("/products");
+
+    const dialog = await openEdit(page, product);
+    await expect(dialog.getByLabel("نوع الصنف")).toHaveValue("SERVICE");
+    const expiry = dialog.getByLabel("للصنف تاريخ صلاحية");
+    await expect(expiry).toBeDisabled();
+    await expect(expiry).not.toBeChecked();
+    await expect(dialog.getByText(SERVICE_NO_EXPIRY_HINT)).toBeVisible();
+
+    const requestPromise = waitForProductWrite(page, "PATCH", `${API_URL}/products/${product.id}`);
+    await dialog.getByRole("button", { name: "حفظ" }).click();
+    const body = (await requestPromise).postDataJSON();
+    expect(body.itemType).toBe("SERVICE");
+    expect(body.hasExpiryDate).toBe(false);
+    await expect(dialog).toBeHidden();
+    await expect(page.getByRole("alert").filter({ hasText: "تم تعديل الصنف بنجاح" })).toBeVisible();
+
+    // The data is fixed on the server.
+    const saved = await getProductFromApi(request, product.id);
+    expect((await saved.json()).data.hasExpiryDate).toBe(false);
   });
 
   test("category filter + type filter + search (by barcode, name, code) work together", async ({ page, request }) => {
