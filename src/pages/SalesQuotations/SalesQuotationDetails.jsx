@@ -2,9 +2,7 @@
 // The buttons follow the state machine (week3flow §6.1): quotationActions.js.
 // After an action the quotation the server returned is shown right away (no reload). 409 INVALID_STATUS (someone
 // changed it meanwhile) → the Arabic message + a silent refresh, so the buttons follow the real status.
-//
-// After "تحويل لفاتورة" the page STAYS here (unlike purchase: the sales invoices page does not exist yet): the
-// CONVERTED quotation the server returned + the new invoice's code / status (plain text) + a success alert.
+// After "تحويل لفاتورة" the new DRAFT invoice opens (/sales-invoices/:id) with a success message, like purchase.
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
@@ -103,12 +101,13 @@ function SalesQuotationDetails() {
     setConvertOpen(true);
   }
 
-  // No navigation yet (no sales invoices page): show the CONVERTED quotation + its new invoice here.
   function handleConverted(result) {
     setConvertOpen(false);
-    setData({ quotation: result.quotation, invoice: { code: result.invoice.code, status: result.invoice.status } });
-    setActionError("");
-    showSuccessMessage(`تم إنشاء فاتورة البيع ${result.invoice.code} كمسودة من هذا العرض`);
+    navigate(`/sales-invoices/${result.invoice.id}`, {
+      state: {
+        successMessage: `تم إنشاء فاتورة البيع ${result.invoice.code} من عرض السعر ${result.quotation.code} — راجعها ثم رحّلها`,
+      },
+    });
   }
 
   function handleConvertConflict(message) {

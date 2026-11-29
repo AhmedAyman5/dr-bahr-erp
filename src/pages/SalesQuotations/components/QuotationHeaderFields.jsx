@@ -1,6 +1,6 @@
 // The header fields of the sales quotation form (card "بيانات العرض"). Only the fields: the state, validation and
 // saving live in QuotationEditor. "فئة السعر" (priceLevel) is screen only: it fills the empty prices of the lines
-// (salesPrices.js) and is never sent.
+// (utils/salesPrices.js) and is never sent.
 // A saved customer / branch / warehouse that is no longer active (deleted) stays visible as "<name> (محذوف)"
 // in gray (names from the quotation); saving then explains it (DOES_NOT_EXIST).
 import SectionCard from "../../../components/documents/SectionCard";
@@ -10,7 +10,7 @@ import Select from "../../../components/ui/Select";
 import Textarea from "../../../components/ui/Textarea";
 import { getBranchWarehouses, toPartyOptions, withMissing } from "../../../utils/documents";
 import { NOTES_MAX } from "../quotationForm";
-import { PRICE_LEVELS } from "../salesPrices";
+import { PRICE_LEVELS } from "../../../utils/salesPrices";
 
 function QuotationHeaderFields({
   form,

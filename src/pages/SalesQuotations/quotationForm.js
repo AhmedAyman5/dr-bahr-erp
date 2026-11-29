@@ -2,7 +2,7 @@
 // starting values, the unsaved-changes check, the live totals preview, the client validation and the server error
 // fields.
 // No React, no API calls. The body sent to the API is built in salesQuotationsApi.js. The price suggestion
-// (فئة السعر) is in salesPrices.js: screen only, not part of the form object.
+// (فئة السعر) is in utils/salesPrices.js: screen only, not part of the form object.
 //
 // The form object (every number is the typed text):
 //   { quotationDate, validUntil, customerId, branchId, warehouseId, notes,

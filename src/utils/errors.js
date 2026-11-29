@@ -149,7 +149,7 @@ const CODE_FIELD_AR = {
   "BAD_REQUEST:paidAmount": "المدفوع أكبر من صافي الفاتورة",
   // The due date may be the invoice day itself, never before it.
   "BAD_REQUEST:dueDate": "تاريخ الاستحقاق لا يمكن أن يكون قبل تاريخ الفاتورة",
-  // Only the invoice cancel sends BAD_REQUEST + status: a POSTED purchase return points to the invoice.
+  // Only the invoice cancel (purchase AND sales) sends BAD_REQUEST + status: a POSTED return points to the invoice.
   // (A wrong status is 409 INVALID_STATUS, another code.)
   "BAD_REQUEST:status": "لا يمكن إلغاء الفاتورة لأن عليها مرتجع مُرحّل، ألغِ المرتجع أولًا",
   // Purchase returns (purchase-returns.txt + the service code).

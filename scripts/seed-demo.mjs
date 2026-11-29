@@ -12,7 +12,9 @@
 //
 // Documents (found again by their notes): Week 2 = 6 purchase quotations "عرض تجريبي N", 5 purchase invoices
 // "فاتورة تجريبية N", 4 purchase returns "مرتجع تجريبي N"; Week 3 = 6 sales quotations "عرض بيع تجريبي N" (DRAFT,
-// SENT, SENT expired, ACCEPTED, REJECTED, CONVERTED → one demo DRAFT sales invoice, CASH, dated today: no stock moves).
+// SENT, SENT expired, ACCEPTED, REJECTED, CONVERTED → one demo DRAFT sales invoice, CASH, dated today: no stock moves)
+// and 4 sales invoices "فاتورة بيع تجريبية N" (POSTED آجل partly paid, POSTED نقدي, CANCELLED, DRAFT: posting takes
+// a few cartons OUT of demo warehouses that have them, never the 4 LOW products).
 //
 // Needs the backend running (../backend: docker compose up -d). The API URL comes from
 // VITE_API_URL in .env.local (fallback http://localhost:3000).
@@ -440,6 +442,49 @@ const RETURNS = [
 
 // The actions that take a new return (DRAFT) to its final status, in order.
 const RETURN_STEPS = INVOICE_STEPS;
+
+// Sales invoices (فواتير البيع, Week 3): the mirror of INVOICES with a customer, found again by their notes.
+// status = where the invoice ends: created DRAFT, then posted (the goods LEAVE the warehouse at its average cost, the
+// server saves that cost) and, for CANCELLED, cancelled (they come back at the same cost) — INVOICE_STEPS.
+// Small quantities of products the warehouse HAS (after the purchase demo documents); never the 4 LOW products.
+// lines: [product, unit name, quantity]: unitPrice = the product's wholesale price × the unit's factor (computed).
+// Default currency only. date = days from today; dueIn = days after the invoice date (آجل only).
+const SALES_INVOICES = [
+  {
+    notes: "فاتورة بيع تجريبية 1 — منظفات (آجل، مدفوع جزئيًا)",
+    status: "POSTED", date: -5, dueIn: 30, paymentType: "CREDIT", paid: 3000,
+    customer: "سوبر ماركت النور", branch: "فرع القاهرة - مدينة نصر", warehouse: W_OBOUR,
+    discount: { percent: 5 }, tax: 14,
+    lines: [
+      ["مسحوق غسيل أوتوماتيك 3 كيلو", "كرتونة", 3],
+      ["كلور 1 لتر", "كرتونة", 5],
+    ],
+  },
+  {
+    notes: "فاتورة بيع تجريبية 2 — أدوات منزلية (نقدي)",
+    status: "POSTED", date: -3, paymentType: "CASH",
+    customer: "سوبر ماركت البحر", branch: "فرع الإسكندرية - سموحة", warehouse: W_SMOUHA, tax: 14,
+    lines: [
+      ["أطباق بلاستيك (50 طبق)", "علبة", 20],
+      ["خدمة توصيل", "قطعة", 1], // SERVICE: no stock, cost 0
+    ],
+  },
+  {
+    notes: "فاتورة بيع تجريبية 3 — مشروبات (ملغاة)",
+    status: "CANCELLED", date: -8, paymentType: "CASH",
+    customer: "صيدلية الحياة", branch: "فرع الإسكندرية - سموحة", warehouse: W_BORG, tax: 14,
+    lines: [["مياه معدنية 1.5 لتر", "كرتونة", 4]],
+  },
+  {
+    notes: "فاتورة بيع تجريبية 4 — مواد غذائية (مسودة)",
+    status: "DRAFT", date: 0, dueIn: 30, paymentType: "CREDIT", paid: 0,
+    customer: "سوبر ماركت الدلتا", branch: "فرع المنصورة", warehouse: W_MANSOURA, tax: 0,
+    lines: [
+      ["أرز 5 كيلو", "كرتونة", 5],
+      ["زيت طعام 1 لتر", "لتر", 24],
+    ],
+  },
+];
 
 // ---------------------------------------------------------------------------
 // API helpers
@@ -1045,6 +1090,89 @@ async function seedPurchaseReturns(suppliers, branches, warehouses, products) {
   }
 }
 
+const salesInvoiceReport = [];
+
+// The selling price of ONE unit for a demo line: the product's wholesale price × the unit's factor (4 decimals).
+async function wholesaleUnitPrice(product, unitName) {
+  await unitId(product, unitName); // fills unitCache
+  const unit = unitCache.get(product.id).find((item) => item.itemUnit?.name === unitName);
+  return Math.round(Number(product.wholesalePrice) * Number(unit.factor) * 10000) / 10000;
+}
+
+// Sales invoices: looked up by their notes; a missing one is created (DRAFT, the body built like
+// salesInvoicesApi.js) and moved to its status: posted (stock out) and, for CANCELLED, cancelled (stock back).
+// One left half way by an earlier run (e.g. still DRAFT) is moved on; never edited.
+async function seedSalesInvoices(customers, branches, warehouses, products) {
+  for (const entry of SALES_INVOICES) {
+    const found = await get(`/sales-invoices?search=${encodeURIComponent(entry.notes)}&pageSize=100`);
+    let invoice = found.items.find((item) => item.notes === entry.notes);
+    // What the invoice moves, for the report: "−18 مسحوق غسيل…" per STOCK line.
+    let moves = [];
+
+    if (invoice) {
+      count("sales invoices", "existed");
+    } else {
+      const customer = customers.get(entry.customer);
+      const branch = branches.get(entry.branch);
+      const warehouse = warehouses.get(entry.warehouse);
+      if (!customer || !branch || !warehouse) {
+        count("sales invoices", "skipped", `${entry.notes}: customer / branch / warehouse missing`);
+        continue;
+      }
+      const lines = [];
+      for (const [productName, unitName, quantity] of entry.lines) {
+        const product = products.get(productName);
+        const itemUnitId = product && (await unitId(product, unitName));
+        if (!itemUnitId) break;
+        lines.push({ productId: product.id, itemUnitId, quantity, unitPrice: await wholesaleUnitPrice(product, unitName) });
+      }
+      if (lines.length !== entry.lines.length) {
+        count("sales invoices", "skipped", `${entry.notes}: a product or its unit is missing`);
+        continue;
+      }
+      const body = {
+        invoiceDate: localDay(entry.date),
+        paymentType: entry.paymentType,
+        customerId: customer.id,
+        branchId: branch.id,
+        warehouseId: warehouse.id,
+        // Both header discount fields (see salesInvoicesApi.js). No currencyId: the default one.
+        discountPercent: entry.discount?.percent ?? 0,
+        discountValue: entry.discount?.amount ?? 0,
+        taxPercent: entry.tax,
+        notes: entry.notes,
+        lines,
+      };
+      if (entry.paymentType === "CREDIT") {
+        body.paidAmount = entry.paid ?? 0;
+        if (entry.dueIn !== undefined) body.dueDate = localDay(entry.date + entry.dueIn);
+      }
+      invoice = await post("/sales-invoices", body);
+      count("sales invoices", "created");
+    }
+
+    // Move it on to its final status (only the steps it has not done yet).
+    const steps = INVOICE_STEPS[entry.status];
+    const done = ["DRAFT", "POSTED", "CANCELLED"].indexOf(invoice.status);
+    for (const step of steps.slice(Math.max(done, 0))) {
+      const moved = await call("POST", `/sales-invoices/${invoice.id}/${step}`).catch((error) => {
+        count("sales invoices", "skipped", `${entry.notes}: ${step} failed (${error.body?.code} ${error.body?.field})`);
+        return null;
+      });
+      if (!moved) break;
+      invoice = moved;
+      const sign = step === "post" ? "−" : "+";
+      moves = moves.concat(
+        invoice.lines
+          .filter((line) => line.product?.itemType === "STOCK")
+          .map((line) => `${sign}${Number(line.baseQuantity)} ${line.product.name} (${invoice.warehouse?.name})`),
+      );
+    }
+    const moved = moves.length > 0 ? `  [stock: ${moves.join(" · ")}]` : "";
+    salesInvoiceReport.push(`${invoice.code}  ${invoice.status.padEnd(9)} ${entry.notes}${moved}`);
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 const MODULE_AR = {
@@ -1064,6 +1192,7 @@ const MODULE_AR = {
   "purchase invoices": "فواتير الشراء",
   "purchase returns": "مرتجعات الشراء",
   "sales quotations": "عروض أسعار البيع",
+  "sales invoices": "فواتير البيع",
 };
 
 function printSummary() {
@@ -1096,6 +1225,10 @@ function printSummary() {
     console.log("\nعروض أسعار البيع التجريبية — demo sales quotations:");
     for (const line of salesQuotationReport) console.log(`  ${line}`);
   }
+  if (salesInvoiceReport.length > 0) {
+    console.log("\nفواتير البيع التجريبية — demo sales invoices:");
+    for (const line of salesInvoiceReport) console.log(`  ${line}`);
+  }
 }
 
 async function main() {
@@ -1125,6 +1258,8 @@ async function main() {
   // Week 3 documents: the customers above; the converted one becomes a DRAFT sales invoice (no stock moves).
   const customers = byName(await get("/customer"));
   await seedQuotations(SALES_QUOTATION_KIND, customers, branches, warehouses, products);
+  // Sales invoices: after the purchase returns (the stock they leave); posting takes a few cartons out.
+  await seedSalesInvoices(customers, branches, warehouses, products);
 
   printSummary();
 }

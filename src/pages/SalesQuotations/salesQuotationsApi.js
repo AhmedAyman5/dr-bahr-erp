@@ -122,7 +122,7 @@ export async function getInventories() {
 }
 
 // All products (STOCK and SERVICE: both are allowed on quotations), with primaryItemUnit and the 3 prices
-// (retailPrice / wholesalePrice / bulkWholesalePrice: the فئة السعر suggestion, salesPrices.js).
+// (retailPrice / wholesalePrice / bulkWholesalePrice: the فئة السعر suggestion, utils/salesPrices.js).
 export async function getProducts() {
   const response = await api.get("/products");
   return response.data.data;

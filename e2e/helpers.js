@@ -192,6 +192,20 @@ export async function createProductByApi(request, token, { name, categoryId, pri
   });
 }
 
+// The ONE permanent test customer of the sales documents that can't be deleted (POSTED / CANCELLED sales invoices,
+// later sales returns). The backend never deletes a customer that has sales invoices (any status: a cancelled invoice
+// is still an audit document), so a tagged customer per run would pile up. This one is reused by every run and every
+// sales spec, and is NEVER deleted by any cleanup (allowed once by the leftover check, global-setup.js).
+export const E2E_CUSTOMER_NAME = "عميل الاختبارات الآلية";
+
+// The permanent test customer: found by its exact name, created the first time (same fields as the other tests).
+export async function getE2eCustomer(request, token) {
+  const response = await request.get(`${API_URL}/customer`, { headers: { Authorization: `Bearer ${token}` } });
+  const customers = (await response.json()).data ?? [];
+  const found = customers.find((customer) => customer.name === E2E_CUSTOMER_NAME);
+  return found ?? createByApi(request, token, "/customer", { name: E2E_CUSTOMER_NAME });
+}
+
 // Cleanup: deletes every record of this list (e.g. "/categories") whose name contains `tag`.
 // Delete products BEFORE their category / unit, or the backend refuses (in use).
 export async function deleteByTag(request, token, path, tag) {

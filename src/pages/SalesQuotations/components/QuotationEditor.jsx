@@ -2,7 +2,7 @@
 // Rendered by SalesQuotationForm once its data is loaded, so the form state starts from it directly.
 //
 // - فئة السعر (priceLevel, screen only, default جملة on new AND edit): a chosen product / unit fills an EMPTY
-//   price with the level's suggestion (salesPrices.js); a typed price is never overwritten. Another level refills
+//   price with the level's suggestion (utils/salesPrices.js); a typed price is never overwritten. Another level refills
 //   only the auto-filled prices. Saved lines start as typed (priceAuto false).
 // - Unsaved changes: a Sidebar link / back button asks first (hooks/useUnsavedChanges); a successful save
 //   leaves without asking → the details page with a success message (router state).
@@ -32,7 +32,7 @@ import {
   isFormDirty,
   validateForm,
 } from "../quotationForm";
-import { DEFAULT_PRICE_LEVEL, applyPriceSuggestions, refillAutoPrices } from "../salesPrices";
+import { DEFAULT_PRICE_LEVEL, applyPriceSuggestions, refillAutoPrices } from "../../../utils/salesPrices";
 import QuotationHeaderFields from "./QuotationHeaderFields";
 
 const FORM_ID = "quotation-form";

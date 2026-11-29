@@ -20,13 +20,16 @@
 //     deleted; the tests cancel the ones they posted). DRAFT test invoices are deleted (DELETE /purchase-invoices/:id).
 //   - a NEW purchase return with status POSTED or CANCELLED whose notes contain "e2e-" (same rule as the invoices:
 //     the tests cancel the returns they posted, DRAFT test returns are deleted). Their invoices are the tests' own.
+//   - a NEW sales invoice with status POSTED or CANCELLED whose notes contain "e2e-" (Week 3, same rule).
+//   - ONE new customer named E2E_CUSTOMER_NAME (helpers.js): the permanent test customer of the sales documents (the
+//     backend never deletes a customer that has sales invoices). It is new only on the very first run.
 // Those invoices only use the tests' own products / warehouses (the item cards above stay the same) and the
 // default currency (a posted invoice locks its currency: the tests' throwaway currency is only used on DRAFTs).
 // They are dated 2001 (TEST_DOC_DATE in helpers.js): their own PI-2001-… / PQ-2001-… / PR-2001-… numbers, at the end
 // of the lists.
 //
 // When the API is down the check is skipped (the backend tests skip themselves too).
-import { API_URL } from "./helpers.js";
+import { API_URL, E2E_CUSTOMER_NAME } from "./helpers.js";
 
 const LISTS = [
   "/currency",
@@ -42,7 +45,7 @@ const LISTS = [
 ];
 
 // Week 2 document lists: data = { items, meta }.
-const PAGINATED_LISTS = ["/purchase-quotations", "/purchase-invoices", "/purchase-returns"];
+const PAGINATED_LISTS = ["/purchase-quotations", "/purchase-invoices", "/purchase-returns", "/sales-invoices"];
 
 const IGNORED_FIELDS = new Set(["updatedAt", "lastLoginDate", "isExpired"]);
 
@@ -50,7 +53,7 @@ const IGNORED_FIELDS = new Set(["updatedAt", "lastLoginDate", "isExpired"]);
 function isAllowedLeftover(path, record) {
   const isTestDocument = String(record.notes ?? "").includes("e2e-");
   if (path === "/purchase-quotations") return isTestDocument && record.status === "CONVERTED";
-  if (path === "/purchase-invoices" || path === "/purchase-returns") {
+  if (path === "/purchase-invoices" || path === "/purchase-returns" || path === "/sales-invoices") {
     return isTestDocument && ["POSTED", "CANCELLED"].includes(record.status);
   }
   return false;
@@ -132,10 +135,16 @@ function compare(before, after) {
   const problems = [];
   for (const [path, beforeRecords] of Object.entries(before)) {
     const afterRecords = after[path] ?? new Map();
+    // The permanent test customer may appear once (its first run); a second one is a leftover.
+    let permanentCustomerSeen = false;
     for (const [id, text] of afterRecords) {
-      if (!beforeRecords.has(id) && !isAllowedLeftover(path, JSON.parse(text))) {
-        problems.push(`left behind ${path}: ${text}`);
+      if (beforeRecords.has(id)) continue;
+      const record = JSON.parse(text);
+      if (path === "/customer" && record.name === E2E_CUSTOMER_NAME && !permanentCustomerSeen) {
+        permanentCustomerSeen = true;
+        continue;
       }
+      if (!isAllowedLeftover(path, record)) problems.push(`left behind ${path}: ${text}`);
     }
     for (const [id, text] of beforeRecords) {
       if (!afterRecords.has(id)) problems.push(`deleted (existed before the run) ${path}: ${text}`);

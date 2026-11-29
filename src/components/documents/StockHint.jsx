@@ -1,12 +1,14 @@
-// The gray line under a product of a return line: what the warehouse has NOW.
+// The gray line under a product of a document line that takes goods OUT: what the warehouse has NOW.
+// Two users: the purchase return form (pages/PurchaseReturns/components/ReturnEditor) and the sales invoice form
+// (pages/SalesInvoices/components/InvoiceEditor).
 //   STOCK:   "المتاح في المخزن: 196 قطعة · متوسط التكلفة 10.6818"
-//            + amber "الكمية أكبر من المتاح في المخزن" when this return needs more pieces of the product than that
+//            + amber "الكمية أكبر من المتاح في المخزن" when this document needs more pieces of the product than that
 //            (all its lines added up). A warning only: the stock may change before posting (the post decides).
 //   SERVICE: "خدمة — لا تخرج من المخزن".
-// stock = the product's entry of returnForm.toStockMap ({ quantity, costPrice }) or undefined (not in the warehouse =
-// 0). stockReady false (loading / failed / deleted warehouse) → nothing for STOCK products.
+// stock = the product's entry of utils/documentStock.toStockMap ({ quantity, costPrice }) or undefined (not in the
+// warehouse = 0). stockReady false (loading / failed / deleted warehouse) → nothing for STOCK products.
 import { AlertTriangle } from "lucide-react";
-import { formatMoney, formatQuantity } from "../../../utils/format";
+import { formatMoney, formatQuantity } from "../../utils/format";
 
 function StockHint({ itemType, stock, stockReady, unitName, short }) {
   if (itemType === "SERVICE") return <p className="mt-1 text-xs text-slate-500">خدمة — لا تخرج من المخزن</p>;

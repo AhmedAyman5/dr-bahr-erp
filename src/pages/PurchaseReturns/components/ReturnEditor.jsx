@@ -16,6 +16,7 @@ import FormSaveBar from "../../../components/documents/FormSaveBar";
 import LinesTable from "../../../components/documents/LinesTable";
 import SaveErrorAlert from "../../../components/documents/SaveErrorAlert";
 import SectionCard from "../../../components/documents/SectionCard";
+import StockHint from "../../../components/documents/StockHint";
 import UnsavedChangesDialog from "../../../components/ui/UnsavedChangesDialog";
 import useProductUnits from "../../../hooks/useProductUnits";
 import useUnsavedChanges from "../../../hooks/useUnsavedChanges";
@@ -41,7 +42,6 @@ import InvoiceReturnLines from "./InvoiceReturnLines";
 import LinkedReturnLines from "./LinkedReturnLines";
 import ReturnHeaderFields from "./ReturnHeaderFields";
 import ReturnTotals from "./ReturnTotals";
-import StockHint from "./StockHint";
 
 const FORM_ID = "return-form";
 const CHECK_FIELDS = "راجع الحقول المحددة باللون الأحمر";

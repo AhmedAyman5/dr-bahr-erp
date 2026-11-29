@@ -32,7 +32,8 @@ Backend (Ahmed runs it, from `../backend`): `docker compose up -d` → API on `h
 - 6 quotations "عرض تجريبي N — …": DRAFT, SENT, SENT expired, ACCEPTED, REJECTED, CONVERTED (→ one demo DRAFT invoice);
 - 5 invoices "فاتورة تجريبية N — …": POSTED آجل partly paid, POSTED نقدي, POSTED آجل in USD @ 50.5, CANCELLED, DRAFT with expiry dates + batches (posting moves demo stock, never the 4 LOW products);
 - 4 returns "مرتجع تجريبي N — …": POSTED linked to invoice 1, DRAFT linked to invoice 2, CANCELLED linked to invoice 1, POSTED not linked (never the USD invoice / the LOW products);
-- 6 sales quotations "عرض بيع تجريبي N — …" (Week 3, demo customers): DRAFT, SENT, SENT expired, ACCEPTED, REJECTED, CONVERTED (→ one demo DRAFT sales invoice, نقدي, dated today; never posted, so no stock moves; never the LOW products).
+- 6 sales quotations "عرض بيع تجريبي N — …" (Week 3, demo customers): DRAFT, SENT, SENT expired, ACCEPTED, REJECTED, CONVERTED (→ one demo DRAFT sales invoice, نقدي, dated today; never posted, so no stock moves; never the LOW products);
+- 4 sales invoices "فاتورة بيع تجريبية N — …" (Week 3, after the purchase returns): POSTED آجل partly paid (5 % + 14 % tax), POSTED نقدي (+ a SERVICE line), CANCELLED, DRAFT (today); price = wholesale × the unit factor, default currency; posting takes a few cartons out of demo warehouses that have them (never the LOW products).
 
 Idempotent: it only creates what is missing (looked up by name / code / national ID / username / product + unit / notes; returns: every page of the list, no search), never edits or deletes, never touches EGP or `admin`; a document left half way is moved on with its own actions (status / convert / post / cancel).
 
@@ -81,7 +82,7 @@ Before building or changing a page, read `doc/weekN/00-overview.txt`, then the w
 
 1. Sales documents (quotation SQ / invoice SI / return SR) are the MIRROR of the purchase ones (same views, buttons, confirms and shared pieces), with `customerId` (العميل, `GET /customer`) instead of the supplier; the stock goes the other way (a posted sale goes OUT, a posted sales return comes back IN).
 2. **Costs never come from the user**: the server saves them on post (`stockUnitCost`, `lineCost`, `totalCost`, a transfer's `unitCost`, a count's `difference` / `unitCost`) and computes `grossProfit` on GET `:id`. Never send them; show costs / profit read only on POSTED (and CANCELLED) details, never on a form.
-3. Selling price = the user's `unitPrice`. The form only SUGGESTS it (fills an EMPTY price, never overwrites a typed one) from a per-document "فئة السعر": تجزئة / جملة / جملة الجملة, default جملة (an import & distribution company), never sent to the API — `pages/SalesQuotations/salesPrices.js` (moves to `utils/` with the sales invoices, its second user).
+3. Selling price = the user's `unitPrice`. The form only SUGGESTS it (fills an EMPTY price, never overwrites a typed one) from a per-document "فئة السعر": تجزئة / جملة / جملة الجملة, default جملة (an import & distribution company), never sent to the API — `utils/salesPrices.js` (sales quotations + sales invoices).
 4. A sales return is ALWAYS linked to a POSTED sales invoice (no "without invoice" mode). A stock transfer is ONE step (no "in transit" / "received"). A stock count is DRAFT → POSTED only: no cancel, the post confirm says it is final.
 5. Stock hints (available pieces of the warehouse) warn in amber and never block: the server checks on post.
 6. 14 movement types (`MOVEMENT_TYPES`); an ADJUSTMENT with sourceType `"SC"` is shown as "تسوية جرد".
@@ -112,12 +113,15 @@ src/
 │   ├── documentTotals.js     # live totals PREVIEW (the backend formulas): calcLineTotal, calcDocumentTotals, roundHalfUp
 │   ├── documents.js          # document headers: discountFromServer, validateDiscountAndTax, withMissing,
 │   │                         #   toPartyOptions, getDefaultCurrency, getBranchWarehouses, autoWarehouseId
+│   ├── documentStock.js      # "المتاح في المخزن" checks (purchase returns + sales invoices): toStockMap, piecesByProduct,
+│   │                         #   getShortProducts, freeStockItems, getShortLines
+│   ├── salesPrices.js        # فئة السعر (sales quotations + invoices): PRICE_LEVELS, applyPriceSuggestions, refillAutoPrices
 │   ├── errors.js             # getErrorMessage (Arabic), getLineError, isNotFoundError
 │   ├── format.js             # formatNumber, formatMoney, formatMoney4, formatDate, formatDay, formatDateTime, ...
 │   └── fontSize.js · labels.js (enums + Arabic labels, getBalanceSide) · money.js (validateMoney, toMoneyNumber)
 └── pages/               # one folder per page (§5): Branches = reference CRUD page, StockMovements = first paginated
                          #   list, ItemCard, PurchaseQuotations = reference DOCUMENT page, PurchaseInvoices, PurchaseReturns,
-                         #   SalesQuotations
+                         #   SalesQuotations, SalesInvoices
 ```
 
 Do not add new top-level folders without asking.
@@ -203,14 +207,20 @@ pages/PurchaseQuotations/
   - "من فاتورة شراء" (default, recommended): a POSTED invoice (picker = the newest 100 POSTED, an optional supplier narrows it; `?invoice=<id>` preselects and locks it). Loads `GET /purchase-invoices/:id` + `/returnable` (no prices). `InvoiceReturnLines` (in `LinkedReturnLines`): one row per invoice line, "متاح للإرجاع" / "اشتريت · مرتجع سابقًا", a quantity + "الكل", read-only price = round4(lineTotal / quantity); fits 1366 / 1280 at متوسط (tested). Body per line ONLY `{ purchaseInvoiceLineId, quantity, notes? }` (+ `purchaseInvoiceId` again on edit); never supplier / branch / warehouse / product / unit / price / discounts / tax. Preview: the invoice's discount SHARE (round2(subTotal × invoice discountValue / invoice subTotal)) + its tax %, read-only "من الفاتورة". Server `lines.N` = the N-th row WITH a quantity (`sentLineIds`); QUANTITY_EXCEEDED → that row + the returnable loads again. Other DRAFT returns of the invoice → an amber note.
   - "بدون فاتورة": supplier / branch / warehouse + `LinesTable` (`showDiscount={false}`) + the header discount / tax like an invoice.
 - Its invoice no longer POSTED (cancelled / deleted meanwhile): amber alert, حفظ / ترحيل disabled with the reason, حذف stays. Post 400 BAD_REQUEST purchaseInvoiceId → "الفاتورة الأصلية لم تعد مُرحّلة" + refresh.
-- **Stock hint** (`GET /product-inventory/inventory/:warehouseId`, `returnStock.js`): "المتاح في المخزن: 196 قطعة · متوسط التكلفة …" under each product; amber when the return needs more pieces of a product (its lines added up) — a warning on the form; on a DRAFT's details an amber alert + ترحيل disabled. SERVICE: "خدمة — لا تخرج من المخزن".
+- **Stock hint** (`GET /product-inventory/inventory/:warehouseId`, `utils/documentStock.js` + `returnStock.js` (linked rows), `components/documents/StockHint`): "المتاح في المخزن: 196 قطعة · متوسط التكلفة …" under each product; amber when the return needs more pieces of a product (its lines added up) — a warning on the form; on a DRAFT's details an amber alert + ترحيل disabled. SERVICE: "خدمة — لا تخرج من المخزن".
 - **Refund** "المبلغ المسترد نقدًا" in TotalsBox (≥ 0, ≤ the preview net, empty = 0). Returns store NO currency: linked amounts are in the invoice's currency (shown from the invoice); the list shows no currency code.
 - The list has no search (the API has none): supplier, status, dates, `?invoice=<id>` (a removable chip). The server orders a return's lines by id: the details number them that way (post errors match).
 
 **Sales quotations — what they add** (week3flow steps W3-3 … W3-5, §6.1, §7.1; sales-quotations.txt): `pages/SalesQuotations`, a COPY of the purchase page (every file per page, "Sales" names, SQ codes):
 - **Customer** instead of supplier: "العميل" (`GET /customer`, `toPartyOptions`), `customerId` in the body and the filters; texts "أُرسل للعميل" / "فاتورة بيع"; the lines' price column "سعر البيع".
 - **فئة السعر** (header Select, `salesPrices.js`): تجزئة / جملة / جملة الجملة, default جملة on new AND edit, screen only (never sent, not in `isFormDirty`). Suggestion = the product's price × the unit factor (retail: a unit's own `retailPrice` when not null); a unit other than the primary needs its units loaded, else nothing. Each line has a screen-only `priceAuto`: a new / changed product or unit fills an EMPTY or auto price; typing makes it the user's; another level refills only the auto prices; saved lines start as typed. Units that load later refill nothing. Unit-checked in `e2e/sales-prices.spec.js`.
-- **Convert**: the shared `ConvertToInvoiceModal` (title / intro / `convert` / `loadInventories` from the page). Until the sales invoices page exists the details STAY: `setData` with the CONVERTED quotation + the invoice's code / status, "تم إنشاء فاتورة البيع SI-… كمسودة من هذا العرض"; "الفاتورة الناتجة" = the code (plain text, no link) + StatusBadge.
+- **Convert**: the shared `ConvertToInvoiceModal` (title / intro / `convert` / `loadInventories` from the page) → opens the new invoice (`/sales-invoices/:id`) with "تم إنشاء فاتورة البيع SI-… من عرض السعر SQ-… — راجعها ثم رحّلها", like purchase; "الفاتورة الناتجة" = a link to it + StatusBadge.
+
+**Sales invoices — what they add** (week3flow W3-6 … W3-9, §6.2, §7; sales-invoices.txt): `pages/SalesInvoices`, a COPY of the purchase invoice page minus supplier bill number / duplicate check / expiry / batch:
+- **Customer** "العميل" (`toPartyOptions(customers)`, `customerId`), **فئة السعر** + `priceAuto` exactly like the sales quotation (`utils/salesPrices.js`), price column "سعر البيع", "المتبقي على العميل". Payment / currency / exchange rate / paid / due date / both discount fields = purchase.
+- **Stock hint** on the form: `useLoadData` of `GET /product-inventory/inventory/<form.warehouseId>` (404 → no hint) + `utils/documentStock` → `StockHint` under each product (amber when the invoice needs more pieces, never blocks; no warehouse → nothing). DRAFT details: `getShortLines` → amber alert "الكمية المتاحة في «…» الآن لا تكفي للبنود: …" + ترحيل disabled with the reason. A post INSUFFICIENT_STOCK → the line in red + a silent `refresh()`.
+- **Costs** (read only, from the server): POSTED / CANCELLED lines show "تكلفة القطعة" / "تكلفة البند" (default currency); `components/InvoiceCostCard` "التكلفة والربح" (totalCost, grossProfit green ≥ 0 / red < 0) after the totals — never on a DRAFT or the form.
+- Actions: DRAFT تعديل · ترحيل · حذف; POSTED إلغاء الفاتورة (disabled while a POSTED sales return exists). NO "عمل مرتجع" and the "المرتجعات" codes are plain text until the sales returns page exists.
 
 ### Adding a new page — checklist
 
@@ -291,7 +301,7 @@ Always check these folders before writing UI; reuse instead of re-creating. Usag
 | `Alert` · `LoadingState` · `ErrorState` · `EmptyState` | inline messages · the page states (ErrorState has a retry) |
 | `BalanceCell` · `BalancePreview` | balance in a table (amount + مدين / دائن badge + meaning) · live preview under a balance input |
 | `StatusBadge` · `MovementTypeBadge` | document status (`status="POSTED"` → "مُرحّل", `expired` → "منتهي") · movement type (IN green, OUT red, تسوية gray; optional `sourceType`: ADJUSTMENT + "SC" → "تسوية جرد") |
-| `SourceDocumentLink` · `ItemCardButton` | a movement's document number (PI / PR → a link, others plain, none "-") · the "كارت الصنف" icon of a row (`productId`, `warehouseId`, `label`) |
+| `SourceDocumentLink` · `ItemCardButton` | a movement's document number (PI / PR / SI → a link, others plain, none "-") · the "كارت الصنف" icon of a row (`productId`, `warehouseId`, `label`) |
 | `Pagination` · `UnsavedChangesDialog` | "إجمالي: N", 20 / 50 / 100, "صفحة X من Y", السابق / التالي · the question of `useUnsavedChanges` (red "تجاهل التغييرات" / "البقاء في الصفحة") |
 
 **`components/documents/`** — presentational, never import the API (the page passes data + callbacks):
@@ -305,6 +315,7 @@ Always check these folders before writing UI; reuse instead of re-creating. Usag
 | `SectionCard` · `InfoGrid` / `InfoItem` · `AuditInfo` | a titled white card · read-only fields (`wide` = a whole row) · أنشأه / آخر تعديل / رحّله / ألغاه (`feminine` → أنشأها …) |
 | `LineDiscountText` · `SaveErrorAlert` · `FormSaveBar` | a saved line's "10%" / amount / "—" · a form's top error (+ "عرض التفاصيل") · the sticky حفظ / إلغاء bar (`saveDisabled`, `blockedTitle`) |
 | `BranchWarehouseFields` | الفرع* + المخزن* of a header (the branch's warehouses, "لا توجد مخازن في هذا الفرع", "(محذوف)") |
+| `StockHint` | under a product of a line that takes goods OUT (purchase return, sales invoice): "المتاح في المخزن: 196 قطعة · متوسط التكلفة …" + amber "الكمية أكبر من المتاح في المخزن" (`short`); SERVICE "خدمة — لا تخرج من المخزن". `itemType`, `stock` (a `toStockMap` entry), `stockReady`, `unitName`, `short` |
 | `ConvertToInvoiceModal` | "تحويل لفاتورة" of a quotation (purchase / sales): `quotation`, `title`, `intro`, `convert(form, needsWarehouse)` → `{ quotation, invoice }` and `loadInventories()` (the page's own API functions), `onClose`, `onConverted(result)`, `onStatusConflict(message)`. Payment RadioCards with NO default, invoice date = today, the warehouse only when the quotation has none |
 
 Layout: `MainLayout` (Sidebar + Header + `<Outlet />`), `PageHeader` (title (may be JSX), subtitle, action slot, `back={{ to, label }}`). Pages never import or render `MainLayout`, Sidebar or Header.
@@ -394,10 +405,11 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 - Tests fail on any console error or page error from the app. One expected error at one moment: `allowConsoleErrorOnce(page, /pattern/)` (removes exactly ONE matching error; `filterConsoleErrors` is unit-checked in `console-errors.spec.js`). `test.use({ allowedConsoleErrors: [/status of (400|404)/] })`: ONE regex (an array of two is read as `[value, options]`).
 - Plain functions (`utils/`) may get Node-only unit checks (`errors`, `dates`, `document-totals`, `document-helpers` specs: `test` from `@playwright/test`, no page). Shared components and hooks are tested through real pages, never a test-only route (`DateInput`: the Employees form; the DataTable fade: the movements page). Time zones: `test.use({ timezoneId: "Africa/Cairo" })`.
 - Mocked "first call fails": dev StrictMode loads twice on the first render, so fail until the retry is clicked (a flag), never "only the 1st call".
+- **Sales documents that can't be deleted** (POSTED / CANCELLED) use the PERMANENT customer from `getE2eCustomer()` (`e2e/helpers.js`, "عميل الاختبارات الآلية"), never a tagged one: the backend never deletes a customer that has sales invoices (any status). It is never deleted by a cleanup; the sales returns spec reuses it.
 - Random codes: `createByApi` (`e2e/helpers.js`) and the seed's `createOrSkip` retry a create ONCE on 409 ALREADY_EXISTS `code`; UI "add" tests save with `saveWithCodeRetry(page, saveButton, submit?)` (only on that 409: checks the Arabic message, allows that ONE 409 log, clicks حفظ again).
 - **The database is NOT empty** (demo data + EGP, the default currency): tests never modify or delete demo records or EGP; they create their own tagged records and clean up ONLY those. Never assume an empty list or "the only branch / warehouse": empty states, "auto-select the single warehouse" etc. use mocked answers (`page.route`). Stock movements are never deleted (backend rule): tests that add stock leave movements on soft-deleted test products.
 - **Leftover check** (`e2e/global-setup.js`): snapshots every list (+ every warehouse's stock, every product's units, every item card: movement count + last balance; paginated lists page by page, pageSize 100) before the run and fails it if a record was left behind, or an existing one deleted or modified (`updatedAt` / `lastLoginDate` / `isExpired` ignored).
-- **Allowed leftovers** (the backend never lets anyone delete them): a NEW quotation CONVERTED, a NEW invoice / return POSTED or CANCELLED, each with `"e2e-"` in its notes. Every test document's notes contain `e2e-<tag>` (found with `?search=`; returns have none: `?supplierId=<own supplier>`). DRAFTs (also a conversion's invoice) ARE deleted; what a test posts it cancels (returns before their invoice: a POSTED return blocks the invoice cancel). Invoice tests post ONLY into their own warehouses with their own products (demo item cards never change), in the default currency; a throwaway currency only on DRAFTs (a posted invoice locks its currency).
+- **Allowed leftovers** (the backend never lets anyone delete them): a NEW quotation CONVERTED, a NEW invoice / return POSTED or CANCELLED (purchase + sales invoices), each with `"e2e-"` in its notes; ONE new customer named `E2E_CUSTOMER_NAME` (its first run only). Every test document's notes contain `e2e-<tag>` (found with `?search=`; returns have none: `?supplierId=<own supplier>`). DRAFTs (also a conversion's invoice) ARE deleted; what a test posts it cancels (returns before their invoice: a POSTED return blocks the invoice cancel). Invoice tests post ONLY into their own warehouses with their own products (demo item cards never change), in the default currency; a throwaway currency only on DRAFTs (a posted invoice locks its currency).
 - Those documents are **dated 2001** (`TEST_DOC_DATE` "2001-01-15", other dates with `addDays`, typed with `typedDate`): own numbers (PI-2001-…) at the END of the lists. API setups send it; UI tests type it (also in the convert modal) after checking the "today" default. Deletable drafts may keep today. "منتهي" = validUntil before TODAY; a quotation that must NOT be expired needs a validUntil after today.
 - `currencies.spec.js` runs FIRST, alone (project `currencies`, the others depend on it): it makes a test currency the default for a few seconds. `workers: 4` (more → `ERR_INSUFFICIENT_RESOURCES`).
 - Tests that need the backend skip with a clear message when the API is down — tell Ahmed. Never change `../backend` or its data beyond what a test needs through the API.
@@ -412,6 +424,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 0 | — | Foundation (core, UI kit, layout, login) | ✅ |
 | 1 | `doc/week1/` | Branches, Inventories, Categories, Item Units, Customers, Suppliers, Products, Product Stock, Employees, Users | ✅ |
 | 2 | `doc/week2/` | Week 1 changes, Currencies, Product units, Stock movements + Item card, Purchase quotations / invoices / returns; closing refactor (shared document pieces, lazy pages) | ✅ |
-| 3 | `doc/week3/` | Week 3 prep (old screens, movement types), Sales quotations ✅; sales invoices / returns, stock transfers, stock counts — in progress | ⬜ |
+| 3 | `doc/week3/` | Week 3 prep (old screens, movement types), Sales quotations, Sales invoices ✅; sales returns, stock transfers, stock counts — in progress | ⬜ |
 
 Update this table when a page is finished.

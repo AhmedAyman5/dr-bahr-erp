@@ -1,7 +1,7 @@
 // Plain functions of the purchase return pages (PurchaseReturnForm / components/ReturnEditor / details):
 // starting values, the unsaved-changes check, the live totals preview of both kinds, the client validation and the
 // server error fields. No React, no API calls. The body is built in purchaseReturnsApi.js; the stock checks
-// ("المتاح في المخزن") are in returnStock.js.
+// ("المتاح في المخزن") are in utils/documentStock.js + returnStock.js (the linked rows).
 //
 // The form object (every number is the typed text):
 //   { kind: "linked" | "free",                                 // من فاتورة شراء / بدون فاتورة (fixed after creation)

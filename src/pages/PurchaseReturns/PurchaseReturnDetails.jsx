@@ -34,7 +34,7 @@ import {
 } from "./purchaseReturnsApi";
 import { getReturnActions } from "./returnActions";
 import { INVOICE_NOT_POSTED } from "./returnForm";
-import { getShortLines } from "./returnStock";
+import { getShortLines } from "../../utils/documentStock";
 import ReturnInfo from "./components/ReturnInfo";
 import ReturnLinesCard from "./components/ReturnLinesCard";
 

@@ -1,0 +1,235 @@
+// One sales invoice (فاتورة بيع): /sales-invoices/:id — read only, with the actions.
+// The buttons follow the state machine (week3flow §6.2): invoiceActions.js.
+// ترحيل takes every STOCK line OUT of the warehouse at the current average cost and saves that cost (the lines'
+// تكلفة القطعة / تكلفة البند, the card "التكلفة والربح"); إلغاء الفاتورة puts the pieces back at the same cost.
+// After an action the invoice the server returned is shown right away (no reload). 409 INVALID_STATUS / 404
+// (someone changed it meanwhile) or a post refused for stock → the Arabic message + a silent refresh, so the
+// buttons and the stock warning follow the real state.
+// A DRAFT warns before posting: STOCK lines that need more pieces than the warehouse has now (ترحيل disabled).
+import { useState } from "react";
+import { Link, useNavigate, useParams } from "react-router-dom";
+import PageHeader from "../../components/layout/PageHeader";
+import DocumentActions from "../../components/documents/DocumentActions";
+import TotalsBox from "../../components/documents/TotalsBox";
+import Alert from "../../components/ui/Alert";
+import Button from "../../components/ui/Button";
+import EmptyState from "../../components/ui/EmptyState";
+import ErrorState from "../../components/ui/ErrorState";
+import LoadingState from "../../components/ui/LoadingState";
+import StatusBadge from "../../components/ui/StatusBadge";
+import useLoadData from "../../hooks/useLoadData";
+import useRouteMessage from "../../hooks/useRouteMessage";
+import { getShortLines } from "../../utils/documentStock";
+import { getDefaultCurrency } from "../../utils/documents";
+import { getErrorMessage, getLineError, isNotFoundError } from "../../utils/errors";
+import {
+  cancelSalesInvoice,
+  deleteSalesInvoice,
+  getCurrencies,
+  getProducts,
+  getSalesInvoice,
+  getWarehouseStock,
+  postSalesInvoice,
+} from "./salesInvoicesApi";
+import { getInvoiceActions } from "./invoiceActions";
+import InvoiceCostCard from "./components/InvoiceCostCard";
+import InvoiceInfo from "./components/InvoiceInfo";
+import InvoiceLinesCard from "./components/InvoiceLinesCard";
+import InvoiceReturnsSection from "./components/InvoiceReturnsSection";
+
+const LIST_LINK = "/sales-invoices";
+
+// The warehouse stock (only a DRAFT needs it: the "not enough stock" alert). A deleted warehouse → null.
+async function loadStock(warehouseId) {
+  try {
+    return await getWarehouseStock(warehouseId);
+  } catch (err) {
+    if (isNotFoundError(err)) return null;
+    throw err;
+  }
+}
+
+// The invoice (null = not found) + the default currency (its symbol: costs are in it) + the primary unit name of
+// every product ("= 60 قطعة") + the stock of a DRAFT's warehouse.
+async function loadDetails(id) {
+  let invoice;
+  try {
+    invoice = await getSalesInvoice(id);
+  } catch (err) {
+    if (isNotFoundError(err)) return { invoice: null };
+    throw err;
+  }
+  const [currencies, products, stockRows] = await Promise.all([
+    getCurrencies(),
+    getProducts(),
+    invoice.status === "DRAFT" ? loadStock(invoice.warehouseId) : null,
+  ]);
+  const primaryUnits = new Map(products.map((product) => [product.id, product.primaryItemUnit?.name ?? ""]));
+  return { invoice, defaultCurrency: getDefaultCurrency(currencies), primaryUnits, stockRows };
+}
+
+function SalesInvoiceDetails() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { data, loading, error, refreshError, reload, refresh, setData } = useLoadData(() => loadDetails(id), [id]);
+  const [successMessage, showSuccessMessage, hideSuccessMessage] = useRouteMessage();
+  const [actionError, setActionError] = useState("");
+  const [errorLineIndex, setErrorLineIndex] = useState(null);
+
+  const invoice = data?.invoice ?? null;
+  const ready = !loading && !error && invoice;
+  const defaultSymbol = data?.defaultCurrency?.symbol || data?.defaultCurrency?.code || "";
+  const isDefaultCurrency = invoice?.currencyId === data?.defaultCurrency?.id;
+  const shortLines = ready && invoice.status === "DRAFT" && data.stockRows ? getShortLines(invoice, data.stockRows) : [];
+  const shortText =
+    shortLines.length > 0 ? `الكمية المتاحة في المخزن لا تكفي للبنود: ${shortLines.join("، ")} — لا يمكن الترحيل الآن` : "";
+
+  function showActionError(err) {
+    hideSuccessMessage();
+    setActionError(getErrorMessage(err));
+    const lineError = getLineError(err);
+    setErrorLineIndex(lineError ? lineError.lineIndex : null);
+    // Someone changed / deleted it meanwhile, or the stock changed: show the real state (status, stock warning).
+    const code = err.response?.data?.code;
+    if (code === "INVALID_STATUS" || code === "INSUFFICIENT_STOCK" || isNotFoundError(err)) refresh();
+  }
+
+  function showUpdated(updated, message) {
+    // After posting / cancelling the warehouse stock alert no longer applies (only a DRAFT has one).
+    setData({ ...data, invoice: updated, stockRows: null });
+    setActionError("");
+    setErrorLineIndex(null);
+    showSuccessMessage(message);
+  }
+
+  async function handlePost() {
+    try {
+      showUpdated(await postSalesInvoice(invoice.id), "تم ترحيل الفاتورة وإخراج الكميات من المخزن");
+    } catch (err) {
+      showActionError(err);
+    }
+  }
+
+  async function handleCancel() {
+    try {
+      showUpdated(await cancelSalesInvoice(invoice.id), "تم إلغاء الفاتورة وإرجاع كمياتها إلى المخزن");
+    } catch (err) {
+      showActionError(err);
+    }
+  }
+
+  async function handleDelete() {
+    try {
+      await deleteSalesInvoice(invoice.id);
+      // A draft made from a quotation: the server put that quotation back to ACCEPTED (its page loads fresh).
+      const quotation = invoice.convertedFromQuotation;
+      const successMessage = quotation
+        ? `تم حذف فاتورة البيع ${invoice.code} وعاد عرض السعر ${quotation.code} إلى حالة «مقبول»`
+        : `تم حذف فاتورة البيع ${invoice.code}`;
+      navigate(LIST_LINK, { state: { successMessage } });
+    } catch (err) {
+      showActionError(err);
+    }
+  }
+
+  function renderContent() {
+    if (loading) return <LoadingState />;
+    if (error) return <ErrorState message={error} onRetry={reload} />;
+    if (!invoice) {
+      return (
+        <EmptyState
+          message="فاتورة البيع غير موجودة أو محذوفة"
+          action={
+            <Button to={LIST_LINK} variant="secondary">
+              العودة إلى فواتير البيع
+            </Button>
+          }
+        />
+      );
+    }
+    const paymentRows = [
+      { key: "paid", label: "المدفوع", value: invoice.paidAmount },
+      { key: "remaining", label: "المتبقي على العميل", value: invoice.remainingAmount, strong: true },
+    ];
+    return (
+      <>
+        {shortLines.length > 0 && (
+          <Alert type="warning" className="mb-4">
+            الكمية المتاحة في «{invoice.warehouse?.name}» الآن لا تكفي للبنود: {shortLines.join("، ")}. ترحيل الفاتورة
+            يحتاج رصيدًا كافيًا.{" "}
+            <Link to={`/sales-invoices/${invoice.id}/edit`} className="font-medium underline">
+              تعديل الفاتورة
+            </Link>
+          </Alert>
+        )}
+        <InvoiceInfo invoice={invoice} isDefaultCurrency={isDefaultCurrency} defaultSymbol={defaultSymbol} />
+        <InvoiceLinesCard
+          invoice={invoice}
+          primaryUnits={data.primaryUnits}
+          defaultSymbol={defaultSymbol}
+          errorLineIndex={errorLineIndex}
+        />
+        <TotalsBox
+          subTotal={invoice.subTotal}
+          discountValue={invoice.discountValue}
+          discountPercent={invoice.discountPercent}
+          taxValue={invoice.taxValue}
+          taxPercent={invoice.taxPercent}
+          netTotal={invoice.netTotal}
+          extraRows={paymentRows}
+          currencyCaption={
+            isDefaultCurrency || !invoice.currency
+              ? undefined
+              : `المبالغ بعملة: ${invoice.currency.name} (${invoice.currency.code})`
+          }
+        />
+        <div className="mt-4">
+          <InvoiceCostCard invoice={invoice} defaultSymbol={defaultSymbol} />
+        </div>
+        <InvoiceReturnsSection invoice={invoice} />
+      </>
+    );
+  }
+
+  const title = ready ? (
+    <span className="inline-flex flex-wrap items-center gap-3">
+      <span>
+        فاتورة بيع <span dir="ltr">{invoice.code}</span>
+      </span>
+      <StatusBadge status={invoice.status} />
+    </span>
+  ) : (
+    "فاتورة بيع"
+  );
+  const actions = ready
+    ? getInvoiceActions(invoice, shortText, { onPost: handlePost, onCancel: handleCancel, onDelete: handleDelete })
+    : [];
+
+  return (
+    <div>
+      <PageHeader
+        title={title}
+        back={{ to: LIST_LINK, label: "فواتير البيع" }}
+        action={ready && <DocumentActions key={invoice.status} actions={actions} />}
+      />
+      {successMessage && (
+        <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
+          {successMessage}
+        </Alert>
+      )}
+      {actionError && (
+        <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
+          {actionError}
+        </Alert>
+      )}
+      {refreshError && (
+        <Alert type="error" className="mb-4">
+          {refreshError}
+        </Alert>
+      )}
+      {renderContent()}
+    </div>
+  );
+}
+
+export default SalesInvoiceDetails;

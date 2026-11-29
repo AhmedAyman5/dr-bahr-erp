@@ -14,7 +14,8 @@
 import useLoadData from "../../hooks/useLoadData";
 import { isNotFoundError } from "../../utils/errors";
 import { getPostedInvoices, getPurchaseInvoice, getReturnable, getWarehouseStock } from "./purchaseReturnsApi";
-import { freeStockItems, getShortProducts, linkedStockItems, piecesByProduct, toStockMap } from "./returnStock";
+import { freeStockItems, getShortProducts, piecesByProduct, toStockMap } from "../../utils/documentStock";
+import { linkedStockItems } from "./returnStock";
 
 // The linked invoice + what is left to return, or { missing: true } (deleted / unknown id), or null (none chosen).
 async function loadInvoiceData(invoiceId) {

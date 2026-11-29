@@ -1,15 +1,15 @@
 // "فئة السعر" (the price level) of a sales form: it SUGGESTS the selling price of a line from the product's prices.
 // Screen only: the level and each line's `priceAuto` flag are never sent (week3flow §4 decision 4, §8).
-// No React, no API calls. One user for now (sales quotations); the sales invoices task moves it to utils/.
+// No React, no API calls. Two users: the sales quotation and the sales invoice editors.
 //
-// Usage (components/QuotationEditor):
+// Usage (pages/SalesQuotations/components/QuotationEditor, pages/SalesInvoices/components/InvoiceEditor):
 //   const context = { products, unitsByProduct, level };
 //   lines = applyPriceSuggestions(form.lines, lines, context); // LinesTable's onChange
 //   lines = refillAutoPrices(form.lines, { ...context, level: newLevel }); // the فئة السعر Select
 //
 // The rule: a suggestion only fills an EMPTY price, or a price that was filled by a suggestion (priceAuto). A price
 // the user typed is never overwritten.
-import { roundHalfUp } from "../../utils/documentTotals";
+import { roundHalfUp } from "./documentTotals";
 
 export const PRICE_LEVELS = [
   { value: "retail", label: "تجزئة" },

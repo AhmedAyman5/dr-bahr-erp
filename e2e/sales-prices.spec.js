@@ -1,10 +1,10 @@
-// Unit checks of pages/SalesQuotations/salesPrices.js (فئة السعر: the suggested selling price of a line).
+// Unit checks of utils/salesPrices.js (فئة السعر: the suggested selling price of a line).
 // Plain functions: they run in Node, without a browser page.
 // The units list has the shape of GET /products/:id/units (../backend/src/product-units/product-units.service.ts
 // findByProduct): the primary row first (id null, factor "1", the product's retailPrice), then the units
 // (factor, retailPrice or null).
 import { test, expect } from "@playwright/test";
-import { applyPriceSuggestions, getSuggestedPrice, refillAutoPrices } from "../src/pages/SalesQuotations/salesPrices.js";
+import { applyPriceSuggestions, getSuggestedPrice, refillAutoPrices } from "../src/utils/salesPrices.js";
 
 const PIECE = "unit-piece";
 const CARTON = "unit-carton";

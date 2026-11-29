@@ -63,7 +63,10 @@ const NAV_GROUPS = [
   {
     // Week 3 documents.
     title: "المبيعات",
-    items: [{ label: "عروض أسعار البيع", path: "/sales-quotations", icon: FileText }],
+    items: [
+      { label: "عروض أسعار البيع", path: "/sales-quotations", icon: FileText },
+      { label: "فواتير البيع", path: "/sales-invoices", icon: ReceiptText },
+    ],
   },
   {
     title: "العملاء والموردين",
