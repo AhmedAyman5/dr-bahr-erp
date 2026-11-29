@@ -18,7 +18,7 @@ import RadioCards from "../../../components/ui/RadioCards";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import Textarea from "../../../components/ui/Textarea";
 import { formatDay, formatMoney, formatNumber } from "../../../utils/format";
-import { toSupplierOptions } from "../../../utils/documents";
+import { toPartyOptions } from "../../../utils/documents";
 import { NOTES_MAX, REASON_CHIPS, REASON_MAX } from "../returnForm";
 
 const KINDS = [
@@ -118,7 +118,7 @@ function ReturnHeaderFields({
   onInvoiceChange,
   onBranchChange,
 }) {
-  const supplierOptions = toSupplierOptions(lists.suppliers);
+  const supplierOptions = toPartyOptions(lists.suppliers);
   const isLinked = form.kind === "linked";
 
   function renderKind() {

@@ -10,7 +10,7 @@ import {
   discountFromServer,
   getBranchWarehouses,
   getDefaultCurrency,
-  toSupplierOptions,
+  toPartyOptions,
   validateDiscountAndTax,
   withMissing,
 } from "../src/utils/documents.js";
@@ -90,8 +90,8 @@ test.describe("validateDiscountAndTax", () => {
 });
 
 test.describe("dropdown options", () => {
-  test("toSupplierOptions: the name, the code under it and as a search keyword", () => {
-    expect(toSupplierOptions([{ id: "s1", name: "النيل", code: "SUP-1" }])).toEqual([
+  test("toPartyOptions: the name, the code under it and as a search keyword", () => {
+    expect(toPartyOptions([{ id: "s1", name: "النيل", code: "SUP-1" }])).toEqual([
       { value: "s1", label: "النيل", sub: "SUP-1", keywords: "SUP-1" },
     ]);
   });

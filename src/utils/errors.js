@@ -94,6 +94,8 @@ const FIELD_AR = {
   status: "الحالة",
   purchaseInvoiceId: "فاتورة الشراء",
   purchaseInvoiceLineId: "بند الفاتورة الأصلي",
+  // Week 3 (sales documents): DOES_NOT_EXIST → "العميل غير موجود أو محذوف".
+  customerId: "العميل",
   // Query string of the paginated lists.
   page: "رقم الصفحة",
   pageSize: "عدد الصفوف في الصفحة",

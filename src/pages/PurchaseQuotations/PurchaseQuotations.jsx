@@ -24,7 +24,7 @@ import useDebouncedCallback from "../../hooks/useDebouncedCallback";
 import useLoadData from "../../hooks/useLoadData";
 import usePaginatedData from "../../hooks/usePaginatedData";
 import useRouteMessage from "../../hooks/useRouteMessage";
-import { toSupplierOptions } from "../../utils/documents";
+import { toPartyOptions } from "../../utils/documents";
 import { QUOTATION_STATUSES } from "../../utils/labels";
 import { getBranches, getPurchaseQuotations, getSuppliers } from "./purchaseQuotationsApi";
 import QuotationsTable from "./components/QuotationsTable";
@@ -69,7 +69,7 @@ function PurchaseQuotations() {
     setFilters(NO_FILTERS);
   }
 
-  const supplierOptions = toSupplierOptions(suppliers);
+  const supplierOptions = toPartyOptions(suppliers);
   const branchOptions = branches.map((branch) => ({ value: branch.id, label: branch.name }));
 
   function renderNewButton() {

@@ -1,6 +1,7 @@
 // Plain helpers shared by the document pages (quotations, invoices, returns): the header discount of a saved
-// document, the header discount / tax checks, the options of the header dropdowns, the default currency and the
-// warehouses of a branch. No React, no API calls. The line helpers are in utils/documentLines.js.
+// document, the header discount / tax checks, the options of the header dropdowns (toPartyOptions: suppliers or
+// customers), the default currency and the warehouses of a branch. No React, no API calls. The line helpers are in
+// utils/documentLines.js.
 import { validatePercent } from "./documentLines";
 import { validateMoney } from "./money";
 
@@ -29,13 +30,13 @@ export function validateDiscountAndTax(form, subTotal) {
   return errors;
 }
 
-// Suppliers → SearchSelect options: the name, the code under it, found by its code too.
-export function toSupplierOptions(suppliers) {
-  return suppliers.map((supplier) => ({
-    value: supplier.id,
-    label: supplier.name,
-    sub: supplier.code,
-    keywords: supplier.code,
+// Suppliers or customers → SearchSelect options: the name, the code under it, found by its code too.
+export function toPartyOptions(parties) {
+  return parties.map((party) => ({
+    value: party.id,
+    label: party.name,
+    sub: party.code,
+    keywords: party.code,
   }));
 }
 

@@ -23,7 +23,7 @@ import useDateRangeFilter from "../../hooks/useDateRangeFilter";
 import useLoadData from "../../hooks/useLoadData";
 import usePaginatedData from "../../hooks/usePaginatedData";
 import useRouteMessage from "../../hooks/useRouteMessage";
-import { toSupplierOptions } from "../../utils/documents";
+import { toPartyOptions } from "../../utils/documents";
 import { isNotFoundError } from "../../utils/errors";
 import { DOCUMENT_STATUSES } from "../../utils/labels";
 import { getPurchaseInvoice, getPurchaseReturns, getSuppliers } from "./purchaseReturnsApi";
@@ -75,7 +75,7 @@ function PurchaseReturns() {
     changeFilters(NO_FILTERS);
   }
 
-  const supplierOptions = toSupplierOptions(suppliers);
+  const supplierOptions = toPartyOptions(suppliers);
 
   function renderNewButton() {
     return (

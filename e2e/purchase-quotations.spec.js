@@ -165,10 +165,16 @@ test.describe("with backend", () => {
       params: { search: tagText(), pageSize: 100 },
     });
     for (const quotation of (await response.json()).data?.items ?? []) {
+      // Deleting a converted DRAFT invoice puts its quotation back to ACCEPTED (backend fix 402c4b2): it can be
+      // deleted then. A POSTED / CANCELLED invoice can't be deleted: its quotation stays CONVERTED (allowed leftover).
+      let freed = false;
       if (quotation.convertedToInvoiceId) {
-        await request.delete(`${API_URL}/purchase-invoices/${quotation.convertedToInvoiceId}`, { headers: headers() });
+        const invoiceDelete = await request.delete(`${API_URL}/purchase-invoices/${quotation.convertedToInvoiceId}`, {
+          headers: headers(),
+        });
+        freed = invoiceDelete.ok();
       }
-      if (quotation.status !== "CONVERTED") {
+      if (quotation.status !== "CONVERTED" || freed) {
         await request.delete(`${API_URL}/purchase-quotations/${quotation.id}`, { headers: headers() });
       }
     }

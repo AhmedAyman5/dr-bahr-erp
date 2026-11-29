@@ -7,8 +7,12 @@
 // (name / currency code / national ID / username / product + unit / document notes); only what is missing is
 // created and the existing ids are reused. Opening stock is added only when the product is not in that
 // warehouse yet. The script NEVER edits or deletes anything, and never touches EGP or the
-// admin account. Documents are only moved on with their own actions (a quotation's status, an invoice's or a
-// return's post / cancel) when an earlier run stopped half way.
+// admin account. Documents are only moved on with their own actions (a quotation's status / convert, an invoice's
+// or a return's post / cancel) when an earlier run stopped half way.
+//
+// Documents (found again by their notes): Week 2 = 6 purchase quotations "عرض تجريبي N", 5 purchase invoices
+// "فاتورة تجريبية N", 4 purchase returns "مرتجع تجريبي N"; Week 3 = 6 sales quotations "عرض بيع تجريبي N" (DRAFT,
+// SENT, SENT expired, ACCEPTED, REJECTED, CONVERTED → one demo DRAFT sales invoice, CASH, dated today: no stock moves).
 //
 // Needs the backend running (../backend: docker compose up -d). The API URL comes from
 // VITE_API_URL in .env.local (fallback http://localhost:3000).
@@ -279,6 +283,69 @@ const QUOTATION_STEPS = {
   REJECTED: ["SENT", "REJECTED"],
   CONVERTED: ["SENT", "ACCEPTED", "CONVERTED"],
 };
+
+// Sales quotations (عروض أسعار البيع, Week 3): the mirror of QUOTATIONS, one of each status, with a customer
+// instead of a supplier (same date rules, same steps: QUOTATION_STEPS). Prices = selling prices near the
+// products' wholesale prices (a carton = piece price × factor, a bit lower). Never the 4 LOW products.
+// CONVERTED → one demo DRAFT sales invoice (CASH, dated today); it is never posted here (no stock moves).
+const SALES_QUOTATIONS = [
+  {
+    notes: "عرض بيع تجريبي 1 — منظفات (مسودة)",
+    status: "DRAFT", date: 0, customer: "سوبر ماركت النور", branch: "فرع القاهرة - مدينة نصر",
+    tax: 14,
+    lines: [
+      ["مسحوق غسيل أوتوماتيك 3 كيلو", "كرتونة", 10, 1590],
+      ["كلور 1 لتر", "كرتونة", 15, 228, { percent: 5 }],
+    ],
+  },
+  {
+    notes: "عرض بيع تجريبي 2 — مشروبات (مُرسل)",
+    status: "SENT", date: -2, validFor: 30, customer: "سوبر ماركت البحر", branch: "فرع الإسكندرية - سموحة",
+    warehouse: W_SMOUHA, discount: { percent: 5 }, tax: 14,
+    lines: [
+      ["مشروب غازي 1 لتر", "قطعة", 240, 18],
+      ["شاي 250 جم", "كرتونة", 5, 1720, { amount: 100 }],
+    ],
+  },
+  {
+    notes: "عرض بيع تجريبي 3 — مواد غذائية (مُرسل، منتهي الصلاحية)",
+    status: "SENT", date: -20, validUntil: -5, customer: "سوبر ماركت الدلتا", branch: "فرع المنصورة",
+    warehouse: W_MANSOURA, discount: { amount: 300 }, tax: 0,
+    lines: [
+      ["أرز 5 كيلو", "كرتونة", 20, 648],
+      ["زيت طعام 1 لتر", "لتر", 120, 78],
+    ],
+  },
+  {
+    notes: "عرض بيع تجريبي 4 — عناية شخصية (مقبول، جاهز للتحويل)",
+    status: "ACCEPTED", date: -5, validFor: 25, customer: "صيدلية الشفاء", branch: "فرع القاهرة - مدينة نصر",
+    warehouse: W_OBOUR, tax: 14,
+    lines: [
+      ["معجون أسنان 100 مل", "دستة", 10, 480],
+      ["شامبو 400 مل", "قطعة", 24, 108],
+    ],
+  },
+  {
+    notes: "عرض بيع تجريبي 5 — أدوات منزلية (مرفوض)",
+    status: "REJECTED", date: -7, customer: "ماركت الأمل", branch: "فرع القاهرة - مدينة نصر", tax: 14,
+    lines: [
+      ["أطباق بلاستيك (50 طبق)", "علبة", 50, 40],
+      ["أكياس قمامة كبيرة (رول 20 كيس)", "قطعة", 100, 25],
+      ["خدمة توصيل", "قطعة", 1, 125],
+    ],
+  },
+  {
+    notes: "عرض بيع تجريبي 6 — هايبر الرحمة (تم التحويل لفاتورة)",
+    status: "CONVERTED", date: -10, customer: "هايبر الرحمة", branch: "فرع القاهرة - مدينة نصر",
+    warehouse: W_OBOUR, discount: { percent: 3 }, tax: 14,
+    lines: [
+      ["صابون استحمام 125 جم", "دستة", 20, 264],
+      ["مياه معدنية 1.5 لتر", "كرتونة", 30, 42],
+    ],
+    // The demo DRAFT sales invoice it becomes.
+    convert: { paymentType: "CASH", invoiceDate: 0 },
+  },
+];
 
 // Purchase invoices (Week 2): found again by their notes (unique), like the quotations. status = where the
 // invoice ends: created DRAFT, then posted (the goods go into the warehouse) and, for CANCELLED, cancelled (they
@@ -690,6 +757,7 @@ function localDay(offsetDays) {
 
 // Quotation / invoice codes seen in this run (printed at the end).
 const quotationReport = [];
+const salesQuotationReport = [];
 const invoiceReport = [];
 
 // The id of a product's unit by its name (the primary unit or a product unit), for document lines.
@@ -699,21 +767,40 @@ async function unitId(product, unitName) {
   return unitCache.get(product.id).find((unit) => unit.itemUnit?.name === unitName)?.itemUnitId;
 }
 
-// Purchase quotations: looked up by their notes; a missing one is created (DRAFT) and moved to its status with
-// the status actions. One left half way by an earlier run (e.g. still SENT) is moved on; never edited.
-async function seedPurchaseQuotations(suppliers, branches, warehouses, products) {
-  for (const entry of QUOTATIONS) {
-    const found = await get(`/purchase-quotations?search=${encodeURIComponent(entry.notes)}&pageSize=100`);
+// The two kinds of demo quotations (purchase: Week 2, sales: Week 3): the same flow, other paths and party.
+const PURCHASE_QUOTATION_KIND = {
+  module: "purchase quotations",
+  path: "/purchase-quotations",
+  invoicePath: "/purchase-invoices",
+  party: "supplier", // the entry's key (a name) and the body's "<party>Id"
+  entries: QUOTATIONS,
+  report: quotationReport,
+};
+const SALES_QUOTATION_KIND = {
+  module: "sales quotations",
+  path: "/sales-quotations",
+  invoicePath: "/sales-invoices",
+  party: "customer",
+  entries: SALES_QUOTATIONS,
+  report: salesQuotationReport,
+};
+
+// Quotations: looked up by their notes; a missing one is created (DRAFT) and moved to its status with the status
+// actions (+ convert-to-invoice). One left half way by an earlier run (e.g. still SENT) is moved on; never edited.
+// parties = the suppliers or the customers by name.
+async function seedQuotations(kind, parties, branches, warehouses, products) {
+  for (const entry of kind.entries) {
+    const found = await get(`${kind.path}?search=${encodeURIComponent(entry.notes)}&pageSize=100`);
     let quotation = found.items.find((item) => item.notes === entry.notes);
 
     if (quotation) {
-      count("purchase quotations", "existed");
+      count(kind.module, "existed");
     } else {
-      const supplier = suppliers.get(entry.supplier);
+      const party = parties.get(entry[kind.party]);
       const branch = branches.get(entry.branch);
       const warehouse = entry.warehouse ? warehouses.get(entry.warehouse) : null;
-      if (!supplier || !branch || (entry.warehouse && !warehouse)) {
-        count("purchase quotations", "skipped", `${entry.notes}: supplier / branch / warehouse missing`);
+      if (!party || !branch || (entry.warehouse && !warehouse)) {
+        count(kind.module, "skipped", `${entry.notes}: ${kind.party} / branch / warehouse missing`);
         continue;
       }
       const lines = [];
@@ -727,14 +814,14 @@ async function seedPurchaseQuotations(suppliers, branches, warehouses, products)
         lines.push(line);
       }
       if (lines.length !== entry.lines.length) {
-        count("purchase quotations", "skipped", `${entry.notes}: a product or its unit is missing`);
+        count(kind.module, "skipped", `${entry.notes}: a product or its unit is missing`);
         continue;
       }
       const body = {
         quotationDate: localDay(entry.date),
-        supplierId: supplier.id,
+        [`${kind.party}Id`]: party.id,
         branchId: branch.id,
-        // Both header discount fields (see purchaseQuotationsApi.js).
+        // Both header discount fields (see purchaseQuotationsApi.js / salesQuotationsApi.js).
         discountPercent: entry.discount?.percent ?? 0,
         discountValue: entry.discount?.amount ?? 0,
         taxPercent: entry.tax,
@@ -744,8 +831,8 @@ async function seedPurchaseQuotations(suppliers, branches, warehouses, products)
       if (entry.validFor !== undefined) body.validUntil = localDay(entry.date + entry.validFor);
       if (entry.validUntil !== undefined) body.validUntil = localDay(entry.validUntil);
       if (warehouse) body.warehouseId = warehouse.id;
-      quotation = await post("/purchase-quotations", body);
-      count("purchase quotations", "created");
+      quotation = await post(kind.path, body);
+      count(kind.module, "created");
     }
 
     // Move it on to its final status (only the steps it has not done yet).
@@ -754,26 +841,26 @@ async function seedPurchaseQuotations(suppliers, branches, warehouses, products)
     let invoiceCode = "";
     for (const step of steps.slice(Math.max(done, 0))) {
       if (step === "CONVERTED") {
-        const result = await call("POST", `/purchase-quotations/${quotation.id}/convert-to-invoice`, {
+        const result = await call("POST", `${kind.path}/${quotation.id}/convert-to-invoice`, {
           paymentType: entry.convert.paymentType,
           invoiceDate: localDay(entry.convert.invoiceDate),
         }).catch((error) => {
-          count("purchase quotations", "skipped", `${entry.notes}: convert failed (${error.body?.code} ${error.body?.field})`);
+          count(kind.module, "skipped", `${entry.notes}: convert failed (${error.body?.code} ${error.body?.field})`);
           return null;
         });
         if (!result) break;
         quotation = result.quotation;
         invoiceCode = result.invoice.code;
       } else {
-        quotation = await call("PATCH", `/purchase-quotations/${quotation.id}/status`, { status: step });
+        quotation = await call("PATCH", `${kind.path}/${quotation.id}/status`, { status: step });
       }
     }
     if (quotation.convertedToInvoiceId && !invoiceCode) {
-      invoiceCode = await get(`/purchase-invoices/${quotation.convertedToInvoiceId}`)
+      invoiceCode = await get(`${kind.invoicePath}/${quotation.convertedToInvoiceId}`)
         .then((invoice) => invoice.code)
         .catch(() => "(فاتورة محذوفة)");
     }
-    quotationReport.push(`${quotation.code}  ${quotation.status.padEnd(9)} ${entry.notes}${invoiceCode ? `  → ${invoiceCode}` : ""}`);
+    kind.report.push(`${quotation.code}  ${quotation.status.padEnd(9)} ${entry.notes}${invoiceCode ? `  → ${invoiceCode}` : ""}`);
   }
 }
 
@@ -976,6 +1063,7 @@ const MODULE_AR = {
   "purchase quotations": "عروض أسعار الشراء",
   "purchase invoices": "فواتير الشراء",
   "purchase returns": "مرتجعات الشراء",
+  "sales quotations": "عروض أسعار البيع",
 };
 
 function printSummary() {
@@ -1004,6 +1092,10 @@ function printSummary() {
     console.log("\nمرتجعات الشراء التجريبية — demo purchase returns:");
     for (const line of returnReport) console.log(`  ${line}`);
   }
+  if (salesQuotationReport.length > 0) {
+    console.log("\nعروض أسعار البيع التجريبية — demo sales quotations:");
+    for (const line of salesQuotationReport) console.log(`  ${line}`);
+  }
 }
 
 async function main() {
@@ -1025,11 +1117,14 @@ async function main() {
   await seedUsers(employees);
   // Week 2 documents: need the suppliers, branches, warehouses, products and units above (+ EGP for the convert).
   const suppliers = byName(await get("/supplier"));
-  await seedPurchaseQuotations(suppliers, branches, warehouses, products);
+  await seedQuotations(PURCHASE_QUOTATION_KIND, suppliers, branches, warehouses, products);
   // Posting moves demo stock (never the 4 LOW products); USD must exist for invoice 3.
   await seedPurchaseInvoices(suppliers, branches, warehouses, products);
   // Returns: invoices 1 and 2 must be POSTED (returns 1–3); return 4 takes stock out of a demo warehouse.
   await seedPurchaseReturns(suppliers, branches, warehouses, products);
+  // Week 3 documents: the customers above; the converted one becomes a DRAFT sales invoice (no stock moves).
+  const customers = byName(await get("/customer"));
+  await seedQuotations(SALES_QUOTATION_KIND, customers, branches, warehouses, products);
 
   printSummary();
 }

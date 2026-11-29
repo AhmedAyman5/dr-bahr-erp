@@ -24,7 +24,7 @@ import useDebouncedCallback from "../../hooks/useDebouncedCallback";
 import useLoadData from "../../hooks/useLoadData";
 import usePaginatedData from "../../hooks/usePaginatedData";
 import useRouteMessage from "../../hooks/useRouteMessage";
-import { toSupplierOptions } from "../../utils/documents";
+import { toPartyOptions } from "../../utils/documents";
 import { DOCUMENT_STATUSES, PAYMENT_TYPES } from "../../utils/labels";
 import { getBranches, getInventories, getPurchaseInvoices, getSuppliers } from "./purchaseInvoicesApi";
 import InvoicesTable from "./components/InvoicesTable";
@@ -79,7 +79,7 @@ function PurchaseInvoices() {
     setFilters(NO_FILTERS);
   }
 
-  const supplierOptions = toSupplierOptions(suppliers);
+  const supplierOptions = toPartyOptions(suppliers);
   const branchOptions = branches.map((branch) => ({ value: branch.id, label: branch.name }));
   // Every warehouse, with its branch: "مخزن — فرع".
   const branchNames = new Map(branches.map((branch) => [branch.id, branch.name]));

@@ -7,11 +7,11 @@ import DateInput from "../../../components/ui/DateInput";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import Select from "../../../components/ui/Select";
 import Textarea from "../../../components/ui/Textarea";
-import { getBranchWarehouses, toSupplierOptions, withMissing } from "../../../utils/documents";
+import { getBranchWarehouses, toPartyOptions, withMissing } from "../../../utils/documents";
 import { NOTES_MAX } from "../quotationForm";
 
 function QuotationHeaderFields({ form, errors, lists, quotation, disabled, onChange, onDateChange }) {
-  const supplierOptions = toSupplierOptions(lists.suppliers);
+  const supplierOptions = toPartyOptions(lists.suppliers);
   const branches = withMissing(
     lists.branches.map((branch) => ({ value: branch.id, label: branch.name })),
     form.branchId,

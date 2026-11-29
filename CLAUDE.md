@@ -31,9 +31,10 @@ Backend (Ahmed runs it, from `../backend`): `docker compose up -d` → API on `h
 **Demo data** (`scripts/seed-demo.mjs`, see its header): branches, warehouses, products + opening stock, customers, suppliers, employees, USD / EUR, product units (كرتونة / دستة / شوال on 8 STOCK products), 4 users (password `Demo@123`) and documents found by their notes:
 - 6 quotations "عرض تجريبي N — …": DRAFT, SENT, SENT expired, ACCEPTED, REJECTED, CONVERTED (→ one demo DRAFT invoice);
 - 5 invoices "فاتورة تجريبية N — …": POSTED آجل partly paid, POSTED نقدي, POSTED آجل in USD @ 50.5, CANCELLED, DRAFT with expiry dates + batches (posting moves demo stock, never the 4 LOW products);
-- 4 returns "مرتجع تجريبي N — …": POSTED linked to invoice 1, DRAFT linked to invoice 2, CANCELLED linked to invoice 1, POSTED not linked (never the USD invoice / the LOW products).
+- 4 returns "مرتجع تجريبي N — …": POSTED linked to invoice 1, DRAFT linked to invoice 2, CANCELLED linked to invoice 1, POSTED not linked (never the USD invoice / the LOW products);
+- 6 sales quotations "عرض بيع تجريبي N — …" (Week 3, demo customers): DRAFT, SENT, SENT expired, ACCEPTED, REJECTED, CONVERTED (→ one demo DRAFT sales invoice, نقدي, dated today; never posted, so no stock moves; never the LOW products).
 
-Idempotent: it only creates what is missing (looked up by name / code / national ID / username / product + unit / notes; returns: every page of the list, no search), never edits or deletes, never touches EGP or `admin`; a document left half way is moved on with its own actions (status / post / cancel).
+Idempotent: it only creates what is missing (looked up by name / code / national ID / username / product + unit / notes; returns: every page of the list, no search), never edits or deletes, never touches EGP or `admin`; a document left half way is moved on with its own actions (status / convert / post / cancel).
 
 ---
 
@@ -80,7 +81,7 @@ Before building or changing a page, read `doc/weekN/00-overview.txt`, then the w
 
 1. Sales documents (quotation SQ / invoice SI / return SR) are the MIRROR of the purchase ones (same views, buttons, confirms and shared pieces), with `customerId` (العميل, `GET /customer`) instead of the supplier; the stock goes the other way (a posted sale goes OUT, a posted sales return comes back IN).
 2. **Costs never come from the user**: the server saves them on post (`stockUnitCost`, `lineCost`, `totalCost`, a transfer's `unitCost`, a count's `difference` / `unitCost`) and computes `grossProfit` on GET `:id`. Never send them; show costs / profit read only on POSTED (and CANCELLED) details, never on a form.
-3. Selling price = the user's `unitPrice`. The form only SUGGESTS it (fills an EMPTY price, never overwrites a typed one) from a per-document "فئة السعر": قطاعي / جملة / جملة الجملة, default جملة (an import & distribution company), never sent to the API.
+3. Selling price = the user's `unitPrice`. The form only SUGGESTS it (fills an EMPTY price, never overwrites a typed one) from a per-document "فئة السعر": تجزئة / جملة / جملة الجملة, default جملة (an import & distribution company), never sent to the API — `pages/SalesQuotations/salesPrices.js` (moves to `utils/` with the sales invoices, its second user).
 4. A sales return is ALWAYS linked to a POSTED sales invoice (no "without invoice" mode). A stock transfer is ONE step (no "in transit" / "received"). A stock count is DRAFT → POSTED only: no cancel, the post confirm says it is final.
 5. Stock hints (available pieces of the warehouse) warn in amber and never block: the server checks on post.
 6. 14 movement types (`MOVEMENT_TYPES`); an ADJUSTMENT with sourceType `"SC"` is shown as "تسوية جرد".
@@ -110,12 +111,13 @@ src/
 │   │                         #   validatePercent, clearChangedLineMarks, getUnitOptions, getBaseQuantityText
 │   ├── documentTotals.js     # live totals PREVIEW (the backend formulas): calcLineTotal, calcDocumentTotals, roundHalfUp
 │   ├── documents.js          # document headers: discountFromServer, validateDiscountAndTax, withMissing,
-│   │                         #   toSupplierOptions, getDefaultCurrency, getBranchWarehouses, autoWarehouseId
+│   │                         #   toPartyOptions, getDefaultCurrency, getBranchWarehouses, autoWarehouseId
 │   ├── errors.js             # getErrorMessage (Arabic), getLineError, isNotFoundError
 │   ├── format.js             # formatNumber, formatMoney, formatMoney4, formatDate, formatDay, formatDateTime, ...
 │   └── fontSize.js · labels.js (enums + Arabic labels, getBalanceSide) · money.js (validateMoney, toMoneyNumber)
 └── pages/               # one folder per page (§5): Branches = reference CRUD page, StockMovements = first paginated
-                         #   list, ItemCard, PurchaseQuotations = reference DOCUMENT page, PurchaseInvoices, PurchaseReturns
+                         #   list, ItemCard, PurchaseQuotations = reference DOCUMENT page, PurchaseInvoices, PurchaseReturns,
+                         #   SalesQuotations
 ```
 
 Do not add new top-level folders without asking.
@@ -172,10 +174,11 @@ pages/PurchaseQuotations/
 ├── quotationForm.js              # plain: getInitialForm, isFormDirty, getPreview, validateForm, server-error field maps
 ├── quotationActions.js           # plain: the details buttons from the state machine (→ DocumentActions)
 └── components/  QuotationsTable (list) · QuotationEditor (the form state, created once the data loaded: no "copy into
-                 state" effects) · QuotationHeaderFields · QuotationInfo + QuotationLinesCard (details) · ConvertToInvoiceModal
+                 state" effects) · QuotationHeaderFields · QuotationInfo + QuotationLinesCard (details)
+                 (the convert modal is shared: components/documents/ConvertToInvoiceModal)
 ```
 
-**Use the shared pieces (§7)** — list: `DocumentRowActions`, `useDateRangeFilter` + `DateRangeInputs`, `ClearFiltersButton`, `toSupplierOptions` · form: `useProductUnits`, `LinesTable`, `TotalsBox` (`editor`), `SectionCard`, `SaveErrorAlert`, `FormSaveBar`, `BranchWarehouseFields`, `RadioCards`, `clearChangedLineMarks`, `discountFromServer`, `validateDiscountAndTax`, `withMissing`, `autoWarehouseId` · details: `SectionCard`, `InfoGrid` / `InfoItem`, `AuditInfo`, `LineDiscountText`, `ItemCardButton`, `TotalsBox`, `DocumentActions`, `formatMoney4`.
+**Use the shared pieces (§7)** — list: `DocumentRowActions`, `useDateRangeFilter` + `DateRangeInputs`, `ClearFiltersButton`, `toPartyOptions` · form: `useProductUnits`, `LinesTable`, `TotalsBox` (`editor`), `SectionCard`, `SaveErrorAlert`, `FormSaveBar`, `BranchWarehouseFields`, `RadioCards`, `clearChangedLineMarks`, `discountFromServer`, `validateDiscountAndTax`, `withMissing`, `autoWarehouseId` · details: `SectionCard`, `InfoGrid` / `InfoItem`, `AuditInfo`, `LineDiscountText`, `ItemCardButton`, `TotalsBox`, `DocumentActions`, `ConvertToInvoiceModal`, `formatMoney4`.
 **Per page on purpose**: columns, filters, texts, loaders, header fields, `getInitialForm` / `isFormDirty` / `validateForm`, each action handler + its confirm texts, `showUpdated` (each clears different data) and the save-error handling — INLINE in each editor, in this order: INVALID_STATUS → a line error → field "lines" → a header field → DOES_NOT_EXIST clears that choice + refreshes the lists (merged into the errors shown before saving).
 
 - **Routes** inside the RoleRoute group, lazy: `/x`, `/x/new` (`key="new"`), `/x/:id`, `/x/:id/edit` (`key="edit"`). The Sidebar link is active on the sub-pages by itself.
@@ -203,6 +206,11 @@ pages/PurchaseQuotations/
 - **Stock hint** (`GET /product-inventory/inventory/:warehouseId`, `returnStock.js`): "المتاح في المخزن: 196 قطعة · متوسط التكلفة …" under each product; amber when the return needs more pieces of a product (its lines added up) — a warning on the form; on a DRAFT's details an amber alert + ترحيل disabled. SERVICE: "خدمة — لا تخرج من المخزن".
 - **Refund** "المبلغ المسترد نقدًا" in TotalsBox (≥ 0, ≤ the preview net, empty = 0). Returns store NO currency: linked amounts are in the invoice's currency (shown from the invoice); the list shows no currency code.
 - The list has no search (the API has none): supplier, status, dates, `?invoice=<id>` (a removable chip). The server orders a return's lines by id: the details number them that way (post errors match).
+
+**Sales quotations — what they add** (week3flow steps W3-3 … W3-5, §6.1, §7.1; sales-quotations.txt): `pages/SalesQuotations`, a COPY of the purchase page (every file per page, "Sales" names, SQ codes):
+- **Customer** instead of supplier: "العميل" (`GET /customer`, `toPartyOptions`), `customerId` in the body and the filters; texts "أُرسل للعميل" / "فاتورة بيع"; the lines' price column "سعر البيع".
+- **فئة السعر** (header Select, `salesPrices.js`): تجزئة / جملة / جملة الجملة, default جملة on new AND edit, screen only (never sent, not in `isFormDirty`). Suggestion = the product's price × the unit factor (retail: a unit's own `retailPrice` when not null); a unit other than the primary needs its units loaded, else nothing. Each line has a screen-only `priceAuto`: a new / changed product or unit fills an EMPTY or auto price; typing makes it the user's; another level refills only the auto prices; saved lines start as typed. Units that load later refill nothing. Unit-checked in `e2e/sales-prices.spec.js`.
+- **Convert**: the shared `ConvertToInvoiceModal` (title / intro / `convert` / `loadInventories` from the page). Until the sales invoices page exists the details STAY: `setData` with the CONVERTED quotation + the invoice's code / status, "تم إنشاء فاتورة البيع SI-… كمسودة من هذا العرض"; "الفاتورة الناتجة" = the code (plain text, no link) + StatusBadge.
 
 ### Adding a new page — checklist
 
@@ -297,6 +305,7 @@ Always check these folders before writing UI; reuse instead of re-creating. Usag
 | `SectionCard` · `InfoGrid` / `InfoItem` · `AuditInfo` | a titled white card · read-only fields (`wide` = a whole row) · أنشأه / آخر تعديل / رحّله / ألغاه (`feminine` → أنشأها …) |
 | `LineDiscountText` · `SaveErrorAlert` · `FormSaveBar` | a saved line's "10%" / amount / "—" · a form's top error (+ "عرض التفاصيل") · the sticky حفظ / إلغاء bar (`saveDisabled`, `blockedTitle`) |
 | `BranchWarehouseFields` | الفرع* + المخزن* of a header (the branch's warehouses, "لا توجد مخازن في هذا الفرع", "(محذوف)") |
+| `ConvertToInvoiceModal` | "تحويل لفاتورة" of a quotation (purchase / sales): `quotation`, `title`, `intro`, `convert(form, needsWarehouse)` → `{ quotation, invoice }` and `loadInventories()` (the page's own API functions), `onClose`, `onConverted(result)`, `onStatusConflict(message)`. Payment RadioCards with NO default, invoice date = today, the warehouse only when the quotation has none |
 
 Layout: `MainLayout` (Sidebar + Header + `<Outlet />`), `PageHeader` (title (may be JSX), subtitle, action slot, `back={{ to, label }}`). Pages never import or render `MainLayout`, Sidebar or Header.
 
@@ -403,6 +412,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 0 | — | Foundation (core, UI kit, layout, login) | ✅ |
 | 1 | `doc/week1/` | Branches, Inventories, Categories, Item Units, Customers, Suppliers, Products, Product Stock, Employees, Users | ✅ |
 | 2 | `doc/week2/` | Week 1 changes, Currencies, Product units, Stock movements + Item card, Purchase quotations / invoices / returns; closing refactor (shared document pieces, lazy pages) | ✅ |
-| 3 | `doc/week3/` | Week 3 prep (old screens, movement types); sales quotations / invoices / returns, stock transfers, stock counts — in progress | ⬜ |
+| 3 | `doc/week3/` | Week 3 prep (old screens, movement types), Sales quotations ✅; sales invoices / returns, stock transfers, stock counts — in progress | ⬜ |
 
 Update this table when a page is finished.

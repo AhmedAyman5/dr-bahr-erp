@@ -1,0 +1,207 @@
+// One sales quotation (عرض سعر بيع): /sales-quotations/:id — read only, with the status actions.
+// The buttons follow the state machine (week3flow §6.1): quotationActions.js.
+// After an action the quotation the server returned is shown right away (no reload). 409 INVALID_STATUS (someone
+// changed it meanwhile) → the Arabic message + a silent refresh, so the buttons follow the real status.
+//
+// After "تحويل لفاتورة" the page STAYS here (unlike purchase: the sales invoices page does not exist yet): the
+// CONVERTED quotation the server returned + the new invoice's code / status (plain text) + a success alert.
+import { useState } from "react";
+import { useNavigate, useParams } from "react-router-dom";
+import PageHeader from "../../components/layout/PageHeader";
+import ConvertToInvoiceModal from "../../components/documents/ConvertToInvoiceModal";
+import DocumentActions from "../../components/documents/DocumentActions";
+import TotalsBox from "../../components/documents/TotalsBox";
+import Alert from "../../components/ui/Alert";
+import Button from "../../components/ui/Button";
+import EmptyState from "../../components/ui/EmptyState";
+import ErrorState from "../../components/ui/ErrorState";
+import LoadingState from "../../components/ui/LoadingState";
+import StatusBadge from "../../components/ui/StatusBadge";
+import useLoadData from "../../hooks/useLoadData";
+import useRouteMessage from "../../hooks/useRouteMessage";
+import { getErrorMessage, isNotFoundError } from "../../utils/errors";
+import {
+  changeSalesQuotationStatus,
+  convertSalesQuotation,
+  deleteSalesQuotation,
+  getInventories,
+  getSalesInvoice,
+  getSalesQuotation,
+} from "./salesQuotationsApi";
+import { getQuotationActions } from "./quotationActions";
+import { showsExpired } from "./quotationForm";
+import QuotationInfo from "./components/QuotationInfo";
+import QuotationLinesCard from "./components/QuotationLinesCard";
+
+const LIST_LINK = "/sales-quotations";
+const CONVERT_INTRO =
+  "سيتم إنشاء فاتورة بيع «مسودة» بنفس العميل والفرع والبنود والخصم والضريبة، بالعملة الأساسية. البضاعة لا تخرج من المخزن إلا عند ترحيل الفاتورة.";
+
+// The quotation (null = not found) + the invoice it became (CONVERTED only): { code, status }, or
+// { deleted: true } when that invoice is gone (404) — an old-data fallback.
+async function loadDetails(id) {
+  let quotation;
+  try {
+    quotation = await getSalesQuotation(id);
+  } catch (err) {
+    if (isNotFoundError(err)) return { quotation: null, invoice: null };
+    throw err;
+  }
+  let invoice = null;
+  if (quotation.convertedToInvoiceId) {
+    try {
+      invoice = await getSalesInvoice(quotation.convertedToInvoiceId);
+    } catch (err) {
+      if (!isNotFoundError(err)) throw err;
+      invoice = { deleted: true };
+    }
+  }
+  return { quotation, invoice };
+}
+
+function SalesQuotationDetails() {
+  const { id } = useParams();
+  const navigate = useNavigate();
+  const { data, loading, error, refreshError, reload, refresh, setData } = useLoadData(() => loadDetails(id), [id]);
+  const [successMessage, showSuccessMessage, hideSuccessMessage] = useRouteMessage();
+  const [actionError, setActionError] = useState("");
+  const [convertOpen, setConvertOpen] = useState(false);
+
+  const quotation = data?.quotation ?? null;
+  const invoice = data?.invoice ?? null;
+  const ready = !loading && !error && quotation;
+
+  function showActionError(err) {
+    hideSuccessMessage();
+    setActionError(getErrorMessage(err));
+    // Someone changed / deleted it meanwhile: show the real state.
+    if (err.response?.data?.code === "INVALID_STATUS" || isNotFoundError(err)) refresh();
+  }
+
+  async function changeStatus(status, message) {
+    try {
+      const updated = await changeSalesQuotationStatus(quotation.id, status);
+      setData({ quotation: updated, invoice });
+      setActionError("");
+      showSuccessMessage(message);
+    } catch (err) {
+      showActionError(err);
+    }
+  }
+
+  async function handleDelete() {
+    try {
+      await deleteSalesQuotation(quotation.id);
+      navigate(LIST_LINK, { state: { successMessage: `تم حذف عرض السعر ${quotation.code}` } });
+    } catch (err) {
+      showActionError(err);
+    }
+  }
+
+  function openConvert() {
+    setActionError("");
+    setConvertOpen(true);
+  }
+
+  // No navigation yet (no sales invoices page): show the CONVERTED quotation + its new invoice here.
+  function handleConverted(result) {
+    setConvertOpen(false);
+    setData({ quotation: result.quotation, invoice: { code: result.invoice.code, status: result.invoice.status } });
+    setActionError("");
+    showSuccessMessage(`تم إنشاء فاتورة البيع ${result.invoice.code} كمسودة من هذا العرض`);
+  }
+
+  function handleConvertConflict(message) {
+    setConvertOpen(false);
+    hideSuccessMessage();
+    setActionError(message);
+    refresh();
+  }
+
+  function renderContent() {
+    if (loading) return <LoadingState />;
+    if (error) return <ErrorState message={error} onRetry={reload} />;
+    if (!quotation) {
+      return (
+        <EmptyState
+          message="عرض السعر غير موجود أو محذوف"
+          action={
+            <Button to={LIST_LINK} variant="secondary">
+              العودة إلى عروض الأسعار
+            </Button>
+          }
+        />
+      );
+    }
+    return (
+      <>
+        <QuotationInfo quotation={quotation} invoice={invoice} />
+        <QuotationLinesCard lines={quotation.lines} />
+        <TotalsBox
+          subTotal={quotation.subTotal}
+          discountValue={quotation.discountValue}
+          discountPercent={quotation.discountPercent}
+          taxValue={quotation.taxValue}
+          taxPercent={quotation.taxPercent}
+          netTotal={quotation.netTotal}
+        />
+      </>
+    );
+  }
+
+  const title = ready ? (
+    <span className="inline-flex flex-wrap items-center gap-3">
+      <span>
+        عرض سعر بيع <span dir="ltr">{quotation.code}</span>
+      </span>
+      <StatusBadge status={quotation.status} />
+      {showsExpired(quotation) && <StatusBadge expired />}
+    </span>
+  ) : (
+    "عرض سعر بيع"
+  );
+  const actions = ready
+    ? getQuotationActions(quotation, { onChangeStatus: changeStatus, onDelete: handleDelete, onConvert: openConvert })
+    : [];
+
+  return (
+    <div>
+      <PageHeader
+        title={title}
+        back={{ to: LIST_LINK, label: "عروض أسعار البيع" }}
+        action={ready && <DocumentActions key={quotation.status} actions={actions} />}
+      />
+      {successMessage && (
+        <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
+          {successMessage}
+        </Alert>
+      )}
+      {actionError && (
+        <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
+          {actionError}
+        </Alert>
+      )}
+      {refreshError && (
+        <Alert type="error" className="mb-4">
+          {refreshError}
+        </Alert>
+      )}
+      {renderContent()}
+
+      {convertOpen && ready && (
+        <ConvertToInvoiceModal
+          quotation={quotation}
+          title="تحويل العرض إلى فاتورة بيع"
+          intro={CONVERT_INTRO}
+          convert={(form, needsWarehouse) => convertSalesQuotation(quotation.id, form, needsWarehouse)}
+          loadInventories={getInventories}
+          onClose={() => setConvertOpen(false)}
+          onConverted={handleConverted}
+          onStatusConflict={handleConvertConflict}
+        />
+      )}
+    </div>
+  );
+}
+
+export default SalesQuotationDetails;

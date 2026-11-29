@@ -5,6 +5,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
+import ConvertToInvoiceModal from "../../components/documents/ConvertToInvoiceModal";
 import DocumentActions from "../../components/documents/DocumentActions";
 import TotalsBox from "../../components/documents/TotalsBox";
 import Alert from "../../components/ui/Alert";
@@ -18,20 +19,23 @@ import useRouteMessage from "../../hooks/useRouteMessage";
 import { getErrorMessage, isNotFoundError } from "../../utils/errors";
 import {
   changePurchaseQuotationStatus,
+  convertPurchaseQuotation,
   deletePurchaseQuotation,
+  getInventories,
   getPurchaseInvoice,
   getPurchaseQuotation,
 } from "./purchaseQuotationsApi";
 import { getQuotationActions } from "./quotationActions";
 import { showsExpired } from "./quotationForm";
-import ConvertToInvoiceModal from "./components/ConvertToInvoiceModal";
 import QuotationInfo from "./components/QuotationInfo";
 import QuotationLinesCard from "./components/QuotationLinesCard";
 
 const LIST_LINK = "/purchase-quotations";
+const CONVERT_INTRO =
+  "سيتم إنشاء فاتورة شراء «مسودة» بنفس المورد والفرع والبنود والخصم والضريبة، بالعملة الأساسية. المخزون لا يتغير إلا عند ترحيل الفاتورة.";
 
 // The quotation (null = not found) + the invoice it became (CONVERTED only): { code, status }, or
-// { deleted: true } when that DRAFT invoice was deleted later (404).
+// { deleted: true } when that invoice is gone (404) — only old data from before backend fix 402c4b2.
 async function loadDetails(id) {
   let quotation;
   try {
@@ -186,6 +190,10 @@ function PurchaseQuotationDetails() {
       {convertOpen && ready && (
         <ConvertToInvoiceModal
           quotation={quotation}
+          title="تحويل العرض إلى فاتورة شراء"
+          intro={CONVERT_INTRO}
+          convert={(form, needsWarehouse) => convertPurchaseQuotation(quotation.id, form, needsWarehouse)}
+          loadInventories={getInventories}
           onClose={() => setConvertOpen(false)}
           onConverted={handleConverted}
           onStatusConflict={handleConvertConflict}

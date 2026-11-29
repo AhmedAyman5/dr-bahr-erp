@@ -18,7 +18,7 @@ import SearchSelect from "../../../components/ui/SearchSelect";
 import Select from "../../../components/ui/Select";
 import Textarea from "../../../components/ui/Textarea";
 import { PAYMENT_TYPES } from "../../../utils/labels";
-import { getDefaultCurrency, toSupplierOptions, withMissing } from "../../../utils/documents";
+import { getDefaultCurrency, toPartyOptions, withMissing } from "../../../utils/documents";
 import { NOTES_MAX } from "../invoiceForm";
 
 const PAYMENT_HINTS = {
@@ -89,7 +89,7 @@ function InvoiceHeaderFields({
   onCurrencyChange,
   onBillNumberBlur,
 }) {
-  const supplierOptions = toSupplierOptions(lists.suppliers);
+  const supplierOptions = toPartyOptions(lists.suppliers);
   const currencies = withMissing(
     lists.currencies.map((currency) => ({ value: currency.id, label: currencyLabel(currency) })),
     form.currencyId,

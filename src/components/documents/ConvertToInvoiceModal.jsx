@@ -1,31 +1,39 @@
-// "تحويل لفاتورة": an ACCEPTED quotation becomes a DRAFT purchase invoice (same supplier, branch, lines, discount
-// and tax, in the default currency). The stock does not change until that invoice is posted.
-// Docs: ../backend/doc/week2/purchase-quotations.txt (7) + week2flow.txt step 7.
+// "تحويل لفاتورة": an ACCEPTED quotation (purchase or sales) becomes a DRAFT invoice (same party, branch, lines,
+// discount and tax, in the default currency). The stock does not change until that invoice is posted.
+// Docs: ../backend/doc/week2/purchase-quotations.txt (7) · ../backend/doc/week3/sales-quotations.txt (7).
+// Presentational like every components/documents piece: it never imports an API file, the page passes its own.
 //
-// Usage:
+// Usage (PurchaseQuotationDetails / SalesQuotationDetails):
 //   {convertOpen && (
-//     <ConvertToInvoiceModal quotation={quotation} onClose={...}
-//       onConverted={(result) => ...}          // { quotation (CONVERTED), invoice (DRAFT) }
+//     <ConvertToInvoiceModal
+//       quotation={quotation}
+//       title={title}   // | "تحويل العرض إلى فاتورة بيع"
+//       intro="سيتم إنشاء فاتورة شراء «مسودة» ..."
+//       convert={(form, needsWarehouse) => convertPurchaseQuotation(quotation.id, form, needsWarehouse)}
+//                                              // → Promise<{ quotation (CONVERTED), invoice (DRAFT) }>
+//       loadInventories={getInventories}       // → Promise<all warehouses> (used only when the quotation has none)
+//       onClose={...}
+//       onConverted={(result) => ...}          // { quotation, invoice }
 //       onStatusConflict={(message) => ...} /> // 409: no longer ACCEPTED → the page closes it and refreshes
 //   )}
 //
-// The body: paymentType + invoiceDate, and warehouseId ONLY when the quotation has no warehouse (then required).
+// The body (built by the page's API function): paymentType + invoiceDate, and warehouseId ONLY when the quotation
+// has no warehouse (then required). The payment type has NO default.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import Alert from "../../../components/ui/Alert";
-import Button from "../../../components/ui/Button";
-import DateInput from "../../../components/ui/DateInput";
-import ErrorState from "../../../components/ui/ErrorState";
-import Input from "../../../components/ui/Input";
-import LoadingState from "../../../components/ui/LoadingState";
-import Modal from "../../../components/ui/Modal";
-import RadioCards from "../../../components/ui/RadioCards";
-import Select from "../../../components/ui/Select";
-import useLoadData from "../../../hooks/useLoadData";
-import { todayDay } from "../../../utils/dates";
-import { getErrorMessage } from "../../../utils/errors";
-import { PAYMENT_TYPES } from "../../../utils/labels";
-import { convertPurchaseQuotation, getInventories } from "../purchaseQuotationsApi";
+import Alert from "../ui/Alert";
+import Button from "../ui/Button";
+import DateInput from "../ui/DateInput";
+import ErrorState from "../ui/ErrorState";
+import Input from "../ui/Input";
+import LoadingState from "../ui/LoadingState";
+import Modal from "../ui/Modal";
+import RadioCards from "../ui/RadioCards";
+import Select from "../ui/Select";
+import useLoadData from "../../hooks/useLoadData";
+import { todayDay } from "../../utils/dates";
+import { getErrorMessage } from "../../utils/errors";
+import { PAYMENT_TYPES } from "../../utils/labels";
 
 const FORM_ID = "convert-quotation-form";
 const PAYMENT_HINTS = {
@@ -34,10 +42,10 @@ const PAYMENT_HINTS = {
 };
 const PAYMENT_OPTIONS = PAYMENT_TYPES.map((type) => ({ ...type, hint: PAYMENT_HINTS[type.value] }));
 
-function ConvertToInvoiceModal({ quotation, onClose, onConverted, onStatusConflict }) {
+function ConvertToInvoiceModal({ quotation, title, intro, convert, loadInventories, onClose, onConverted, onStatusConflict }) {
   const needsWarehouse = !quotation.warehouseId;
   // The branch's warehouses are needed only when the quotation has none.
-  const { data, loading, error, reload, refresh } = useLoadData(async () => (needsWarehouse ? getInventories() : []));
+  const { data, loading, error, reload, refresh } = useLoadData(async () => (needsWarehouse ? loadInventories() : []));
   const warehouses = (data ?? []).filter((inventory) => inventory.branchId === quotation.branchId);
 
   const [initialDate] = useState(todayDay);
@@ -74,7 +82,7 @@ function ConvertToInvoiceModal({ quotation, onClose, onConverted, onStatusConfli
 
     setSaving(true);
     try {
-      const result = await convertPurchaseQuotation(quotation.id, form, needsWarehouse);
+      const result = await convert(form, needsWarehouse);
       onConverted(result);
     } catch (err) {
       setSaving(false);
@@ -129,7 +137,7 @@ function ConvertToInvoiceModal({ quotation, onClose, onConverted, onStatusConfli
   return (
     <Modal
       open
-      title="تحويل العرض إلى فاتورة شراء"
+      title={title}
       onClose={onClose}
       dirty={dirty}
       cancelLabel="إلغاء"
@@ -141,10 +149,7 @@ function ConvertToInvoiceModal({ quotation, onClose, onConverted, onStatusConfli
       }
     >
       <form id={FORM_ID} onSubmit={handleSubmit} noValidate className="space-y-4">
-        <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-          سيتم إنشاء فاتورة شراء «مسودة» بنفس المورد والفرع والبنود والخصم والضريبة، بالعملة الأساسية. المخزون لا
-          يتغير إلا عند ترحيل الفاتورة.
-        </p>
+        <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">{intro}</p>
         {formError && <Alert type="error">{formError}</Alert>}
 
         <RadioCards
