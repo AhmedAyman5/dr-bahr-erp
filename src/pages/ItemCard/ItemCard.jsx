@@ -16,7 +16,7 @@ import SourceDocumentLink from "../../components/ui/SourceDocumentLink";
 import StackedCell from "../../components/ui/StackedCell";
 import useLoadData from "../../hooks/useLoadData";
 import { formatDate, formatMoney, formatQuantity, formatTime } from "../../utils/format";
-import { formatReason } from "../../utils/labels";
+import { getMovementReason } from "../../utils/labels";
 import { getBranches, getInventories, getItemCard, getProducts } from "./itemCardApi";
 import ItemCardSummary from "./components/ItemCardSummary";
 
@@ -55,11 +55,11 @@ const COLUMNS = [
     label: "نوع الحركة",
     // Under the badge: "تعديل تكلفة" for quantity 0 (only the cost changed) and the reason, when there is one.
     render: (row) => {
-      const notes = [Number(row.quantity) === 0 ? "تعديل تكلفة" : "", row.reason ? formatReason(row.reason) : ""];
+      const notes = [Number(row.quantity) === 0 ? "تعديل تكلفة" : "", getMovementReason(row)];
       const sub = notes.filter(Boolean).join(" · ");
       return (
         <StackedCell
-          main={<MovementTypeBadge type={row.type} />}
+          main={<MovementTypeBadge type={row.type} sourceType={row.sourceType} />}
           sub={sub && <span className="block max-w-40 whitespace-normal">{sub}</span>}
         />
       );

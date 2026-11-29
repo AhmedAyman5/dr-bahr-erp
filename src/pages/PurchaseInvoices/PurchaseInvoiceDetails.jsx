@@ -116,7 +116,12 @@ function PurchaseInvoiceDetails() {
   async function handleDelete() {
     try {
       await deletePurchaseInvoice(invoice.id);
-      navigate(LIST_LINK, { state: { successMessage: `تم حذف فاتورة الشراء ${invoice.code}` } });
+      // A draft made from a quotation: the server put that quotation back to ACCEPTED (its page loads fresh).
+      const quotation = invoice.convertedFromQuotation;
+      const successMessage = quotation
+        ? `تم حذف فاتورة الشراء ${invoice.code} وعاد عرض السعر ${quotation.code} إلى حالة «مقبول»`
+        : `تم حذف فاتورة الشراء ${invoice.code}`;
+      navigate(LIST_LINK, { state: { successMessage } });
     } catch (err) {
       showActionError(err);
     }

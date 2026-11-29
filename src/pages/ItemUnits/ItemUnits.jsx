@@ -17,9 +17,20 @@ import { formatDate } from "../../utils/format";
 import { deleteItemUnit, getItemUnits } from "./itemUnitsApi";
 import ItemUnitFormModal from "./components/ItemUnitFormModal";
 
-// Shown when DELETE returns BAD_REQUEST: active products use this unit as their primary unit,
-// or as one of their other units (Week 2 product units, e.g. carton = 12).
+// DELETE returns BAD_REQUEST (field null) when active products use this unit as their primary unit
+// ("... used by N product(s) ...") or as one of their other units ("... used by N product unit(s) ...", e.g.
+// carton = 12). Reading `message` is allowed here only: Mazen confirmed these texts are stable (2026-11-29).
+// "product unit" is checked FIRST: it also contains "product". IN_USE_MESSAGE = any other BAD_REQUEST.
+const PRODUCT_UNIT_MESSAGE = "لا يمكن حذف هذه الوحدة لأنها مستخدمة في وحدات الأصناف (مثل الكرتونة).";
+const PRIMARY_UNIT_MESSAGE = "لا يمكن حذف هذه الوحدة لأنها الوحدة الأساسية لأصناف.";
 const IN_USE_MESSAGE = "لا يمكن حذف هذه الوحدة لأنها مستخدمة في أصناف أو في وحدات الأصناف.";
+
+function getInUseMessage(message) {
+  const text = String(message);
+  if (text.includes("product unit")) return PRODUCT_UNIT_MESSAGE;
+  if (text.includes("product")) return PRIMARY_UNIT_MESSAGE;
+  return IN_USE_MESSAGE;
+}
 
 const COLUMNS = [
   { key: "code", label: "الكود" },
@@ -86,7 +97,7 @@ function ItemUnits() {
     } catch (err) {
       hideSuccessMessage();
       if (err.response?.data?.code === "BAD_REQUEST") {
-        setActionError(IN_USE_MESSAGE);
+        setActionError(getInUseMessage(err.response.data.message));
       } else {
         setActionError(getErrorMessage(err));
       }

@@ -22,8 +22,9 @@ import {
   saveWithCodeRetry,
 } from "./helpers";
 
-// Week 2: a unit is "in use" as a product's primary unit OR as one of its other units (carton = 12).
-const IN_USE_MESSAGE = "لا يمكن حذف هذه الوحدة لأنها مستخدمة في أصناف أو في وحدات الأصناف.";
+// A unit is "in use" as a product's primary unit OR as one of its other units (carton = 12): one message each.
+const PRIMARY_UNIT_MESSAGE = "لا يمكن حذف هذه الوحدة لأنها الوحدة الأساسية لأصناف.";
+const PRODUCT_UNIT_MESSAGE = "لا يمكن حذف هذه الوحدة لأنها مستخدمة في وحدات الأصناف (مثل الكرتونة).";
 
 // The table row that contains this text.
 function rowWith(page, text) {
@@ -213,12 +214,12 @@ test.describe("with backend", () => {
       await dialog.getByRole("button", { name: "حذف الوحدة" }).click();
 
       await expect(dialog).toBeHidden();
-      await expect(page.getByRole("alert").filter({ hasText: IN_USE_MESSAGE })).toBeVisible();
+      await expect(page.getByRole("alert").filter({ hasText: PRIMARY_UNIT_MESSAGE })).toBeVisible();
       await expect(page.getByText("تم حذف الوحدة بنجاح")).toHaveCount(0);
       await expect(rowWith(page, unit.name)).toHaveCount(1);
     });
 
-    test("delete a unit used only as a product unit (carton = 12) shows the same in-use message", async ({
+    test("delete a unit used only as a product unit (carton = 12) shows the product-units message", async ({
       page,
       request,
     }) => {
@@ -240,7 +241,7 @@ test.describe("with backend", () => {
       expect(response.status()).toBe(400);
       expect((await response.json()).code).toBe("BAD_REQUEST");
 
-      await expect(page.getByRole("alert").filter({ hasText: IN_USE_MESSAGE })).toBeVisible();
+      await expect(page.getByRole("alert").filter({ hasText: PRODUCT_UNIT_MESSAGE })).toBeVisible();
       await expect(rowWith(page, carton.name)).toHaveCount(1);
     });
   });

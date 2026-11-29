@@ -118,7 +118,7 @@ export async function updatePurchaseInvoice(id, form, defaultCurrencyId) {
   return response.data.data;
 }
 
-// DRAFT only. A draft made from a quotation: that quotation stays CONVERTED for ever.
+// DRAFT only. A draft made from a quotation: that quotation goes back to ACCEPTED (it can be converted again).
 export async function deletePurchaseInvoice(id) {
   await api.delete(`/purchase-invoices/${id}`);
 }

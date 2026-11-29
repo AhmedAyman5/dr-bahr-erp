@@ -33,7 +33,7 @@ export function getInvoiceActions(invoice, missingExpiryText, { onPost, onCancel
     },
   };
   const quotationNote = invoice.convertedFromQuotation
-    ? ` عرض السعر ${invoice.convertedFromQuotation.code} سيبقى بحالة «تم التحويل لفاتورة» ولن يمكن تحويله مرة أخرى.`
+    ? ` سيتم حذف الفاتورة وإرجاع عرض السعر ${invoice.convertedFromQuotation.code} إلى حالة «مقبول» ليمكن تحويله مرة أخرى.`
     : "";
   const remove = {
     key: "delete",

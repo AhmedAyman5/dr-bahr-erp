@@ -44,10 +44,15 @@ function matchesSearch(currency, search) {
 }
 
 // Delete errors with a currency-specific meaning (BAD_REQUEST); others use getErrorMessage.
+// Purchase vs sales invoices differ only in `message` (field null): reading it is allowed here because Mazen
+// confirmed these "in use" texts are stable (2026-11-29); the number in them changes.
 function getDeleteErrorMessage(err) {
-  const { code, field } = err.response?.data || {};
+  const { code, field, message } = err.response?.data || {};
   if (code === "BAD_REQUEST" && field === "isDefault") {
     return "لا يمكن حذف العملة الأساسية، اجعل عملة أخرى أساسية أولًا";
+  }
+  if (code === "BAD_REQUEST" && String(message).includes("sales invoice")) {
+    return "لا يمكن حذف العملة لأنها مستخدمة في فواتير بيع";
   }
   if (code === "BAD_REQUEST") return "لا يمكن حذف العملة لأنها مستخدمة في فواتير شراء";
   return getErrorMessage(err);

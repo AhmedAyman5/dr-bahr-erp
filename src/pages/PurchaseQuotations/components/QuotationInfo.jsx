@@ -1,6 +1,8 @@
 // The "بيانات العرض" card of a quotation's details: supplier, branch, warehouse, dates, the invoice it became
 // (CONVERTED only), who created / changed it, notes.
 // invoice = { code, status } of that invoice, { deleted: true } when it was deleted later, or null.
+// "الفاتورة محذوفة" is only for old data from before backend fix 402c4b2: deleting a converted DRAFT now puts
+// the quotation back to ACCEPTED (no invoice link left).
 import { Link } from "react-router-dom";
 import AuditInfo from "../../../components/documents/AuditInfo";
 import { InfoGrid, InfoItem } from "../../../components/documents/InfoGrid";

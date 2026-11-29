@@ -45,6 +45,16 @@ function matchesSearch(customer, search) {
   );
 }
 
+// A customer used by sales invoices can't be deleted (400 BAD_REQUEST, field null). Reading `message` is allowed
+// here only: Mazen confirmed this "in use" text is stable (2026-11-29); the number in it changes.
+function getDeleteErrorMessage(err) {
+  const { code, message } = err.response?.data || {};
+  if (code === "BAD_REQUEST" && String(message).includes("sales invoice")) {
+    return "لا يمكن حذف العميل لأن عليه فواتير بيع";
+  }
+  return getErrorMessage(err);
+}
+
 function Customers() {
   // List: loaded on mount. reload() = retry (shows LoadingState), refresh() = silent (after add / edit / delete).
   const { data, loading, error, refreshError, reload, refresh } = useLoadData(getCustomers);
@@ -96,7 +106,7 @@ function Customers() {
       showSuccess("تم حذف العميل بنجاح");
     } catch (err) {
       hideSuccessMessage();
-      setActionError(getErrorMessage(err));
+      setActionError(getDeleteErrorMessage(err));
     } finally {
       setDeleting(false);
       setCustomerToDelete(null);

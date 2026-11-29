@@ -921,7 +921,7 @@ test.describe("with backend", () => {
 
     // ─── 11. Delete a converted draft ───────────────────────────────────────────────────────────────────
 
-    test("delete a converted DRAFT: the confirm names the quotation that stays converted → list message", async ({
+    test("delete a converted DRAFT: the quotation goes back to ACCEPTED (confirm + list message)", async ({
       page,
       request,
     }) => {
@@ -935,15 +935,21 @@ test.describe("with backend", () => {
       const dialog = page.getByRole("dialog", { name: "حذف الفاتورة" });
       await expect(dialog).toContainText(`هل أنت متأكد من حذف فاتورة الشراء ${invoice.code}؟`);
       await expect(dialog).toContainText(
-        `عرض السعر ${quotation.code} سيبقى بحالة «تم التحويل لفاتورة» ولن يمكن تحويله مرة أخرى.`,
+        `سيتم حذف الفاتورة وإرجاع عرض السعر ${quotation.code} إلى حالة «مقبول» ليمكن تحويله مرة أخرى.`,
       );
       await dialog.getByRole("button", { name: "حذف الفاتورة" }).click();
       await expect(page).toHaveURL(/\/purchase-invoices$/);
-      await expect(page.getByRole("alert").filter({ hasText: `تم حذف فاتورة الشراء ${invoice.code}` })).toBeVisible();
+      await expect(
+        page
+          .getByRole("alert")
+          .filter({ hasText: `تم حذف فاتورة الشراء ${invoice.code} وعاد عرض السعر ${quotation.code} إلى حالة «مقبول»` }),
+      ).toBeVisible();
 
-      // The quotation still says CONVERTED, its invoice is gone.
+      // The quotation is ACCEPTED again and can be converted again (deleted by the cleanup: not CONVERTED).
       await page.goto(`/purchase-quotations/${quotation.id}`);
-      await expect(page.locator("main dl")).toContainText("الفاتورة محذوفة");
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("مقبول");
+      await expect(page.getByRole("button", { name: "تحويل لفاتورة" })).toBeVisible();
+      await expect(page.getByText("الفاتورة محذوفة")).toHaveCount(0);
     });
 
     // ─── 12. Edit ───────────────────────────────────────────────────────────────────────────────────────

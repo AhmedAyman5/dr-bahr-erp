@@ -23,7 +23,7 @@ import useDateRangeFilter from "../../hooks/useDateRangeFilter";
 import useLoadData from "../../hooks/useLoadData";
 import usePaginatedData from "../../hooks/usePaginatedData";
 import { formatDate, formatMoney, formatMoney4, formatQuantity, formatTime } from "../../utils/format";
-import { MOVEMENT_TYPES, formatReason } from "../../utils/labels";
+import { MOVEMENT_TYPES, getMovementReason } from "../../utils/labels";
 import { getBranches, getInventories, getProducts, getStockMovements } from "./stockMovementsApi";
 
 const NO_FILTERS = { productId: "", warehouseId: "", type: "", dateFrom: "", dateTo: "" };
@@ -63,7 +63,7 @@ function renderQuantity(movement) {
 // (تسوية), when there is one. They describe the same thing (what caused the movement); a movement has one or the other.
 function renderType(movement) {
   const hasDocument = Boolean(movement.sourceCode);
-  const reason = movement.reason ? formatReason(movement.reason) : "";
+  const reason = getMovementReason(movement);
   const sub =
     hasDocument || reason ? (
       <span className="block max-w-28 whitespace-normal">
@@ -72,7 +72,9 @@ function renderType(movement) {
         {reason}
       </span>
     ) : null;
-  return <StackedCell main={<MovementTypeBadge type={movement.type} />} sub={sub} />;
+  return (
+    <StackedCell main={<MovementTypeBadge type={movement.type} sourceType={movement.sourceType} />} sub={sub} />
+  );
 }
 
 // 6 columns (+ the row action) that fit the screen: secondary info is stacked under the main value

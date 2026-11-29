@@ -1,6 +1,7 @@
 // Enum values the API sends / accepts (English) + their Arabic labels for the UI.
 // Send and compare the `value`, show the `label`. The arrays work directly as Select options.
-// Sources: ../backend/doc/week1/ (item types, roles) and ../backend/doc/week2/numbering.txt (Week 2 enums).
+// Sources: ../backend/doc/week1/ (item types, roles), ../backend/doc/week2/numbering.txt (Week 2 enums) and
+// ../backend/doc/week3/week3flow.txt §8 (the Week 3 movement types).
 //
 // Usage:
 //   <Select options={ITEM_TYPES} ... />
@@ -52,12 +53,35 @@ export const MOVEMENT_TYPES = [
   { value: "PURCHASE_CANCEL", label: "إلغاء فاتورة شراء" },
   { value: "PURCHASE_RETURN", label: "مرتجع شراء" },
   { value: "PURCHASE_RETURN_CANCEL", label: "إلغاء مرتجع شراء" },
+  { value: "SALE", label: "بيع" },
+  { value: "SALE_CANCEL", label: "إلغاء فاتورة بيع" },
+  { value: "SALE_RETURN", label: "مرتجع بيع" },
+  { value: "SALE_RETURN_CANCEL", label: "إلغاء مرتجع بيع" },
+  { value: "TRANSFER_OUT", label: "تحويل صادر" },
+  { value: "TRANSFER_IN", label: "تحويل وارد" },
+  { value: "TRANSFER_OUT_CANCEL", label: "إلغاء تحويل صادر" },
+  { value: "TRANSFER_IN_CANCEL", label: "إلغاء تحويل وارد" },
 ];
 
 // Movement types that always bring stock IN (+) / take it OUT (−). ADJUSTMENT (تسوية) is in neither list:
 // it can be + or − (its quantity says). Used for the badge color (components/ui/MovementTypeBadge).
-export const STOCK_IN_TYPES = ["OPENING", "PURCHASE", "PURCHASE_RETURN_CANCEL"];
-export const STOCK_OUT_TYPES = ["PURCHASE_RETURN", "PURCHASE_CANCEL"];
+export const STOCK_IN_TYPES = [
+  "OPENING",
+  "PURCHASE",
+  "PURCHASE_RETURN_CANCEL",
+  "SALE_CANCEL",
+  "SALE_RETURN",
+  "TRANSFER_IN",
+  "TRANSFER_OUT_CANCEL",
+];
+export const STOCK_OUT_TYPES = [
+  "PURCHASE_RETURN",
+  "PURCHASE_CANCEL",
+  "SALE",
+  "SALE_RETURN_CANCEL",
+  "TRANSFER_OUT",
+  "TRANSFER_IN_CANCEL",
+];
 
 // Reasons the backend writes in English → Arabic. Stock from Week 1 got ONE opening movement with the
 // reason "Week 1 opening balance" (../backend/doc/week2/stock.txt, "Old (Week 1) stock").
@@ -70,6 +94,13 @@ const MOVEMENT_REASONS_AR = {
 export function formatReason(reason) {
   if (!reason) return "-";
   return MOVEMENT_REASONS_AR[reason] ?? reason;
+}
+
+// The reason shown under a movement's type badge, or "" for none. A stock count (sourceType "SC") writes the
+// reason "جرد SC-2026-000001": the badge "تسوية جرد" + the document number already say it, so it is hidden.
+export function getMovementReason(movement) {
+  if (!movement.reason || movement.sourceType === "SC") return "";
+  return formatReason(movement.reason);
 }
 
 // Arabic label of an enum value, or "-" when it is unknown / empty.
