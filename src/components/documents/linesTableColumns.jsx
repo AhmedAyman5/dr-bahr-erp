@@ -1,0 +1,216 @@
+// The columns of LinesTable (the editable lines of a document form). Used by LinesTable only:
+// it passes its props + its handlers (updateLine, chooseProduct) and renders the returned columns.
+import Input from "../ui/Input";
+import SearchSelect from "../ui/SearchSelect";
+import Select from "../ui/Select";
+import LineDiscountInput from "./LineDiscountInput";
+import LineNotesInput from "./LineNotesInput";
+import { calcLineTotal } from "../../utils/documentTotals";
+import { getBaseQuantityText, getUnitOptions, isEmptyLine } from "../../utils/documentLines";
+import { formatMoney4 } from "../../utils/format";
+
+const DECIMAL_INPUT = { inputMode: "decimal", dir: "ltr", autoComplete: "off" };
+// The columns of a document with prices (hidden by showPrice={false}).
+const PRICE_COLUMN_KEYS = ["price", "discount", "total"];
+const LINK_CLASSES =
+  "rounded text-xs text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40";
+
+// A column label with the red "*" (a plain function, not a component: this file exports no component).
+function requiredLabel(text) {
+  return (
+    <>
+      {text}
+      <span className="ms-0.5 text-red-600">*</span>
+    </>
+  );
+}
+
+function productOption(product) {
+  const sub = product.itemType === "SERVICE" ? `${product.code} · خدمي` : product.code;
+  return { value: product.id, label: product.name, sub, keywords: `${product.code} ${product.barcode ?? ""}` };
+}
+
+// The "+ ..." links under the product: the page's links (e.g. رقم التشغيلة), then the notes link.
+function renderLinks(line, index, { getLineLinks, updateLine, disabled }) {
+  const links = getLineLinks ? getLineLinks(line, index, (changes) => updateLine(index, changes)) : [];
+  if (!line.notesOpen) {
+    links.push({ key: "notes", label: "+ ملاحظة للبند", onClick: () => updateLine(index, { notesOpen: true }) });
+  }
+  if (links.length === 0) return null;
+  return (
+    <div className="mt-1 flex flex-wrap gap-x-3">
+      {links.map((link) => (
+        <button key={link.key} type="button" onClick={link.onClick} disabled={disabled} className={LINK_CLASSES}>
+          {link.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+// The DataTable columns of LinesTable (without the delete column: DataTable's renderActions).
+export function getLinesTableColumns({
+  products,
+  productById,
+  unitsByProduct,
+  onLoadUnits,
+  errors,
+  focusKey,
+  priceLabel,
+  showDiscount,
+  showPrice,
+  showBaseQuantity,
+  extraColumns,
+  renderLineDetails,
+  getLineLinks,
+  disabled,
+  updateLine,
+  chooseProduct,
+}) {
+  const productOptions = products.map(productOption);
+
+  const columns = [
+    {
+      key: "number",
+      label: "#",
+      render: (_, index) => <span className="block w-5 pt-2 text-slate-500">{index + 1}</span>,
+    },
+    {
+      key: "product",
+      label: requiredLabel("الصنف"),
+      render: (line, index) => (
+        <div className="w-48">
+          <SearchSelect
+            aria-label={`الصنف — البند ${index + 1}`}
+            value={line.productId}
+            onChange={(value) => chooseProduct(index, value)}
+            options={productOptions}
+            placeholder="ابحث بالاسم أو الكود"
+            missingLabel={`${line.savedProductName || "صنف"} (محذوف)`}
+            error={errors[index]?.productId}
+            autoFocus={line.key === focusKey}
+            disabled={disabled}
+          />
+          {renderLineDetails?.(line, index, (changes) => updateLine(index, changes))}
+          {line.notesOpen && (
+            <LineNotesInput
+              rowNumber={index + 1}
+              value={line.notes}
+              onChange={(notes) => updateLine(index, { notes })}
+              error={errors[index]?.notes}
+              disabled={disabled}
+            />
+          )}
+          {renderLinks(line, index, { getLineLinks, updateLine, disabled })}
+        </div>
+      ),
+    },
+    {
+      key: "unit",
+      label: requiredLabel("الوحدة"),
+      render: (line, index) => {
+        const entry = unitsByProduct[line.productId];
+        const { options, unitMissing } = getUnitOptions(line, entry, productById.get(line.productId));
+        return (
+          <div className="w-36">
+            <Select
+              aria-label={`الوحدة — البند ${index + 1}`}
+              value={line.itemUnitId}
+              onChange={(event) => updateLine(index, { itemUnitId: event.target.value, savedUnitName: "" })}
+              options={options}
+              // Only while nothing is chosen: then the list is exactly the product's units.
+              placeholder={line.itemUnitId ? undefined : "اختر الوحدة"}
+              readOnly={!line.productId || disabled}
+              error={errors[index]?.itemUnitId}
+              selectClassName={unitMissing ? "text-slate-400" : ""}
+            />
+            {entry?.status === "error" && (
+              <button
+                type="button"
+                onClick={() => onLoadUnits?.(line.productId, { retry: true })}
+                className="mt-1 text-start text-xs text-red-600 underline"
+              >
+                تعذر تحميل الوحدات، إعادة المحاولة
+              </button>
+            )}
+          </div>
+        );
+      },
+    },
+    {
+      key: "quantity",
+      label: requiredLabel("الكمية"),
+      render: (line, index) => {
+        const baseQuantity = showBaseQuantity ? getBaseQuantityText(line, unitsByProduct[line.productId]) : "";
+        return (
+          <div className="w-20">
+            <Input
+              aria-label={`الكمية — البند ${index + 1}`}
+              {...DECIMAL_INPUT}
+              value={line.quantity}
+              onChange={(event) => updateLine(index, { quantity: event.target.value })}
+              error={errors[index]?.quantity}
+              disabled={disabled}
+            />
+            {baseQuantity && <p className="mt-1 whitespace-normal text-xs text-slate-500">{baseQuantity}</p>}
+          </div>
+        );
+      },
+    },
+    {
+      key: "price",
+      // A long label ("سعر شراء الوحدة") wraps on two lines instead of widening the table.
+      label: (
+        <span className="inline-block max-w-24 whitespace-normal">
+          {requiredLabel(priceLabel)}
+        </span>
+      ),
+      render: (line, index) => (
+        <Input
+          className="w-24"
+          aria-label={`${priceLabel} — البند ${index + 1}`}
+          {...DECIMAL_INPUT}
+          value={line.price}
+          onChange={(event) => updateLine(index, { price: event.target.value })}
+          error={errors[index]?.price}
+          disabled={disabled}
+        />
+      ),
+    },
+    ...(showDiscount
+      ? [
+          {
+            key: "discount",
+            label: "خصم البند",
+            render: (line, index) => (
+              <LineDiscountInput
+                line={line}
+                rowNumber={index + 1}
+                error={errors[index]?.discount}
+                disabled={disabled}
+                onChange={(changes) => updateLine(index, changes)}
+              />
+            ),
+          },
+        ]
+      : []),
+    ...extraColumns.map((column) => ({
+      key: column.key,
+      label: column.label,
+      render: (line, index) => column.render(line, index, (changes) => updateLine(index, changes)),
+    })),
+    {
+      key: "total",
+      label: "الإجمالي",
+      render: (line) => {
+        const total = isEmptyLine(line) ? null : calcLineTotal(line);
+        return (
+          <span dir="ltr" className="block w-24 pt-2 text-end font-medium">
+            {total === null ? "—" : formatMoney4(total)}
+          </span>
+        );
+      },
+    },
+  ];
+  return showPrice ? columns : columns.filter((column) => !PRICE_COLUMN_KEYS.includes(column.key));
+}

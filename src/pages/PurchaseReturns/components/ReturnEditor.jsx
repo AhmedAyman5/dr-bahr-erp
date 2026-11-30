@@ -7,6 +7,7 @@
 // - Both: the warehouse stock under each product ("المتاح في المخزن", amber when this return needs more: a warning);
 //   المبلغ المسترد نقدًا in the totals.
 // What loads while the form is filled (the invoice + returnable, the invoice picker, the stock): ../useReturnFormData.
+// The save + its error marks: ../useReturnSave.
 // A linked return whose invoice is no longer POSTED (cancelled / deleted meanwhile): amber alert, حفظ disabled
 // (leaving still asks about unsaved changes).
 import { useState } from "react";
@@ -20,23 +21,12 @@ import StockHint from "../../../components/documents/StockHint";
 import UnsavedChangesDialog from "../../../components/ui/UnsavedChangesDialog";
 import useProductUnits from "../../../hooks/useProductUnits";
 import useUnsavedChanges from "../../../hooks/useUnsavedChanges";
-import { clearChangedLineMarks, filledLineIndexes } from "../../../utils/documentLines";
+import { clearChangedLineMarks } from "../../../utils/documentLines";
 import { autoWarehouseId, getDefaultCurrency } from "../../../utils/documents";
-import { getErrorMessage, getLineError } from "../../../utils/errors";
-import { createPurchaseReturn, getProductUnits, updatePurchaseReturn } from "../purchaseReturnsApi";
-import {
-  CLEAR_ON_MISSING,
-  FREE_LINE_FIELDS,
-  HEADER_FIELDS,
-  INVOICE_NOT_POSTED,
-  LINKED_ROW_FIELDS,
-  getInitialForm,
-  getPreview,
-  isFormDirty,
-  validateForm,
-} from "../returnForm";
-import { sentLineIds } from "../../../utils/documentReturns";
+import { getProductUnits } from "../purchaseReturnsApi";
+import { INVOICE_NOT_POSTED, getInitialForm, getPreview, isFormDirty } from "../returnForm";
 import useReturnFormData from "../useReturnFormData";
+import useReturnSave from "../useReturnSave";
 import InvoiceBlockedAlert from "./InvoiceBlockedAlert";
 import InvoiceReturnLines from "./InvoiceReturnLines";
 import LinkedReturnLines from "./LinkedReturnLines";
@@ -44,7 +34,6 @@ import ReturnHeaderFields from "./ReturnHeaderFields";
 import ReturnTotals from "./ReturnTotals";
 
 const FORM_ID = "return-form";
-const CHECK_FIELDS = "راجع الحقول المحددة باللون الأحمر";
 
 function ReturnEditor({ ret, lists, initialUnits, linkInvoiceId, onRefreshLists }) {
   const navigate = useNavigate();
@@ -57,15 +46,6 @@ function ReturnEditor({ ret, lists, initialUnits, linkInvoiceId, onRefreshLists 
   const [initialForm] = useState(() => getInitialForm(ret, lists, linkInvoiceId));
   const [form, setForm] = useState(initialForm);
   const [invalidDates, setInvalidDates] = useState({ returnDate: false });
-  const [errors, setErrors] = useState({});
-  const [lineErrors, setLineErrors] = useState([]); // not linked: per row
-  const [rowErrors, setRowErrors] = useState({}); // linked: per invoice line id
-  const [linesError, setLinesError] = useState("");
-  const [topError, setTopError] = useState("");
-  const [statusBlocked, setStatusBlocked] = useState(false); // INVALID_STATUS: link to the details
-  const [highlightIndex, setHighlightIndex] = useState(null); // not linked
-  const [highlightLineId, setHighlightLineId] = useState(null); // linked
-  const [saving, setSaving] = useState(false);
   // The units of each product used on a not-linked line (cached).
   const [unitsByProduct, loadUnits] = useProductUnits(initialUnits, getProductUnits);
 
@@ -76,6 +56,25 @@ function ReturnEditor({ ret, lists, initialUnits, linkInvoiceId, onRefreshLists 
 
   const dirty = isFormDirty(form, initialForm) || invalidDates.returnDate;
   const guard = useUnsavedChanges(dirty);
+  const {
+    saving,
+    handleSubmit,
+    errors,
+    setErrors,
+    lineErrors,
+    setLineErrors,
+    rowErrors,
+    setRowErrors,
+    linesError,
+    setLinesError,
+    topError,
+    setTopError,
+    statusBlocked,
+    highlightIndex,
+    setHighlightIndex,
+    highlightLineId,
+    setHighlightLineId,
+  } = useReturnSave({ ret, form, setForm, invalidDates, invoice, returnable, invoiceLoad, blocked, guard, onRefreshLists });
   const preview = getPreview(form, invoice);
   const cancelTo = isEdit ? `/purchase-returns/${ret.id}` : "/purchase-returns";
 
@@ -146,95 +145,6 @@ function ReturnEditor({ ret, lists, initialUnits, linkInvoiceId, onRefreshLists 
     setHighlightIndex(marks.highlightIndex);
     setForm({ ...form, lines });
     if (linesError) setLinesError("");
-  }
-
-  function handleLineError(err, message, code) {
-    const lineError = getLineError(err);
-    if (isLinked) {
-      // "lines.N" = the N-th SENT line = the N-th invoice row with a quantity.
-      const lineId = sentLineIds(form, invoice)[lineError.lineIndex];
-      if (!lineId) return;
-      setHighlightLineId(lineId);
-      const field = LINKED_ROW_FIELDS[lineError.field];
-      if (field) setRowErrors({ ...rowErrors, [lineId]: { ...rowErrors[lineId], [field]: message } });
-      // Another return was posted meanwhile: show what is left now.
-      if (code === "QUANTITY_EXCEEDED") invoiceLoad.refresh();
-      return;
-    }
-    // "lines.N" = the N-th SENT line (empty rows are not sent) → its row in the form.
-    const index = filledLineIndexes(form.lines)[lineError.lineIndex];
-    if (index === undefined) return;
-    setHighlightIndex(index);
-    const field = FREE_LINE_FIELDS[lineError.field];
-    if (field) {
-      const next = [...lineErrors];
-      next[index] = { ...next[index], [field]: message };
-      setLineErrors(next);
-    }
-    if (code === "DOES_NOT_EXIST") onRefreshLists();
-  }
-
-  function handleSaveError(err) {
-    const message = getErrorMessage(err);
-    setTopError(message);
-    const { code, field } = err.response?.data || {};
-    if (code === "INVALID_STATUS") {
-      setStatusBlocked(true);
-      return;
-    }
-    if (getLineError(err)) {
-      handleLineError(err, message, code);
-      return;
-    }
-    if (field === "lines") {
-      setLinesError(message);
-      return;
-    }
-    // The invoice was cancelled / deleted meanwhile: load it again → the "no longer posted" alert.
-    if (field === "purchaseInvoiceId") {
-      invoiceLoad.refresh();
-      return;
-    }
-    const headerField = HEADER_FIELDS[field];
-    if (headerField) setErrors({ ...errors, [headerField]: message });
-    if (!isLinked && code === "DOES_NOT_EXIST" && CLEAR_ON_MISSING[field]) {
-      setForm({ ...form, ...CLEAR_ON_MISSING[field] });
-      onRefreshLists();
-    }
-  }
-
-  async function handleSubmit(event) {
-    event.preventDefault();
-    if (blocked) return;
-    setTopError("");
-    setStatusBlocked(false);
-    setHighlightIndex(null);
-    setHighlightLineId(null);
-
-    const result = validateForm(form, invalidDates, { invoice, returnable });
-    setErrors(result.errors);
-    setLineErrors(result.lineErrors);
-    setRowErrors(result.rowErrors);
-    setLinesError(result.linesError);
-    if (!result.ok) {
-      setTopError(CHECK_FIELDS);
-      return;
-    }
-
-    setSaving(true);
-    const invoiceLineIds = isLinked ? invoice.lines.map((line) => line.id) : [];
-    try {
-      const saved = isEdit
-        ? await updatePurchaseReturn(ret.id, form, invoiceLineIds)
-        : await createPurchaseReturn(form, invoiceLineIds);
-      const successMessage = isEdit ? "تم حفظ التعديلات" : `تم إنشاء مرتجع الشراء ${saved.code}`;
-      // Saved: leave without the unsaved-changes question.
-      guard.allowNavigation();
-      navigate(`/purchase-returns/${saved.id}`, { state: { successMessage } });
-    } catch (err) {
-      handleSaveError(err);
-      setSaving(false);
-    }
   }
 
   // ─── Rendering ─────────────────────────────────────────────────────────────────────────────────────────

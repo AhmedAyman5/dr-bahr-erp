@@ -1,6 +1,6 @@
 // Unit checks of filterConsoleErrors (e2e/helpers.js): which console errors make a test fail.
 // Plain function: runs in Node, without a browser page (`test` comes straight from Playwright).
-// The browser side (saveWithCodeRetry allowing ONE 409) is proven in branches.spec.js (mocked API).
+// The browser side (allowConsoleErrorOnce allowing ONE 409) is proven in branches.spec.js (mocked API).
 import { test, expect } from "@playwright/test";
 import { filterConsoleErrors } from "./helpers.js";
 

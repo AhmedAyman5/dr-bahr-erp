@@ -132,48 +132,12 @@ export async function apiLogin(request, username = "admin", password = "admin123
   return (await response.json()).data;
 }
 
-// True for 409 ALREADY_EXISTS on field "code": the server picked a random code that is already taken.
-// Backend issue (reported to Mazen): generateCode() in ../backend/src/utils/code-generator/code.generator.ts
-// picks a random 6-digit code without checking it is free. Sending the same body again picks a new code.
-export async function isRandomCodeCollision(response) {
-  if (response.status() !== 409) return false;
-  const body = await response.json().catch(() => null);
-  return body?.code === "ALREADY_EXISTS" && body?.field === "code";
-}
-
-// What the app shows after such a collision (utils/errors.js "ALREADY_EXISTS:code").
-export const CODE_RETRY_MESSAGE = "تعذر إنشاء كود تلقائي، اضغط حفظ مرة أخرى";
-
-// A UI create (حفظ in an "add" form whose code the SERVER picks: branch, category, unit, customer, supplier,
-// employee, product) does what a user does on a random-code collision: when the save answers 409 ALREADY_EXISTS
-// on "code", the app shows CODE_RETRY_MESSAGE → that one 409 console log is allowed and حفظ is clicked ONCE more.
-// Any other answer is left alone (no blind retries). Returns the final response of the save.
-//   await saveWithCodeRetry(page, dialog.getByRole("button", { name: "حفظ" }));
-//   await saveWithCodeRetry(page, saveButton, () => nameInput.press("Enter")); // the first save with Enter
-export async function saveWithCodeRetry(page, saveButton, submit = () => saveButton.click()) {
-  const isSave = (response) => response.request().method() === "POST" && response.url().startsWith(API_URL);
-  const firstResponse = page.waitForResponse(isSave);
-  await submit();
-  const response = await firstResponse;
-  if (!(await isRandomCodeCollision(response))) return response;
-
-  await expect(page.getByText(CODE_RETRY_MESSAGE)).toBeVisible();
-  allowConsoleErrorOnce(page, /status of 409/);
-  const secondResponse = page.waitForResponse(isSave);
-  await saveButton.click();
-  return secondResponse;
-}
-
 // Creates a record through the API (e.g. path "/categories") and returns its data.
-// A random-code collision (see isRandomCodeCollision) is retried ONCE; any other error fails right away.
 export async function createByApi(request, token, path, body) {
-  const post = () =>
-    request.post(`${API_URL}${path}`, {
-      headers: { Authorization: `Bearer ${token}` },
-      data: body,
-    });
-  let response = await post();
-  if (await isRandomCodeCollision(response)) response = await post();
+  const response = await request.post(`${API_URL}${path}`, {
+    headers: { Authorization: `Bearer ${token}` },
+    data: body,
+  });
   // The status + body are in the message, so a failed setup shows WHY (e.g. 409 on a code).
   const details = response.ok() ? "" : ` (${response.status()} ${await response.text()})`;
   expect(response.ok(), `creating test data with POST ${path} failed${details}`).toBeTruthy();
