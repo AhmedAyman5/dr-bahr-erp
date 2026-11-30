@@ -103,6 +103,10 @@ const FIELD_AR = {
   transferDate: "تاريخ التحويل",
   fromWarehouseId: "المخزن المحوَّل منه",
   toWarehouseId: "المخزن المحوَّل إليه",
+  // Stock counts (stock-counts.txt).
+  countDate: "تاريخ الجرد",
+  lineId: "البند",
+  countedQuantity: "الكمية الفعلية",
   // Query string of the paginated lists.
   page: "رقم الصفحة",
   pageSize: "عدد الصفوف في الصفحة",
@@ -197,6 +201,10 @@ const LINE_CODE_FIELD_AR = {
   // Stock transfers: a SERVICE product on a line. Only the transfers send this pair on a LINE (sales lines allow
   // SERVICE; invoice / return posts skip SERVICE lines; product stock sends the header "productId" above).
   "BAD_REQUEST:productId": "لا يمكن تحويل صنف خدمي (ليس له مخزون)",
+  // Stock counts: a lineId that is not a line of this count (only counts send lineId; nothing is saved).
+  "BAD_REQUEST:lineId": "هذا البند ليس من بنود هذا الجرد",
+  // Stock counts: a negative count, more than 4 decimals or a missing value (only counts send countedQuantity).
+  "VALIDATION_FAILED:countedQuantity": "الكمية الفعلية يجب أن تكون صفر أو أكثر (4 أرقام عشرية بحد أقصى)",
 };
 
 const UNKNOWN_FIELD_AR = "أحد الحقول";

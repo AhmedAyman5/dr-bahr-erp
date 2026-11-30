@@ -51,6 +51,8 @@ const StockTransfers = lazy(() => import("../pages/StockTransfers/StockTransfers
 const SalesQuotationDetails = lazy(() => import("../pages/SalesQuotations/SalesQuotationDetails"));
 const SalesQuotationForm = lazy(() => import("../pages/SalesQuotations/SalesQuotationForm"));
 const SalesQuotations = lazy(() => import("../pages/SalesQuotations/SalesQuotations"));
+const StockCountDetails = lazy(() => import("../pages/StockCounts/StockCountDetails"));
+const StockCounts = lazy(() => import("../pages/StockCounts/StockCounts"));
 const StockMovements = lazy(() => import("../pages/StockMovements/StockMovements"));
 const Suppliers = lazy(() => import("../pages/Suppliers/Suppliers"));
 const Users = lazy(() => import("../pages/Users/Users"));
@@ -119,6 +121,9 @@ const router = createBrowserRouter(
           <Route path="stock-transfers/new" element={<StockTransferForm key="new" />} />
           <Route path="stock-transfers/:id" element={<StockTransferDetails />} />
           <Route path="stock-transfers/:id/edit" element={<StockTransferForm key="edit" />} />
+          {/* Stock counts: the list (+ an "open" modal) and the count sheet only: no form pages. */}
+          <Route path="stock-counts" element={<StockCounts />} />
+          <Route path="stock-counts/:id" element={<StockCountDetails />} />
           <Route path="customers" element={<Customers />} />
           <Route path="suppliers" element={<Suppliers />} />
           <Route path="employees" element={<Employees />} />

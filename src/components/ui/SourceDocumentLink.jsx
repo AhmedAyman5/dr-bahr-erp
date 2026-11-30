@@ -4,6 +4,7 @@
 //   sourceType "SI" (sales invoice)    → a link to /sales-invoices/:sourceId
 //   sourceType "SR" (sales return)     → a link to /sales-returns/:sourceId
 //   sourceType "ST" (stock transfer)   → a link to /stock-transfers/:sourceId
+//   sourceType "SC" (stock count)      → a link to /stock-counts/:sourceId (an ADJUSTMENT «تسوية جرد»)
 //   another document type (no page yet) → the number as plain text
 //   no document (OPENING / ADJUSTMENT) → "-"
 // Usage: <SourceDocumentLink movement={row} />   (row: sourceType, sourceId, sourceCode)
@@ -17,6 +18,7 @@ const DOCUMENT_PAGES = {
   SI: "/sales-invoices",
   SR: "/sales-returns",
   ST: "/stock-transfers",
+  SC: "/stock-counts",
 };
 
 function SourceDocumentLink({ movement }) {

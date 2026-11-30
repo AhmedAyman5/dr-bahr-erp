@@ -8,6 +8,7 @@ import {
   ArrowLeftRight,
   Boxes,
   Building2,
+  ClipboardCheck,
   ClipboardList,
   Coins,
   FileText,
@@ -51,6 +52,7 @@ const NAV_GROUPS = [
       { label: "حركات المخزون", path: "/stock-movements", icon: ArrowLeftRight },
       { label: "كارت الصنف", path: "/item-card", icon: ClipboardList },
       { label: "التحويلات المخزنية", path: "/stock-transfers", icon: Forklift },
+      { label: "الجرد", path: "/stock-counts", icon: ClipboardCheck },
     ],
   },
   {

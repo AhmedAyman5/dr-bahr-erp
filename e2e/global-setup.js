@@ -25,6 +25,8 @@
 //     purchase returns; their invoices are the tests' own).
 //   - a NEW stock transfer with status POSTED or CANCELLED whose notes contain "e2e-" (Week 3, same rule: the test
 //     cancels what it posted; it moves only its own products between its own warehouses).
+//   - a NEW stock count with status POSTED whose notes contain "e2e-" (Week 3: a count has NO cancel and a POSTED one
+//     can't be deleted; it counts only the test's own products in its own warehouse). DRAFT test counts are deleted.
 //   - ONE new customer named E2E_CUSTOMER_NAME (helpers.js): the permanent test customer of the sales documents (the
 //     backend never deletes a customer that has sales invoices). It is new only on the very first run.
 // Those invoices only use the tests' own products / warehouses (the item cards above stay the same) and the
@@ -56,6 +58,7 @@ const PAGINATED_LISTS = [
   "/sales-invoices",
   "/sales-returns",
   "/stock-transfers",
+  "/stock-counts",
 ];
 
 const IGNORED_FIELDS = new Set(["updatedAt", "lastLoginDate", "isExpired"]);
@@ -70,6 +73,7 @@ function isAllowedLeftover(path, record) {
     "/sales-invoices",
     "/sales-returns",
     "/stock-transfers",
+    "/stock-counts",
   ];
   if (undeletable.includes(path)) {
     return isTestDocument && ["POSTED", "CANCELLED"].includes(record.status);

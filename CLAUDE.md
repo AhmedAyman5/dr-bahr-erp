@@ -36,8 +36,9 @@ Backend (Ahmed runs it, from `../backend`): `docker compose up -d` → API on `h
 - 4 sales invoices "فاتورة بيع تجريبية N — …" (Week 3, after the purchase returns): POSTED آجل partly paid (5 % + 14 % tax), POSTED نقدي (+ a SERVICE line), CANCELLED, DRAFT (today); price = wholesale × the unit factor, default currency; posting takes a few cartons out of demo warehouses that have them (never the LOW products);
 - 3 sales returns "مرتجع بيع تجريبي N — …" (Week 3, after the sales invoices, found by paging the list + notes): POSTED from sales invoice 1, DRAFT from sales invoice 2, CANCELLED from sales invoice 1 (1 carton / box each; reason = a chip text).
 - 3 stock transfers "تحويل تجريبي N — …" (Week 3, after the sales returns, found by `?search=` + notes): POSTED العبور (Cairo) → سموحة (Alexandria), DRAFT العبور → مدينة نصر, CANCELLED برج العرب → المنصورة (small quantities the source has, never the LOW products).
+- 2 stock counts "جرد تجريبي N — …" (Week 3, after the transfers, found by paging the list + notes: no search): POSTED برج العرب (3 lines counted: −2 عجز, +1 زيادة, 1 مطابق, the rest uncounted), DRAFT المنصورة (2 lines counted + saved); counted = the line's systemQuantity + offset; never the LOW products.
 
-Idempotent: it only creates what is missing (looked up by name / code / national ID / username / product + unit / notes; returns: every page of the list, no search), never edits or deletes, never touches EGP or `admin`; a document left half way is moved on with its own actions (status / convert / post / cancel).
+Idempotent: it only creates what is missing (looked up by name / code / national ID / username / product + unit / notes; returns + counts: every page of the list, no search), never edits or deletes, never touches EGP or `admin`; a document left half way is moved on with its own actions (status / convert / post / cancel; a count with nothing counted is counted).
 
 ---
 
@@ -125,7 +126,7 @@ src/
 │   └── fontSize.js · labels.js (enums + Arabic labels, getBalanceSide) · money.js (validateMoney, toMoneyNumber)
 └── pages/               # one folder per page (§5): Branches = reference CRUD page, StockMovements = first paginated
                          #   list, ItemCard, PurchaseQuotations = reference DOCUMENT page, PurchaseInvoices, PurchaseReturns,
-                         #   SalesQuotations, SalesInvoices, SalesReturns, StockTransfers
+                         #   SalesQuotations, SalesInvoices, SalesReturns, StockTransfers, StockCounts (list + modal + sheet)
 ```
 
 Do not add new top-level folders without asking.
@@ -238,6 +239,11 @@ pages/PurchaseQuotations/
 - Lines: `LinesTable showPrice={false} showBaseQuantity`, STOCK products only, `validateLines(lines, { requirePrice: false })`; the `StockHint` of "من مخزن" under each product (amber, never blocks). DRAFT details: `getShortLines` → amber alert + ترحيل disabled. No TotalsBox.
 - Costs read only on POSTED / CANCELLED: "تكلفة القطعة" (unitCost, no per-line total: the server sends none) + "قيمة التحويل" (totalCost) in TransferInfo and the list, default currency. The line error `BAD_REQUEST` + `lines.N.productId` = "لا يمكن تحويل صنف خدمي" (`LINE_CODE_FIELD_AR`: only transfers send it).
 
+**Stock counts — what they add** (week3flow W3-18 … W3-21, §6.5; stock-counts.txt): `pages/StockCounts`, a NEW shape (no form page):
+- Routes `/stock-counts` (list) + `/stock-counts/:id` (the sheet) only. "فتح جرد جديد" = `OpenCountModal` (تاريخ الجرد · المخزن "مخزن — فرع" · ملاحظات; POST without lines: the SERVER makes one line per product of the warehouse, `systemQuantity` in pieces) → the sheet. A DRAFT already open on that warehouse → an amber note + link (opening stays allowed). `BAD_REQUEST warehouseId` = "لا توجد أصناف في هذا المخزن للجرد" handled IN the modal (the shared `CODE_FIELD_AR` pair means "same branch" for invoices).
+- DRAFT sheet (`CountSheet`): one input per line, in PIECES (no units / prices) + "مطابق" (fills systemQuantity). Enter / Shift+Enter = the next / previous visible row's input (the last → "حفظ العد"); Enter never saves. Typed counts are an OVERLAY on the saved values (`edits`, no copy-into-state); "حفظ العد" sends ONLY the dirty lines (`PATCH /:id/lines`, empty → `null`); a server `lines.N` = the N-th SENT line. `useUnsavedChanges` while dirty; ترحيل disabled while dirty or nothing saved is counted. Filters follow the SAVED values (a row never vanishes while typing); the summary is live.
+- "الفرق المبدئي" (counted − systemQuantity) is only a preview: the post's FINAL difference is against the balance AT POSTING (the counted number becomes the stock: an ADJUSTMENT «تسوية جرد», sourceType "SC"). POSTED = `CountResultTable` (server difference, unitCost, كارت الصنف), read only. NO cancel (the API has none): the post confirm is red "ترحيل نهائي". تعديل البيانات = `EditCountModal` (date + notes; the warehouse never changes).
+
 ### Adding a new page — checklist
 
 1. Read the module doc(s) in `../backend/doc/`.
@@ -317,7 +323,7 @@ Always check these folders before writing UI; reuse instead of re-creating. Usag
 | `Alert` · `LoadingState` · `ErrorState` · `EmptyState` | inline messages · the page states (ErrorState has a retry) |
 | `BalanceCell` · `BalancePreview` | balance in a table (amount + مدين / دائن badge + meaning) · live preview under a balance input |
 | `StatusBadge` · `MovementTypeBadge` | document status (`status="POSTED"` → "مُرحّل", `expired` → "منتهي") · movement type (IN green, OUT red, تسوية gray; optional `sourceType`: ADJUSTMENT + "SC" → "تسوية جرد") |
-| `SourceDocumentLink` · `ItemCardButton` | a movement's document number (PI / PR / SI / SR / ST → a link, others plain, none "-") · the "كارت الصنف" icon of a row (`productId`, `warehouseId`, `label`) |
+| `SourceDocumentLink` · `ItemCardButton` | a movement's document number (PI / PR / SI / SR / ST / SC → a link, others plain, none "-") · the "كارت الصنف" icon of a row (`productId`, `warehouseId`, `label`) |
 | `Pagination` · `UnsavedChangesDialog` | "إجمالي: N", 20 / 50 / 100, "صفحة X من Y", السابق / التالي · the question of `useUnsavedChanges` (red "تجاهل التغييرات" / "البقاء في الصفحة") |
 
 **`components/documents/`** — presentational, never import the API (the page passes data + callbacks):
@@ -441,6 +447,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 0 | — | Foundation (core, UI kit, layout, login) | ✅ |
 | 1 | `doc/week1/` | Branches, Inventories, Categories, Item Units, Customers, Suppliers, Products, Product Stock, Employees, Users | ✅ |
 | 2 | `doc/week2/` | Week 1 changes, Currencies, Product units, Stock movements + Item card, Purchase quotations / invoices / returns; closing refactor (shared document pieces, lazy pages) | ✅ |
-| 3 | `doc/week3/` | Week 3 prep (old screens, movement types), Sales quotations, Sales invoices, Sales returns, Stock transfers ✅; stock counts — in progress | ⬜ |
+| 3 | `doc/week3/` | Week 3 prep (old screens, movement types), Sales quotations, Sales invoices, Sales returns, Stock transfers, Stock counts ✅; the week-end test task — left | ⬜ |
 
 Update this table when a page is finished.

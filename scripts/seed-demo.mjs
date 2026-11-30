@@ -18,7 +18,10 @@
 // تجريبي N" (POSTED from invoice 1, DRAFT from invoice 2, CANCELLED from invoice 1: 1 carton / box each, the goods
 // come back IN at the cost they left with) and 3 stock transfers "تحويل تجريبي N" (POSTED Cairo → Alexandria branch,
 // DRAFT between two Cairo warehouses, CANCELLED: posting moves a few pieces / cartons from a demo warehouse that has
-// them to another at the source's average cost, never the 4 LOW products).
+// them to another at the source's average cost, never the 4 LOW products) and 2 stock counts "جرد تجريبي N" (POSTED on
+// برج العرب: 3 lines counted — one short by 2, one over by 1, one equal — the rest left uncounted, posting writes an
+// ADJUSTMENT «تسوية جرد» for each difference; DRAFT on المنصورة: 2 lines counted and saved, nothing posted; never the
+// 4 LOW products). The counts list has no search: every page is read and matched by the notes.
 //
 // Needs the backend running (../backend: docker compose up -d). The API URL comes from
 // VITE_API_URL in .env.local (fallback http://localhost:3000).
@@ -538,6 +541,31 @@ const STOCK_TRANSFERS = [
     notes: "تحويل تجريبي 3 — تحويل بالخطأ (ملغي)",
     status: "CANCELLED", date: -6, from: W_BORG, to: W_MANSOURA,
     lines: [["مكرونة 400 جم", "قطعة", 50]],
+  },
+];
+
+// Stock counts (الجرد, Week 3): found again by their notes (the list has no search: every page is read). Opened on a
+// demo warehouse (the server makes one line per product there, systemQuantity = its stock now), then the listed lines
+// are counted: counted = systemQuantity + offset (pieces), and for POSTED the count is posted (an ADJUSTMENT «تسوية
+// جرد» per line with a difference; offset 0 → no movement). The other lines stay uncounted. Never the 4 LOW products.
+// counts: [product, offset]. date = days from today (≤ today).
+const STOCK_COUNTS = [
+  {
+    notes: "جرد تجريبي 1 — جرد آخر الشهر (مُرحّل)",
+    status: "POSTED", date: -2, warehouse: W_BORG,
+    counts: [
+      ["مطهر أرضيات 1 لتر", -2], // عجز
+      ["صابون استحمام 125 جم", 1], // زيادة
+      ["أكواب ورقية", 0], // مطابق
+    ],
+  },
+  {
+    notes: "جرد تجريبي 2 — جرد جزئي (مسودة)",
+    status: "DRAFT", date: 0, warehouse: W_MANSOURA,
+    counts: [
+      ["كلور 1 لتر", 0],
+      ["أرز 5 كيلو", -3],
+    ],
   },
 ];
 
@@ -1367,6 +1395,73 @@ async function seedStockTransfers(warehouses, products) {
   }
 }
 
+async function getAllStockCounts() {
+  const items = [];
+  for (let page = 1; ; page += 1) {
+    const data = await get(`/stock-counts?page=${page}&pageSize=100`);
+    items.push(...data.items);
+    if (page >= data.meta.totalPages) return items;
+  }
+}
+
+const countReport = [];
+
+// Stock counts: looked up by their notes; a missing one is opened (POST: only the header, the server makes the lines),
+// its listed lines are counted (PATCH /:id/lines, like stockCountsApi.js) and, for POSTED, it is posted.
+// One left half way by an earlier run is moved on (a DRAFT with nothing counted is counted; a DRAFT that should be
+// POSTED is posted). Never edited once counted, never deleted.
+async function seedStockCounts(warehouses) {
+  const existing = await getAllStockCounts();
+  for (const entry of STOCK_COUNTS) {
+    const item = existing.find((record) => record.notes === entry.notes);
+    let stockCount = item && (await get(`/stock-counts/${item.id}`));
+
+    if (stockCount) {
+      count("stock counts", "existed");
+    } else {
+      const warehouse = warehouses.get(entry.warehouse);
+      if (!warehouse) {
+        count("stock counts", "skipped", `${entry.notes}: the warehouse is missing`);
+        continue;
+      }
+      stockCount = await post("/stock-counts", { countDate: localDay(entry.date), warehouseId: warehouse.id, notes: entry.notes });
+      count("stock counts", "created");
+    }
+
+    if (stockCount.status === "DRAFT" && stockCount.lines.every((line) => line.countedQuantity === null)) {
+      const lines = [];
+      for (const [productName, offset] of entry.counts) {
+        const line = stockCount.lines.find((l) => l.product?.name === productName);
+        if (!line) break;
+        lines.push({ lineId: line.id, countedQuantity: Math.max(Number(line.systemQuantity) + offset, 0) });
+      }
+      if (lines.length !== entry.counts.length) {
+        count("stock counts", "skipped", `${entry.notes}: a product is not in the warehouse`);
+        continue;
+      }
+      stockCount = await call("PATCH", `/stock-counts/${stockCount.id}/lines`, { lines });
+    }
+
+    if (entry.status === "POSTED" && stockCount.status === "DRAFT") {
+      const posted = await post(`/stock-counts/${stockCount.id}/post`).catch((error) => {
+        count("stock counts", "skipped", `${entry.notes}: post failed (${error.body?.code} ${error.body?.field})`);
+        return null;
+      });
+      if (posted) stockCount = posted;
+    }
+
+    // What the count found, for the report: "مطهر… 140 → 138" per counted line (+ the difference once posted).
+    const found = stockCount.lines
+      .filter((line) => line.countedQuantity !== null)
+      .map((line) => {
+        const difference = line.difference === null ? "" : ` (${Number(line.difference) > 0 ? "+" : ""}${Number(line.difference)})`;
+        return `${line.product?.name} ${Number(line.systemQuantity)} → ${Number(line.countedQuantity)}${difference}`;
+      });
+    const counted = found.length > 0 ? `  [${stockCount.warehouse?.name}: ${found.join(" · ")}]` : "";
+    countReport.push(`${stockCount.code}  ${stockCount.status.padEnd(9)} ${entry.notes}${counted}`);
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 const MODULE_AR = {
@@ -1389,6 +1484,7 @@ const MODULE_AR = {
   "sales invoices": "فواتير البيع",
   "sales returns": "مرتجعات البيع",
   "stock transfers": "التحويلات المخزنية",
+  "stock counts": "الجرد",
 };
 
 function printSummary() {
@@ -1433,6 +1529,10 @@ function printSummary() {
     console.log("\nالتحويلات المخزنية التجريبية — demo stock transfers:");
     for (const line of transferReport) console.log(`  ${line}`);
   }
+  if (countReport.length > 0) {
+    console.log("\nالجرد التجريبي — demo stock counts:");
+    for (const line of countReport) console.log(`  ${line}`);
+  }
 }
 
 async function main() {
@@ -1468,6 +1568,8 @@ async function main() {
   await seedSalesReturns();
   // Stock transfers: after the sales documents (the stock they leave); posting moves a few pieces between warehouses.
   await seedStockTransfers(warehouses, products);
+  // Stock counts: after the transfers (the stock they leave); posting count 1 adjusts 2 lines of برج العرب.
+  await seedStockCounts(warehouses);
 
   printSummary();
 }
