@@ -15,6 +15,7 @@ import {
   Forklift,
   House,
   IdCard,
+  ListTree,
   Package,
   ReceiptText,
   Ruler,
@@ -72,6 +73,11 @@ const NAV_GROUPS = [
       { label: "فواتير البيع", path: "/sales-invoices", icon: ReceiptText },
       { label: "مرتجعات البيع", path: "/sales-returns", icon: Undo2 },
     ],
+  },
+  {
+    // Week 4 accounting.
+    title: "الحسابات",
+    items: [{ label: "دليل الحسابات", path: "/accounts", icon: ListTree }],
   },
   {
     title: "العملاء والموردين",

@@ -110,6 +110,9 @@ const FIELD_AR = {
   countDate: "تاريخ الجرد",
   lineId: "البند",
   countedQuantity: "الكمية الفعلية",
+  // Chart of accounts (accounts.txt).
+  parentId: "الحساب الرئيسي",
+  isCash: "خزنة / بنك",
   // Query string of the paginated lists.
   page: "رقم الصفحة",
   pageSize: "عدد الصفوف في الصفحة",

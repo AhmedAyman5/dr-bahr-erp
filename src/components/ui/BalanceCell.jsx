@@ -1,6 +1,6 @@
-// An opening balance in a table cell (customers, suppliers), all visible — no tooltip:
+// A balance in a table cell (customers, suppliers, accounts), all visible — no tooltip:
 //   line 1: the amount WITHOUT its sign + a small "مدين" / "دائن" badge
-//   line 2: the plain meaning in small gray text, e.g. "على العميل لنا"
+//   line 2: the plain meaning in small gray text, e.g. "على العميل لنا" (none for an account)
 // 0 → "0.00" with no badge. Each side has its own solid color so they are told apart at a glance:
 // مدين = sky-600, دائن = violet-600, white bold text (reserved for debit / credit only). Never red / green: debit /
 // credit is a direction, not good or bad.
@@ -8,6 +8,8 @@
 // Usage (a DataTable column):
 //   { key: "openingBalance", label: "الرصيد الافتتاحي",
 //     render: (row) => <BalanceCell value={row.openingBalance} party="customer" /> }
+//   An account (the side depends on its type, see getBalanceSide):
+//   <BalanceCell value={account.balance} party="account" accountType={account.type} />
 import { formatMoney } from "../../utils/format";
 import { getBalanceSide } from "../../utils/labels";
 
@@ -16,8 +18,8 @@ const BADGE_COLORS = {
   دائن: "bg-violet-600 text-white",
 };
 
-function BalanceCell({ value, party }) {
-  const side = getBalanceSide(value, party);
+function BalanceCell({ value, party, accountType }) {
+  const side = getBalanceSide(value, party, accountType);
 
   return (
     <div>
@@ -31,7 +33,7 @@ function BalanceCell({ value, party }) {
           </span>
         )}
       </div>
-      {side && <p className="mt-0.5 text-xs text-slate-500">{side.meaning}</p>}
+      {side?.meaning && <p className="mt-0.5 text-xs text-slate-500">{side.meaning}</p>}
     </div>
   );
 }

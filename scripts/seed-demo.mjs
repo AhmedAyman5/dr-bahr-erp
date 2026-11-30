@@ -23,6 +23,9 @@
 // ADJUSTMENT «تسوية جرد» for each difference; DRAFT on المنصورة: 2 lines counted and saved, nothing posted; never the
 // 4 LOW products). The counts list has no search: every page is read and matched by the notes.
 //
+// Week 4 chart of accounts (found by name + parent): "بنك مصر" (خزنة / بنك) under 1102 البنك and "إيجار" under 52
+// مصروفات التشغيل; the server makes their codes.
+//
 // Needs the backend running (../backend: docker compose up -d). The API URL comes from
 // VITE_API_URL in .env.local (fallback http://localhost:3000).
 import { readFileSync } from "node:fs";
@@ -567,6 +570,13 @@ const STOCK_COUNTS = [
       ["أرز 5 كيلو", -3],
     ],
   },
+];
+
+// Chart of accounts (دليل الحسابات, Week 4): found again by name + parent. Added under the default accounts
+// (fixed ids): a bank under 1102 البنك (it becomes a group) and an expense under 52 مصروفات التشغيل.
+const ACCOUNTS = [
+  { name: "بنك مصر", parentId: "acc-1102", isCash: true },
+  { name: "إيجار", parentId: "acc-52", isCash: false },
 ];
 
 // ---------------------------------------------------------------------------
@@ -1445,6 +1455,30 @@ async function seedStockCounts(warehouses) {
   }
 }
 
+// Accounts: looked up by name + parentId in GET /accounts?flat=true; only a missing one is created (the server makes
+// the code). A parent the server refuses (400 BAD_REQUEST parentId: it has journal entries, or it is a branch's cash
+// box) is reported as skipped. Never renamed or deleted (a deleted account's code is never reused).
+async function seedAccounts() {
+  const existing = await get("/accounts?flat=true");
+  for (const account of ACCOUNTS) {
+    const found = existing.some((item) => item.name === account.name && item.parentId === account.parentId);
+    if (found) {
+      count("accounts", "existed");
+      continue;
+    }
+    try {
+      await post("/accounts", account);
+      count("accounts", "created");
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 400 && error.body?.field === "parentId") {
+        count("accounts", "skipped", `${account.name}: ${error.body?.code} (parentId)`);
+      } else {
+        throw error;
+      }
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 const MODULE_AR = {
@@ -1468,6 +1502,7 @@ const MODULE_AR = {
   "sales returns": "مرتجعات البيع",
   "stock transfers": "التحويلات المخزنية",
   "stock counts": "الجرد",
+  accounts: "دليل الحسابات",
 };
 
 function printSummary() {
@@ -1553,6 +1588,8 @@ async function main() {
   await seedStockTransfers(warehouses, products);
   // Stock counts: after the transfers (the stock they leave); posting count 1 adjusts 2 lines of برج العرب.
   await seedStockCounts(warehouses);
+  // Week 4 accounts: after every document (adding under 1102 needs it free of entries and of branch cash boxes).
+  await seedAccounts();
 
   printSummary();
 }

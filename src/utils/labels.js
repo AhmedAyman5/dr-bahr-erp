@@ -1,7 +1,8 @@
 // Enum values the API sends / accepts (English) + their Arabic labels for the UI.
 // Send and compare the `value`, show the `label`. The arrays work directly as Select options.
 // Sources: ../backend/doc/week1/ (item types, roles), ../backend/doc/week2/numbering.txt (Week 2 enums) and
-// ../backend/doc/week3/week3flow.txt §8 (the Week 3 movement types).
+// ../backend/doc/week3/week3flow.txt §8 (the Week 3 movement types),
+// ../backend/doc/week4/accounts.txt (account types).
 //
 // Usage:
 //   <Select options={ITEM_TYPES} ... />
@@ -108,9 +109,21 @@ export function getLabel(list, value) {
   return list.find((item) => item.value === value)?.label ?? "-";
 }
 
-// Opening balance (رصيد أول المدة): its sign says who owes whom, with the standard accounting labels.
+// Week 4: account type (نوع الحساب) of the chart of accounts. Set by the server (= the parent's type), never sent.
+export const ACCOUNT_TYPES = [
+  { value: "ASSET", label: "أصول" },
+  { value: "LIABILITY", label: "خصوم" },
+  { value: "EQUITY", label: "حقوق الملكية" },
+  { value: "REVENUE", label: "إيرادات" },
+  { value: "EXPENSE", label: "مصروفات" },
+];
+
+// A balance: its sign says who owes whom, with the standard accounting labels.
 //   customer:  +  → مدين  "على العميل لنا"   |   −  → دائن  "للعميل علينا"
 //   supplier:  +  → دائن  "علينا للمورد"     |   −  → مدين  "لنا عند المورد"
+//   account (by its type; the server signs the balance by type, statements.txt "The balance"), no meaning line:
+//     ASSET / EXPENSE:              +  → مدين   |   −  → دائن
+//     LIABILITY / EQUITY / REVENUE: +  → دائن   |   −  → مدين
 const BALANCE_SIDES = {
   customer: {
     positive: { label: "مدين", meaning: "على العميل لنا" },
@@ -122,10 +135,22 @@ const BALANCE_SIDES = {
   },
 };
 
+const DEBIT_SIDE = { label: "مدين", meaning: "" };
+const CREDIT_SIDE = { label: "دائن", meaning: "" };
+const DEBIT_ACCOUNT_TYPES = ["ASSET", "EXPENSE"];
+
+function getAccountSides(accountType) {
+  return DEBIT_ACCOUNT_TYPES.includes(accountType)
+    ? { positive: DEBIT_SIDE, negative: CREDIT_SIDE }
+    : { positive: CREDIT_SIDE, negative: DEBIT_SIDE };
+}
+
 // getBalanceSide("-250.5", "customer") → { label: "دائن", meaning: "للعميل علينا" }
-// party: "customer" | "supplier". 0, empty or not a number → null (show the amount only, no label).
-export function getBalanceSide(value, party) {
+// getBalanceSide("8911.00", "account", "ASSET") → { label: "مدين", meaning: "" }
+// party: "customer" | "supplier" | "account" (+ accountType). 0, empty or not a number → null (the amount only).
+export function getBalanceSide(value, party, accountType) {
   const number = Number(value);
   if (!Number.isFinite(number) || number === 0) return null;
-  return number > 0 ? BALANCE_SIDES[party].positive : BALANCE_SIDES[party].negative;
+  const sides = party === "account" ? getAccountSides(accountType) : BALANCE_SIDES[party];
+  return number > 0 ? sides.positive : sides.negative;
 }

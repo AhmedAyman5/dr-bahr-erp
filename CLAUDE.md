@@ -37,6 +37,7 @@ Backend (Ahmed runs it, from `../backend`): `docker compose up -d` → API on `h
 - 3 sales returns "مرتجع بيع تجريبي N — …" (Week 3, after the sales invoices, found by paging the list + notes): POSTED from sales invoice 1, DRAFT from sales invoice 2, CANCELLED from sales invoice 1 (1 carton / box each; reason = a chip text).
 - 3 stock transfers "تحويل تجريبي N — …" (Week 3, after the sales returns, found by `?search=` + notes): POSTED العبور (Cairo) → سموحة (Alexandria), DRAFT العبور → مدينة نصر, CANCELLED برج العرب → المنصورة (small quantities the source has, never the LOW products).
 - 2 stock counts "جرد تجريبي N — …" (Week 3, after the transfers, found by paging the list + notes: no search): POSTED برج العرب (3 lines counted: −2 عجز, +1 زيادة, 1 مطابق, the rest uncounted), DRAFT المنصورة (2 lines counted + saved); counted = the line's systemQuantity + offset; never the LOW products.
+- 2 accounts (Week 4, after the counts, found by name + parentId in `GET /accounts?flat=true`): "بنك مصر" (خزنة / بنك) under acc-1102 البنك, "إيجار" under acc-52 مصروفات التشغيل (a refused parent → "skipped").
 
 Idempotent: it only creates what is missing (looked up by name / code / national ID / username / product + unit / notes; returns + counts: every page of the list, no search), never edits or deletes, never touches EGP or `admin`; a document left half way is moved on with its own actions (status / convert / post / cancel; a count with nothing counted is counted).
 
@@ -131,10 +132,12 @@ src/
 │   ├── salesPrices.js        # فئة السعر (sales quotations + invoices): PRICE_LEVELS, applyPriceSuggestions, refillAutoPrices
 │   ├── errors.js             # getErrorMessage (Arabic), getLineError, isNotFoundError
 │   ├── format.js             # formatNumber, formatMoney, formatMoney4, formatDate, formatDay, formatDateTime, ...
+│   ├── search.js             # normalizeSearchText, matchesAllWords (Arabic-aware client search: SearchSelect, ChartOfAccounts)
 │   └── fontSize.js · labels.js (enums + Arabic labels, getBalanceSide) · money.js (validateMoney, toMoneyNumber)
 └── pages/               # one folder per page (§5): Branches = reference CRUD page, StockMovements = first paginated
                          #   list, ItemCard, PurchaseQuotations = reference DOCUMENT page, PurchaseInvoices, PurchaseReturns,
-                         #   SalesQuotations, SalesInvoices, SalesReturns, StockTransfers, StockCounts (list + modal + sheet)
+                         #   SalesQuotations, SalesInvoices, SalesReturns, StockTransfers, StockCounts (list + modal + sheet),
+                         #   ChartOfAccounts (tree table + modal)
 ```
 
 Do not add new top-level folders without asking.
@@ -242,6 +245,12 @@ pages/PurchaseQuotations/
 - DRAFT `CountSheet`: one input per line in PIECES + "مطابق" (= systemQuantity); Enter / Shift+Enter = the next / previous visible row (the last → "حفظ العد"; Enter never saves). Typed counts = an OVERLAY (`edits`) on the saved values; "حفظ العد" sends ONLY the dirty lines (`PATCH /:id/lines`, empty → `null`; `lines.N` = the N-th SENT). `useUnsavedChanges` while dirty; ترحيل disabled while dirty or nothing saved is counted. Filters follow the SAVED values (no row vanishes while typing); the summary is live.
 - "الفرق المبدئي" is a preview: the FINAL difference is against the balance AT POSTING (an ADJUSTMENT «تسوية جرد», sourceType "SC"). POSTED = `CountResultTable` (server difference, unitCost, كارت الصنف). NO cancel: red "ترحيل نهائي". `EditCountModal` = date + notes (the warehouse never changes).
 
+**Chart of accounts — `pages/ChartOfAccounts`** (accounts.txt, week4flow §11.1): `/accounts`, Sidebar group "الحسابات".
+- ONE loader (`GET /accounts` tree + `GET /branch`: a branch's `cashAccountId ?? "acc-1101"` = "خزنة فرع"). `accountTree.js` (plain) turns the tree + a Set of COLLAPSED ids (empty = all open) + the search (`matchesAllWords` on "<code> <name>": matches + their ancestors; a matched group shows its whole branch) into rows with a depth; `AccountsTreeTable` indents them (rem), chevron on groups, neutral badges رئيسي / خزنة / بنك / حساب نظام / خزنة فرع.
+- Row actions stay visible, DISABLED with the reason as the tooltip (a system account, a branch cash box, a group can't be deleted); the server's 400 still covers "has entries".
+- `AccountFormModal` (add + edit): from a row the parent is fixed; from the header a SearchSelect of `?flat=true` without system accounts / branch cash boxes. Body `{ name, parentId, isCash }`; PATCH only the changed `name` / `isCash`. Error texts live in the page (one code + field has several meanings).
+- Balance: `<BalanceCell party="account" accountType={type} />` (no meaning line).
+
 ### Adding a new page — checklist
 
 1. Read the module doc(s) in `../backend/doc/`.
@@ -322,9 +331,9 @@ Always check these folders before writing UI; reuse instead of re-creating. Usag
 | `Modal` · `ConfirmDialog` | dialog shell (unsaved-changes check, below) · confirmations, red button that names the action |
 | `DataTable` | `columns` (`render(row, index)`, a JSX `label` may wrap) + `rows` + `renderActions(row, index)`; `dense`, `rowClassName`, `actionsLabel`, `rowKey`. Overflow → sideways scroll + a soft RTL-aware fade on the hidden side; the actions column is sticky (no change when it fits) |
 | `StackedCell` | main value + a small gray line: `<StackedCell main={row.name} sub={row.category?.name} />` (no `sub` → one line) |
-| `SearchInput` · `SearchSelect` | search box · a dropdown you type in: Select props + `options [{ value, label, sub?, keywords? }]`, `onChange(value)`, `emptyLabel` ("كل الموردين"), `missingLabel` ("<name> (محذوف)"), `aria-label` in cells; ignores case / Arabic letter forms / Arabic-Indic digits; ↓ ↑ Enter Escape Tab; drawn in a portal |
+| `SearchInput` · `SearchSelect` | search box · a dropdown you type in: Select props + `options [{ value, label, sub?, keywords? }]`, `onChange(value)`, `emptyLabel` ("كل الموردين"), `missingLabel` ("<name> (محذوف)"), `aria-label` in cells; ignores case / Arabic letter forms / Arabic-Indic digits (`utils/search.js`, also for a page's own client search); ↓ ↑ Enter Escape Tab; drawn in a portal |
 | `Alert` · `LoadingState` · `ErrorState` · `EmptyState` | inline messages · the page states (ErrorState has a retry) |
-| `BalanceCell` · `BalancePreview` | balance in a table (amount + مدين / دائن badge + meaning) · live preview under a balance input |
+| `BalanceCell` · `BalancePreview` | balance in a table (amount + مدين / دائن badge + meaning; `party="account"` + `accountType`: the side by the type, no meaning) · live preview under a balance input |
 | `StatusBadge` · `MovementTypeBadge` | document status (`status="POSTED"` → "مُرحّل", `expired` → "منتهي") · movement type (IN green, OUT red, تسوية gray; optional `sourceType`: ADJUSTMENT + "SC" → "تسوية جرد") |
 | `SourceDocumentLink` · `ItemCardButton` | a movement's document number (PI / PR / SI / SR / ST / SC → a link, others plain, none "-") · the "كارت الصنف" icon of a row (`productId`, `warehouseId`, `label`) |
 | `Pagination` · `UnsavedChangesDialog` | "إجمالي: N", 20 / 50 / 100, "صفحة X من Y", السابق / التالي · the question of `useUnsavedChanges` (red "تجاهل التغييرات" / "البقاء في الصفحة") |
@@ -385,7 +394,7 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 - Icon-only buttons have an Arabic `title` and `aria-label` (`title="تعديل"`). Buttons use clear verbs ("حفظ", "إضافة صنف", "حذف"). Modals close only with X / إلغاء / Escape, never the backdrop.
 - Numbers and dates use Western digits (123); typed dates are DD/MM/YYYY (`DateInput`).
 - **Tables fit the screen** without sideways scrolling at 1366×768 and 1280×720 (sidebar open): ~7 columns at most. Secondary info is stacked with `StackedCell` (code / barcode, name / category, username / email, date / "time · بواسطة user", type / document or reason, quantity / "× cost = total"); long free text wraps (`block max-w-* whitespace-normal`). Never below `text-sm` (the gray second line is `text-xs`). Check every new table page at both sizes.
-- **Balances (debit / credit)**: standard labels, always in full (never a tooltip or a bare minus). Tables (`BalanceCell`, the colors live only there): the amount **without its sign** (`text-sm font-semibold`) + a solid badge "مدين" (sky `bg-sky-600 text-white`) or "دائن" (violet `bg-violet-600 text-white`), `rounded-full px-2.5 py-0.5 text-sm font-bold`, no border, + a gray meaning line ("على العميل لنا"); a direction, not good or bad: never red / green; 0 → "0.00" without a badge. Forms (`BalancePreview`): a gray hint on how to type the sign + a **live preview** ("سيتم تسجيله: 250.50 دائن — للعميل علينا"; nothing for empty / 0 / invalid). The sign logic lives only in `getBalanceSide(value, party)` (`utils/labels.js`): customer + = مدين "على العميل لنا", − = دائن "للعميل علينا" · supplier + = دائن "علينا للمورد", − = مدين "لنا عند المورد".
+- **Balances (debit / credit)**: standard labels, always in full (never a tooltip or a bare minus). Tables (`BalanceCell`, the colors live only there): the amount **without its sign** (`text-sm font-semibold`) + a solid badge "مدين" (sky `bg-sky-600 text-white`) or "دائن" (violet `bg-violet-600 text-white`), `rounded-full px-2.5 py-0.5 text-sm font-bold`, no border, + a gray meaning line ("على العميل لنا"); a direction, not good or bad: never red / green; 0 → "0.00" without a badge. Forms (`BalancePreview`): a gray hint on how to type the sign + a **live preview** ("سيتم تسجيله: 250.50 دائن — للعميل علينا"; nothing for empty / 0 / invalid). The sign logic lives only in `getBalanceSide(value, party)` (`utils/labels.js`): customer + = مدين "على العميل لنا", − = دائن "للعميل علينا" · supplier + = دائن "علينا للمورد", − = مدين "لنا عند المورد" · account (`getBalanceSide(value, "account", type)`): ASSET / EXPENSE + = مدين, the others + = دائن.
 - Every action gives visible feedback: loading while waiting, a success message after, an Arabic error if it fails.
 
 ---
@@ -451,6 +460,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 1 | `doc/week1/` | Branches, Inventories, Categories, Item Units, Customers, Suppliers, Products, Product Stock, Employees, Users | ✅ |
 | 2 | `doc/week2/` | Week 1 changes, Currencies, Product units, Stock movements + Item card, Purchase quotations / invoices / returns; closing refactor (shared document pieces, lazy pages) | ✅ |
 | 3 | `doc/week3/` | Old screens + movement types, Sales quotations / invoices / returns, Stock transfers, Stock counts; week-end test (403 tests green) + closing review | ✅ |
-| 4 | `doc/week4/` | Week 4 prep (old screens: branch cash box, balances, delete rules, credit limit, invoice payment labels, product delete) … | 🔄 |
+| 4 | `doc/week4/` | Week 4 prep (old screens: branch cash box, balances, delete rules, credit limit, invoice payment labels, product delete), Chart of accounts … | 🔄 |
 
 Update this table when a page is finished.

@@ -17,7 +17,8 @@
 //
 // options: [{ value, label, sub?, keywords? }] — sub = a small gray line under the label (e.g. the code);
 // keywords = extra text the search also looks in (e.g. code + barcode). The search ignores case, Arabic letter
-// forms (أ إ آ → ا, ة → ه, ى → ي), diacritics and Arabic-Indic digits (٠١٢ → 012); every typed word must match.
+// forms (أ إ آ → ا, ة → ه, ى → ي), diacritics and Arabic-Indic digits (٠١٢ → 012); every typed word must match
+// (utils/search.js).
 //
 // Keyboard: ↓ / ↑ move, Enter chooses, Escape / Tab close. The mouse works too; clicking outside closes it.
 // Closing without choosing keeps the old value. The list is drawn in a portal on top of the page (fixed position
@@ -25,26 +26,14 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Check, ChevronDown } from "lucide-react";
+import { matchesAllWords } from "../../utils/search";
 
 const NO_RESULTS = "لا توجد نتائج";
 // Room the list needs below the input before it opens above instead (about max-h-64 = 16rem).
 const LIST_ROOM_REM = 16.5;
 
-// For searching: lower case, Western digits, one form per Arabic letter, no diacritics / tatweel.
-function normalizeSearchText(text) {
-  return String(text ?? "")
-    .toLowerCase()
-    .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, (digit) => String(digit.charCodeAt(0) - 0x06f0))
-    .replace(/[ً-ٰٟـ]/g, "")
-    .replace(/[أإآٱ]/g, "ا")
-    .replace(/ة/g, "ه")
-    .replace(/ى/g, "ي");
-}
-
-function matches(option, words) {
-  const text = normalizeSearchText(`${option.label} ${option.sub ?? ""} ${option.keywords ?? ""}`);
-  return words.every((word) => text.includes(word));
+function matches(option, query) {
+  return matchesAllWords(`${option.label} ${option.sub ?? ""} ${option.keywords ?? ""}`, query);
 }
 
 // Where the list goes (fixed position, in px from the window): under the input, or above it when there is no
@@ -92,8 +81,7 @@ function SearchSelect({
   const missing = Boolean(value) && !selected;
   const shownLabel = selected?.label ?? (missing ? (missingLabel ?? "") : "");
 
-  const words = normalizeSearchText(query).split(/\s+/).filter(Boolean);
-  const filtered = words.length > 0 ? allOptions.filter((option) => matches(option, words)) : allOptions;
+  const filtered = query.trim() ? allOptions.filter((option) => matches(option, query)) : allOptions;
   const locked = readOnly || disabled;
   const optionId = (index) => `${id}-option-${index}`;
 

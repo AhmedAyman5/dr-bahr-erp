@@ -21,6 +21,7 @@ import RouteError from "./RouteError";
 // shows LoadingState meanwhile; a link keeps the current page on screen until the new one is ready). The login page,
 // the home page, NotFound, the layout and the guards stay in the main file. A new page is added the same way.
 const Branches = lazy(() => import("../pages/Branches/Branches"));
+const ChartOfAccounts = lazy(() => import("../pages/ChartOfAccounts/ChartOfAccounts"));
 const Categories = lazy(() => import("../pages/Categories/Categories"));
 const Currencies = lazy(() => import("../pages/Currencies/Currencies"));
 const Customers = lazy(() => import("../pages/Customers/Customers"));
@@ -124,6 +125,8 @@ const router = createBrowserRouter(
           {/* Stock counts: the list (+ an "open" modal) and the count sheet only: no form pages. */}
           <Route path="stock-counts" element={<StockCounts />} />
           <Route path="stock-counts/:id" element={<StockCountDetails />} />
+          {/* Week 4: accounting. */}
+          <Route path="accounts" element={<ChartOfAccounts />} />
           <Route path="customers" element={<Customers />} />
           <Route path="suppliers" element={<Suppliers />} />
           <Route path="employees" element={<Employees />} />
