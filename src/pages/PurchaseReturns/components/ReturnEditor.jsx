@@ -33,9 +33,9 @@ import {
   getInitialForm,
   getPreview,
   isFormDirty,
-  sentLineIds,
   validateForm,
 } from "../returnForm";
+import { sentLineIds } from "../../../utils/documentReturns";
 import useReturnFormData from "../useReturnFormData";
 import InvoiceBlockedAlert from "./InvoiceBlockedAlert";
 import InvoiceReturnLines from "./InvoiceReturnLines";

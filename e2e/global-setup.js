@@ -21,6 +21,8 @@
 //   - a NEW purchase return with status POSTED or CANCELLED whose notes contain "e2e-" (same rule as the invoices:
 //     the tests cancel the returns they posted, DRAFT test returns are deleted). Their invoices are the tests' own.
 //   - a NEW sales invoice with status POSTED or CANCELLED whose notes contain "e2e-" (Week 3, same rule).
+//   - a NEW sales return with status POSTED or CANCELLED whose notes contain "e2e-" (Week 3, same rule as the
+//     purchase returns; their invoices are the tests' own).
 //   - ONE new customer named E2E_CUSTOMER_NAME (helpers.js): the permanent test customer of the sales documents (the
 //     backend never deletes a customer that has sales invoices). It is new only on the very first run.
 // Those invoices only use the tests' own products / warehouses (the item cards above stay the same) and the
@@ -45,7 +47,13 @@ const LISTS = [
 ];
 
 // Week 2 document lists: data = { items, meta }.
-const PAGINATED_LISTS = ["/purchase-quotations", "/purchase-invoices", "/purchase-returns", "/sales-invoices"];
+const PAGINATED_LISTS = [
+  "/purchase-quotations",
+  "/purchase-invoices",
+  "/purchase-returns",
+  "/sales-invoices",
+  "/sales-returns",
+];
 
 const IGNORED_FIELDS = new Set(["updatedAt", "lastLoginDate", "isExpired"]);
 
@@ -53,7 +61,8 @@ const IGNORED_FIELDS = new Set(["updatedAt", "lastLoginDate", "isExpired"]);
 function isAllowedLeftover(path, record) {
   const isTestDocument = String(record.notes ?? "").includes("e2e-");
   if (path === "/purchase-quotations") return isTestDocument && record.status === "CONVERTED";
-  if (path === "/purchase-invoices" || path === "/purchase-returns" || path === "/sales-invoices") {
+  const undeletable = ["/purchase-invoices", "/purchase-returns", "/sales-invoices", "/sales-returns"];
+  if (undeletable.includes(path)) {
     return isTestDocument && ["POSTED", "CANCELLED"].includes(record.status);
   }
   return false;

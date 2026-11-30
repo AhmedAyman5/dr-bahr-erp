@@ -1,6 +1,6 @@
-// "المرتجعات" under a posted / cancelled sales invoice: its returns (invoice.salesReturns, any status).
-// A DRAFT invoice shows nothing. The return numbers are plain text for now: they become links (and
-// "عرض في قائمة المرتجعات" is added) when the sales returns page exists.
+// "المرتجعات" under a posted / cancelled sales invoice: its returns (invoice.salesReturns, any status), the number
+// opens the return, + "عرض في قائمة المرتجعات" (/sales-returns?invoice=<id>). A DRAFT invoice shows nothing.
+import { Link } from "react-router-dom";
 import DataTable from "../../../components/ui/DataTable";
 import StatusBadge from "../../../components/ui/StatusBadge";
 import { formatDay, formatMoney } from "../../../utils/format";
@@ -10,9 +10,9 @@ const RETURN_COLUMNS = [
     key: "code",
     label: "رقم المرتجع",
     render: (row) => (
-      <span dir="ltr" className="font-medium">
+      <Link to={`/sales-returns/${row.id}`} dir="ltr" className="font-medium text-primary hover:underline">
         {row.code}
-      </span>
+      </Link>
     ),
   },
   { key: "returnDate", label: "التاريخ", render: (row) => formatDay(row.returnDate) },
@@ -33,7 +33,14 @@ function InvoiceReturnsSection({ invoice }) {
   const returns = invoice.salesReturns ?? [];
   return (
     <section className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
-      <h2 className="mb-3 text-base font-semibold text-slate-900">المرتجعات</h2>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-base font-semibold text-slate-900">المرتجعات</h2>
+        {returns.length > 0 && (
+          <Link to={`/sales-returns?invoice=${invoice.id}`} className="text-sm font-medium text-primary hover:underline">
+            عرض في قائمة المرتجعات
+          </Link>
+        )}
+      </div>
       {returns.length === 0 ? (
         <p className="text-sm text-slate-500">لا توجد مرتجعات على هذه الفاتورة</p>
       ) : (

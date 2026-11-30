@@ -14,7 +14,7 @@ import { formatMoney4, formatNumber, formatQuantity } from "../../../utils/forma
 import LineNotesInput from "../../../components/documents/LineNotesInput";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
-import { invoiceUnitCost } from "../returnForm";
+import { invoiceUnitCost } from "../../../utils/documentReturns";
 
 const LINK_CLASSES =
   "rounded text-xs text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40";

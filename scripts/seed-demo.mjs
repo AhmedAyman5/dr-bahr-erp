@@ -14,7 +14,9 @@
 // "فاتورة تجريبية N", 4 purchase returns "مرتجع تجريبي N"; Week 3 = 6 sales quotations "عرض بيع تجريبي N" (DRAFT,
 // SENT, SENT expired, ACCEPTED, REJECTED, CONVERTED → one demo DRAFT sales invoice, CASH, dated today: no stock moves)
 // and 4 sales invoices "فاتورة بيع تجريبية N" (POSTED آجل partly paid, POSTED نقدي, CANCELLED, DRAFT: posting takes
-// a few cartons OUT of demo warehouses that have them, never the 4 LOW products).
+// a few cartons OUT of demo warehouses that have them, never the 4 LOW products) and 3 sales returns "مرتجع بيع
+// تجريبي N" (POSTED from invoice 1, DRAFT from invoice 2, CANCELLED from invoice 1: 1 carton / box each, the goods
+// come back IN at the cost they left with).
 //
 // Needs the backend running (../backend: docker compose up -d). The API URL comes from
 // VITE_API_URL in .env.local (fallback http://localhost:3000).
@@ -483,6 +485,32 @@ const SALES_INVOICES = [
       ["أرز 5 كيلو", "كرتونة", 5],
       ["زيت طعام 1 لتر", "لتر", 24],
     ],
+  },
+];
+
+// Sales returns (مرتجعات البيع, Week 3): ALWAYS linked to a POSTED demo sales invoice above, found again by their
+// notes (the list has no search: every page is read). status = where the return ends: created DRAFT, then posted
+// (the goods come BACK into the invoice's warehouse at the invoice line's cost) and, for CANCELLED, cancelled (they go
+// out again) — INVOICE_STEPS. lines: [product, unit name, quantity] of the invoice's lines (price, discount share and
+// tax come from the invoice). date = days from today (after the invoice date, never after today).
+const SALES_RETURNS = [
+  {
+    notes: "مرتجع بيع تجريبي 1 — تالف (مُرحّل)",
+    status: "POSTED", date: -2, reason: "تالف",
+    invoice: "فاتورة بيع تجريبية 1 — منظفات (آجل، مدفوع جزئيًا)",
+    lines: [["مسحوق غسيل أوتوماتيك 3 كيلو", "كرتونة", 1]],
+  },
+  {
+    notes: "مرتجع بيع تجريبي 2 — زيادة عن الطلب (مسودة)",
+    status: "DRAFT", date: -1, reason: "زيادة عن الطلب",
+    invoice: "فاتورة بيع تجريبية 2 — أدوات منزلية (نقدي)",
+    lines: [["أطباق بلاستيك (50 طبق)", "علبة", 1]],
+  },
+  {
+    notes: "مرتجع بيع تجريبي 3 — صنف غير مطابق (ملغي)",
+    status: "CANCELLED", date: -1, reason: "صنف غير مطابق",
+    invoice: "فاتورة بيع تجريبية 1 — منظفات (آجل، مدفوع جزئيًا)",
+    lines: [["كلور 1 لتر", "كرتونة", 1]],
   },
 ];
 
@@ -1173,6 +1201,80 @@ async function seedSalesInvoices(customers, branches, warehouses, products) {
   }
 }
 
+const salesReturnReport = [];
+
+// Every sales return (the list has no search: read page by page).
+async function getAllSalesReturns() {
+  const items = [];
+  for (let page = 1; ; page += 1) {
+    const data = await get(`/sales-returns?page=${page}&pageSize=100`);
+    items.push(...data.items);
+    if (page >= data.meta.totalPages) return items;
+  }
+}
+
+// Sales returns: looked up by their notes; a missing one is created (DRAFT, the body built like salesReturnsApi.js)
+// and moved to its status: posted (stock back IN) and, for CANCELLED, cancelled (stock out again).
+// One left half way by an earlier run (e.g. still DRAFT) is moved on; never edited.
+async function seedSalesReturns() {
+  const existing = await getAllSalesReturns();
+  for (const entry of SALES_RETURNS) {
+    let ret = existing.find((item) => item.notes === entry.notes);
+    // What the return moves, for the report: "+12 مسحوق غسيل…" per STOCK line.
+    let moves = [];
+
+    if (ret) {
+      count("sales returns", "existed");
+    } else {
+      const found = await get(`/sales-invoices?search=${encodeURIComponent(entry.invoice)}&pageSize=100`);
+      const item = found.items.find((invoice) => invoice.notes === entry.invoice);
+      const invoice = item && (await get(`/sales-invoices/${item.id}`));
+      if (!invoice || invoice.status !== "POSTED") {
+        count("sales returns", "skipped", `${entry.notes}: its invoice is missing or not POSTED`);
+        continue;
+      }
+      const lines = [];
+      for (const [productName, unitName, quantity] of entry.lines) {
+        const line = invoice.lines.find((l) => l.product?.name === productName && l.itemUnit?.name === unitName);
+        if (!line) break;
+        lines.push({ salesInvoiceLineId: line.id, quantity });
+      }
+      if (lines.length !== entry.lines.length) {
+        count("sales returns", "skipped", `${entry.notes}: a line is not on the invoice`);
+        continue;
+      }
+      ret = await post("/sales-returns", {
+        returnDate: localDay(entry.date),
+        reason: entry.reason,
+        notes: entry.notes,
+        salesInvoiceId: invoice.id,
+        lines,
+      });
+      count("sales returns", "created");
+    }
+
+    // Move it on to its final status (only the steps it has not done yet).
+    const steps = INVOICE_STEPS[entry.status];
+    const done = ["DRAFT", "POSTED", "CANCELLED"].indexOf(ret.status);
+    for (const step of steps.slice(Math.max(done, 0))) {
+      const moved = await call("POST", `/sales-returns/${ret.id}/${step}`).catch((error) => {
+        count("sales returns", "skipped", `${entry.notes}: ${step} failed (${error.body?.code} ${error.body?.field})`);
+        return null;
+      });
+      if (!moved) break;
+      ret = moved;
+      const sign = step === "post" ? "+" : "−";
+      moves = moves.concat(
+        ret.lines
+          .filter((line) => line.product?.itemType === "STOCK")
+          .map((line) => `${sign}${Number(line.baseQuantity)} ${line.product.name} (${ret.warehouse?.name})`),
+      );
+    }
+    const moved = moves.length > 0 ? `  [stock: ${moves.join(" · ")}]` : "";
+    salesReturnReport.push(`${ret.code}  ${ret.status.padEnd(9)} ${entry.notes}${moved}`);
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 const MODULE_AR = {
@@ -1193,6 +1295,7 @@ const MODULE_AR = {
   "purchase returns": "مرتجعات الشراء",
   "sales quotations": "عروض أسعار البيع",
   "sales invoices": "فواتير البيع",
+  "sales returns": "مرتجعات البيع",
 };
 
 function printSummary() {
@@ -1229,6 +1332,10 @@ function printSummary() {
     console.log("\nفواتير البيع التجريبية — demo sales invoices:");
     for (const line of salesInvoiceReport) console.log(`  ${line}`);
   }
+  if (salesReturnReport.length > 0) {
+    console.log("\nمرتجعات البيع التجريبية — demo sales returns:");
+    for (const line of salesReturnReport) console.log(`  ${line}`);
+  }
 }
 
 async function main() {
@@ -1260,6 +1367,8 @@ async function main() {
   await seedQuotations(SALES_QUOTATION_KIND, customers, branches, warehouses, products);
   // Sales invoices: after the purchase returns (the stock they leave); posting takes a few cartons out.
   await seedSalesInvoices(customers, branches, warehouses, products);
+  // Sales returns: invoices 1 and 2 must be POSTED; posting brings 1 carton / box back IN.
+  await seedSalesReturns();
 
   printSummary();
 }

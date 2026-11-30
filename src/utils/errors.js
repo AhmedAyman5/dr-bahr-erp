@@ -96,6 +96,9 @@ const FIELD_AR = {
   purchaseInvoiceLineId: "بند الفاتورة الأصلي",
   // Week 3 (sales documents): DOES_NOT_EXIST → "العميل غير موجود أو محذوف".
   customerId: "العميل",
+  // Sales returns (sales-returns.txt).
+  salesInvoiceId: "فاتورة البيع",
+  salesInvoiceLineId: "بند الفاتورة الأصلي",
   // Query string of the paginated lists.
   page: "رقم الصفحة",
   pageSize: "عدد الصفوف في الصفحة",
@@ -157,6 +160,9 @@ const CODE_FIELD_AR = {
   "BAD_REQUEST:purchaseInvoiceId": "يجب اختيار فاتورة شراء مُرحّلة",
   // فاتورة is feminine: the general DOES_NOT_EXIST text would say "غير موجود".
   "DOES_NOT_EXIST:purchaseInvoiceId": "فاتورة الشراء غير موجودة أو محذوفة",
+  // Sales returns: the same two for the sales invoice (customer / branch / warehouse are never sent: no BAD_REQUEST).
+  "BAD_REQUEST:salesInvoiceId": "يجب اختيار فاتورة بيع مُرحّلة",
+  "DOES_NOT_EXIST:salesInvoiceId": "فاتورة البيع غير موجودة أو محذوفة",
   // A linked return with another supplier than the invoice's (only returns send this pair).
   "BAD_REQUEST:supplierId": "المورد يجب أن يكون مورد الفاتورة",
   // The refund is above the return's net total.
@@ -180,6 +186,8 @@ const LINE_CODE_FIELD_AR = {
   "VALIDATION_FAILED:expiryDate": "تاريخ الصلاحية مطلوب لهذا الصنف",
   // Purchase returns: a linked line pointing to a line of another invoice.
   "BAD_REQUEST:purchaseInvoiceLineId": "هذا البند ليس من بنود الفاتورة",
+  // Sales returns: the same for a sales invoice line.
+  "BAD_REQUEST:salesInvoiceLineId": "هذا البند ليس من بنود الفاتورة",
 };
 
 const UNKNOWN_FIELD_AR = "أحد الحقول";

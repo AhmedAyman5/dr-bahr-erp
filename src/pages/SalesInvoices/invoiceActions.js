@@ -1,9 +1,8 @@
 // The buttons of a sales invoice's details page, from its state machine (week3flow §6.2):
-//   DRAFT      تعديل · ترحيل · حذف       POSTED  إلغاء الفاتورة (not while a POSTED sales return exists)
+//   DRAFT      تعديل · ترحيل · حذف       POSTED  عمل مرتجع · إلغاء الفاتورة (not while a POSTED sales return exists)
 //   CANCELLED  (nothing)
-// "عمل مرتجع" (POSTED) is added with the sales returns page.
 // A plain function: the page passes what the buttons do. → the `actions` of components/documents/DocumentActions.
-import { Pencil, Send, Trash2, XCircle } from "lucide-react";
+import { Pencil, Send, Trash2, Undo2, XCircle } from "lucide-react";
 
 const RETURN_BLOCKS_CANCEL = "عليها مرتجع مُرحّل، ألغِ المرتجع أولًا";
 
@@ -64,7 +63,13 @@ export function getInvoiceActions(invoice, shortStockText, { onPost, onCancel, o
       cancelLabel: "رجوع",
     },
   };
-  // POSTED: "عمل مرتجع" (/sales-returns/new?invoice=<id>) is added with the sales returns page.
-  const byStatus = { DRAFT: [edit, post, remove], POSTED: [cancel], CANCELLED: [] };
+  const makeReturn = {
+    key: "return",
+    label: "عمل مرتجع",
+    icon: Undo2,
+    variant: "secondary",
+    to: `/sales-returns/new?invoice=${invoice.id}`,
+  };
+  const byStatus = { DRAFT: [edit, post, remove], POSTED: [makeReturn, cancel], CANCELLED: [] };
   return byStatus[invoice.status] ?? [];
 }

@@ -33,7 +33,8 @@ Backend (Ahmed runs it, from `../backend`): `docker compose up -d` → API on `h
 - 5 invoices "فاتورة تجريبية N — …": POSTED آجل partly paid, POSTED نقدي, POSTED آجل in USD @ 50.5, CANCELLED, DRAFT with expiry dates + batches (posting moves demo stock, never the 4 LOW products);
 - 4 returns "مرتجع تجريبي N — …": POSTED linked to invoice 1, DRAFT linked to invoice 2, CANCELLED linked to invoice 1, POSTED not linked (never the USD invoice / the LOW products);
 - 6 sales quotations "عرض بيع تجريبي N — …" (Week 3, demo customers): DRAFT, SENT, SENT expired, ACCEPTED, REJECTED, CONVERTED (→ one demo DRAFT sales invoice, نقدي, dated today; never posted, so no stock moves; never the LOW products);
-- 4 sales invoices "فاتورة بيع تجريبية N — …" (Week 3, after the purchase returns): POSTED آجل partly paid (5 % + 14 % tax), POSTED نقدي (+ a SERVICE line), CANCELLED, DRAFT (today); price = wholesale × the unit factor, default currency; posting takes a few cartons out of demo warehouses that have them (never the LOW products).
+- 4 sales invoices "فاتورة بيع تجريبية N — …" (Week 3, after the purchase returns): POSTED آجل partly paid (5 % + 14 % tax), POSTED نقدي (+ a SERVICE line), CANCELLED, DRAFT (today); price = wholesale × the unit factor, default currency; posting takes a few cartons out of demo warehouses that have them (never the LOW products);
+- 3 sales returns "مرتجع بيع تجريبي N — …" (Week 3, after the sales invoices, found by paging the list + notes): POSTED from sales invoice 1, DRAFT from sales invoice 2, CANCELLED from sales invoice 1 (1 carton / box each; reason = a chip text).
 
 Idempotent: it only creates what is missing (looked up by name / code / national ID / username / product + unit / notes; returns: every page of the list, no search), never edits or deletes, never touches EGP or `admin`; a document left half way is moved on with its own actions (status / convert / post / cancel).
 
@@ -115,13 +116,15 @@ src/
 │   │                         #   toPartyOptions, getDefaultCurrency, getBranchWarehouses, autoWarehouseId
 │   ├── documentStock.js      # "المتاح في المخزن" checks (purchase returns + sales invoices): toStockMap, piecesByProduct,
 │   │                         #   getShortProducts, freeStockItems, getShortLines
+│   ├── documentReturns.js    # the LINKED-return math (purchase "من فاتورة" + sales returns): quantitiesFromLines,
+│   │                         #   invoiceUnitCost, rowQuantity, sentLineIds, discountShare, getLinkedPreview
 │   ├── salesPrices.js        # فئة السعر (sales quotations + invoices): PRICE_LEVELS, applyPriceSuggestions, refillAutoPrices
 │   ├── errors.js             # getErrorMessage (Arabic), getLineError, isNotFoundError
 │   ├── format.js             # formatNumber, formatMoney, formatMoney4, formatDate, formatDay, formatDateTime, ...
 │   └── fontSize.js · labels.js (enums + Arabic labels, getBalanceSide) · money.js (validateMoney, toMoneyNumber)
 └── pages/               # one folder per page (§5): Branches = reference CRUD page, StockMovements = first paginated
                          #   list, ItemCard, PurchaseQuotations = reference DOCUMENT page, PurchaseInvoices, PurchaseReturns,
-                         #   SalesQuotations, SalesInvoices
+                         #   SalesQuotations, SalesInvoices, SalesReturns
 ```
 
 Do not add new top-level folders without asking.
@@ -220,7 +223,13 @@ pages/PurchaseQuotations/
 - **Customer** "العميل" (`toPartyOptions(customers)`, `customerId`), **فئة السعر** + `priceAuto` exactly like the sales quotation (`utils/salesPrices.js`), price column "سعر البيع", "المتبقي على العميل". Payment / currency / exchange rate / paid / due date / both discount fields = purchase.
 - **Stock hint** on the form: `useLoadData` of `GET /product-inventory/inventory/<form.warehouseId>` (404 → no hint) + `utils/documentStock` → `StockHint` under each product (amber when the invoice needs more pieces, never blocks; no warehouse → nothing). DRAFT details: `getShortLines` → amber alert "الكمية المتاحة في «…» الآن لا تكفي للبنود: …" + ترحيل disabled with the reason. A post INSUFFICIENT_STOCK → the line in red + a silent `refresh()`.
 - **Costs** (read only, from the server): POSTED / CANCELLED lines show "تكلفة القطعة" / "تكلفة البند" (default currency); `components/InvoiceCostCard` "التكلفة والربح" (totalCost, grossProfit green ≥ 0 / red < 0) after the totals — never on a DRAFT or the form.
-- Actions: DRAFT تعديل · ترحيل · حذف; POSTED إلغاء الفاتورة (disabled while a POSTED sales return exists). NO "عمل مرتجع" and the "المرتجعات" codes are plain text until the sales returns page exists.
+- Actions: DRAFT تعديل · ترحيل · حذف; POSTED عمل مرتجع (→ `/sales-returns/new?invoice=<id>`) · إلغاء الفاتورة (disabled while a POSTED sales return exists). The "المرتجعات" rows link to each return (+ "عرض في قائمة المرتجعات" → `/sales-returns?invoice=<id>`), like purchase.
+
+**Sales returns — what they add** (week3flow W3-11 … W3-14, §6.3, §7.2; sales-returns.txt): `pages/SalesReturns`, a COPY of the LINKED kind of the purchase return page only:
+- ALWAYS linked to a POSTED sales invoice: no kind RadioCards, no free lines, no customer / branch / warehouse / discount / tax inputs (`form` has no `kind`). Picker = العميل (optional filter, "كل العملاء") + "فاتورة البيع"* (newest 100 POSTED); `?invoice=<id>` / edit lock it ("الفاتورة ثابتة بعد الإنشاء…"). Body per line ONLY `{ salesInvoiceLineId, quantity, notes? }` + `salesInvoiceId` (again on edit).
+- The linked math (discount SHARE, tax %, unit price = round4(lineTotal / quantity), `sentLineIds`) is SHARED with the purchase returns: `utils/documentReturns.js`. Every other piece is copied (per page).
+- NO stock hint / `documentStock` (the goods come IN). Refund "المبلغ المردود للعميل" (≥ 0, ≤ the preview net). Post confirm: back "بنفس التكلفة التي خرجت بها في الفاتورة"; cancel: out again at the current average (INSUFFICIENT_STOCK → "تم بيع جزء من البضاعة الراجعة…").
+- Costs read only on POSTED / CANCELLED: "تكلفة القطعة" / "تكلفة البند" under each STOCK line's price + "تكلفة البضاعة الراجعة" (totalCost) in ReturnInfo, default currency. The invoice no longer POSTED → amber alert, حفظ / ترحيل disabled (like purchase).
 
 ### Adding a new page — checklist
 
@@ -301,7 +310,7 @@ Always check these folders before writing UI; reuse instead of re-creating. Usag
 | `Alert` · `LoadingState` · `ErrorState` · `EmptyState` | inline messages · the page states (ErrorState has a retry) |
 | `BalanceCell` · `BalancePreview` | balance in a table (amount + مدين / دائن badge + meaning) · live preview under a balance input |
 | `StatusBadge` · `MovementTypeBadge` | document status (`status="POSTED"` → "مُرحّل", `expired` → "منتهي") · movement type (IN green, OUT red, تسوية gray; optional `sourceType`: ADJUSTMENT + "SC" → "تسوية جرد") |
-| `SourceDocumentLink` · `ItemCardButton` | a movement's document number (PI / PR / SI → a link, others plain, none "-") · the "كارت الصنف" icon of a row (`productId`, `warehouseId`, `label`) |
+| `SourceDocumentLink` · `ItemCardButton` | a movement's document number (PI / PR / SI / SR → a link, others plain, none "-") · the "كارت الصنف" icon of a row (`productId`, `warehouseId`, `label`) |
 | `Pagination` · `UnsavedChangesDialog` | "إجمالي: N", 20 / 50 / 100, "صفحة X من Y", السابق / التالي · the question of `useUnsavedChanges` (red "تجاهل التغييرات" / "البقاء في الصفحة") |
 
 **`components/documents/`** — presentational, never import the API (the page passes data + callbacks):
@@ -373,6 +382,7 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 - No new axios instances, no manual Authorization headers, no `localStorage` outside `session.js` (the session) and `utils/fontSize.js` (the device's font size).
 - Unclear API behavior → ask. Missing endpoint → say so and suggest what the backend should add.
 - Keep comments short and useful; write code a junior React developer can follow.
+- Files are UTF-8 without BOM with LF line endings. A script that edits files (Python / Node) must write them that way (Python: `open(path, 'w', encoding='utf-8', newline='\n')`).
 - **Git and GitHub only on request.** Ahmed owns the repo. READ-ONLY git commands are allowed to review your own changes: `git status`, `git diff`, `git log`, `git show`. Anything that changes the repo or the remote (`git add`, `commit`, `push`, `pull`, `checkout`, `reset`, `stash`, `restore`, `branch`, `merge`, `rebase`, `tag`, `gh ...`, …) stays forbidden unless Ahmed explicitly asks for it in the current message/prompt. By default: finish the task, then suggest a commit message — Ahmed tests, commits and pushes himself.
 - **Docker only on request.** Do not run `docker` commands unless Ahmed explicitly asks. If the API seems down (network error on `localhost:3000`), tell Ahmed instead.
 
@@ -424,6 +434,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 0 | — | Foundation (core, UI kit, layout, login) | ✅ |
 | 1 | `doc/week1/` | Branches, Inventories, Categories, Item Units, Customers, Suppliers, Products, Product Stock, Employees, Users | ✅ |
 | 2 | `doc/week2/` | Week 1 changes, Currencies, Product units, Stock movements + Item card, Purchase quotations / invoices / returns; closing refactor (shared document pieces, lazy pages) | ✅ |
-| 3 | `doc/week3/` | Week 3 prep (old screens, movement types), Sales quotations, Sales invoices ✅; sales returns, stock transfers, stock counts — in progress | ⬜ |
+| 3 | `doc/week3/` | Week 3 prep (old screens, movement types), Sales quotations, Sales invoices, Sales returns ✅; stock transfers, stock counts — in progress | ⬜ |
 
 Update this table when a page is finished.

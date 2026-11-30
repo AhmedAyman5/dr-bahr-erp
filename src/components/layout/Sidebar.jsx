@@ -66,6 +66,7 @@ const NAV_GROUPS = [
     items: [
       { label: "عروض أسعار البيع", path: "/sales-quotations", icon: FileText },
       { label: "فواتير البيع", path: "/sales-invoices", icon: ReceiptText },
+      { label: "مرتجعات البيع", path: "/sales-returns", icon: Undo2 },
     ],
   },
   {
