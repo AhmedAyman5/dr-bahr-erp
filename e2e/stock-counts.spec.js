@@ -14,6 +14,7 @@ import {
   apiLogin,
   createByApi,
   deleteByTag,
+  deleteProductsByTag,
   randomTag,
   API_URL,
   API_DOWN_MESSAGE,
@@ -105,7 +106,7 @@ test.describe("with backend", () => {
     for (const count of (await response.json()).data?.items ?? []) {
       if (count.status === "DRAFT") await request.delete(`${API_URL}/stock-counts/${count.id}`, { headers: headers() });
     }
-    await deleteByTag(request, token, "/products", tag);
+    await deleteProductsByTag(request, token, tag);
     await deleteByTag(request, token, "/categories", tag);
     await deleteByTag(request, token, "/item-unit", tag);
     await deleteByTag(request, token, "/inventory", tag);

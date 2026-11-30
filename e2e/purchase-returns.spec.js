@@ -3,12 +3,15 @@
 // Docs: ../backend/doc/week2/purchase-returns.txt + week2flow.txt (§5 steps 11–14, §6.3, §7.2, §9).
 //
 // "with backend" tests use the real local API (Docker) and are skipped when it is down. beforeEach creates, with a
-// unique tag: a supplier, a branch with ONE warehouse, item units (piece, carton), the brush (STOCK, carton = 12
+// unique tag: a branch with ONE warehouse, item units (piece, carton), the brush (STOCK, carton = 12
 // pieces, opening stock 100 @ 10 — the week2flow example) and a SERVICE product. Tests that need it create a POSTED
 // invoice through the API (10 cartons × 150, 10% + 14% → 220 brushes @ 10.6818).
+// The supplier is the PERMANENT test supplier (getE2eSupplier in helpers.js): since Week 4 a supplier with any purchase
+// invoice / return can never be deleted. It has older test documents: lists filtered by it show only this test's
+// (showOnlyOwnDocuments), and the cleanup keeps only the returns with the test's tag in their notes.
 // Every invoice / return that may end POSTED or CANCELLED (never deletable) is dated 2001 (TEST_DOC_DATE): its own
 // PI-2001-… / PR-2001-… numbers, sorted to the end of the lists. Every test document's notes contain "e2e-<tag>".
-// afterEach (returns have no ?search=: found by the test's own supplier): POSTED returns are cancelled (they stay
+// afterEach (returns have no ?search=: the supplier's returns with the test's tag in the notes): POSTED returns are cancelled (they stay
 // CANCELLED, allowed by the leftover check in global-setup.js), DRAFT returns deleted; then the invoices the same
 // way; then the setup records.
 //
@@ -23,6 +26,9 @@ import {
   apiLogin,
   createByApi,
   deleteByTag,
+  deleteProductsByTag,
+  getE2eSupplier,
+  showOnlyOwnDocuments,
   randomTag,
   API_URL,
   API_DOWN_MESSAGE,
@@ -140,13 +146,14 @@ test.describe("with backend", () => {
     return callApi(request, "GET", `/stock-movements/item-card?productId=${productId}&warehouseId=${warehouse.id}`);
   }
 
+  // This test's returns: the permanent supplier's (no ?search= on returns) with the tag in their notes.
   async function ownReturns(request) {
     if (!supplier) return [];
     const response = await request.get(`${API_URL}/purchase-returns`, {
       headers: headers(),
       params: { supplierId: supplier.id, pageSize: 100 },
     });
-    return (await response.json()).data?.items ?? [];
+    return ((await response.json()).data?.items ?? []).filter((item) => item.notes?.includes(tagText()));
   }
 
   async function taggedInvoices(request) {
@@ -183,7 +190,7 @@ test.describe("with backend", () => {
     defaultCurrency = currencies.find((currency) => currency.isDefault);
     expect(defaultCurrency, "a default currency (EGP) must exist").toBeTruthy();
 
-    supplier = await createByApi(request, token, "/supplier", { name: `مورد مرتجعات ${tag}` });
+    supplier = await getE2eSupplier(request, token);
     branch = await createByApi(request, token, "/branch", { name: `فرع مرتجعات ${tag}` });
     warehouse = await createByApi(request, token, `/inventory/branch/${branch.id}`, {
       name: `مخزن مرتجعات ${tag}`,
@@ -225,12 +232,11 @@ test.describe("with backend", () => {
         if (unit.id) await request.delete(`${API_URL}/product-units/${unit.id}`, { headers: headers() });
       }
     }
-    await deleteByTag(request, token, "/products", tag);
+    await deleteProductsByTag(request, token, tag);
     await deleteByTag(request, token, "/categories", tag);
     await deleteByTag(request, token, "/item-unit", tag);
     await deleteByTag(request, token, "/inventory", tag);
     await deleteByTag(request, token, "/branch", tag);
-    await deleteByTag(request, token, "/supplier", tag);
     tag = undefined;
   });
 
@@ -257,6 +263,8 @@ test.describe("with backend", () => {
       lines: [{ productId: brush.id, itemUnitId: piece.id, quantity: 10, unitCost: 10 }],
     });
 
+    // The permanent supplier has older test returns: the rows counted are this test's only.
+    await showOnlyOwnDocuments(page, "/purchase-returns", tagText());
     await page.goto("/");
     const nav = page.getByRole("navigation");
     // After فواتير الشراء in the المشتريات group.
@@ -449,6 +457,8 @@ test.describe("with backend", () => {
       notes: `${tagText()} مسودة`,
     });
 
+    // The permanent supplier may have other POSTED test invoices: the picker counts this test's only.
+    await showOnlyOwnDocuments(page, "/purchase-invoices", tagText());
     await page.goto("/purchase-returns");
     await page.getByRole("link", { name: "مرتجع جديد" }).first().click();
     await expect(page.getByRole("heading", { name: "مرتجع شراء جديد" })).toBeVisible();

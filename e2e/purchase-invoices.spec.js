@@ -3,9 +3,11 @@
 // Docs: ../backend/doc/week2/purchase-invoices.txt + week2flow.txt.
 //
 // "with backend" tests use the real local API (Docker) and are skipped when it is down. beforeEach creates, with a
-// unique tag: a supplier, a branch with 2 warehouses (A, B), a category, item units (piece, carton), the brush (STOCK,
+// unique tag: a branch with 2 warehouses (A, B), a category, item units (piece, carton), the brush (STOCK,
 // carton = 12 pieces, opening stock 100 @ 10 in warehouse A — the week2flow example), a product with an expiry date,
-// a SERVICE product. A throwaway currency is made only by the test that needs it, and is only used on DRAFTs.
+// a SERVICE product. The supplier is the PERMANENT test supplier (getE2eSupplier in helpers.js): since Week 4 a supplier
+// with any purchase invoice / return can never be deleted. Lists filtered by it show only this test's documents
+// (showOnlyOwnDocuments), the cleanup finds its returns by the tag in their notes. A throwaway currency is made only by the test that needs it, and is only used on DRAFTs.
 // Tests post ONLY into their own warehouses with their own products (demo item cards never change), in the default
 // currency (a posted invoice locks its currency for ever).
 // Every invoice / quotation that ends POSTED, CANCELLED or CONVERTED (never deletable) is dated 2001 (TEST_DOC_DATE in
@@ -25,6 +27,9 @@ import {
   apiLogin,
   createByApi,
   deleteByTag,
+  deleteProductsByTag,
+  getE2eSupplier,
+  showOnlyOwnDocuments,
   randomTag,
   API_URL,
   API_DOWN_MESSAGE,
@@ -216,7 +221,7 @@ test.describe("with backend", () => {
     defaultCurrency = currencies.find((currency) => currency.isDefault);
     expect(defaultCurrency, "a default currency (EGP) must exist").toBeTruthy();
 
-    supplier = await createByApi(request, token, "/supplier", { name: `مورد فواتير ${tag}` });
+    supplier = await getE2eSupplier(request, token);
     branch = await createByApi(request, token, "/branch", { name: `فرع فواتير ${tag}` });
     warehouseA = await createByApi(request, token, `/inventory/branch/${branch.id}`, { name: `مخزن أ ${tag}`, address: "عنوان المخزن" });
     warehouseB = await createByApi(request, token, `/inventory/branch/${branch.id}`, { name: `مخزن ب ${tag}`, address: "عنوان المخزن" });
@@ -237,12 +242,14 @@ test.describe("with backend", () => {
 
   test.afterEach(async ({ request }) => {
     if (!token || !tag) return;
-    // Returns of the test supplier (no ?search= on returns): POSTED → cancelled, DRAFT → deleted.
+    // This test's returns (no ?search= on returns: the permanent supplier's, with the tag in the notes): POSTED →
+    // cancelled, DRAFT → deleted.
     const returnsResponse = await request.get(`${API_URL}/purchase-returns`, {
       headers: headers(),
       params: { supplierId: supplier.id, pageSize: 100 },
     });
-    for (const item of (await returnsResponse.json()).data?.items ?? []) {
+    const ownReturns = ((await returnsResponse.json()).data?.items ?? []).filter((item) => item.notes?.includes(tagText()));
+    for (const item of ownReturns) {
       if (item.status === "POSTED") await request.post(`${API_URL}/purchase-returns/${item.id}/cancel`, { headers: headers() });
       if (item.status === "DRAFT") await request.delete(`${API_URL}/purchase-returns/${item.id}`, { headers: headers() });
     }
@@ -273,12 +280,11 @@ test.describe("with backend", () => {
         if (unit.id) await request.delete(`${API_URL}/product-units/${unit.id}`, { headers: headers() });
       }
     }
-    await deleteByTag(request, token, "/products", tag);
+    await deleteProductsByTag(request, token, tag);
     await deleteByTag(request, token, "/categories", tag);
     await deleteByTag(request, token, "/item-unit", tag);
     await deleteByTag(request, token, "/inventory", tag);
     await deleteByTag(request, token, "/branch", tag);
-    await deleteByTag(request, token, "/supplier", tag);
     tag = undefined;
   });
 
@@ -307,6 +313,8 @@ test.describe("with backend", () => {
     const posted = await createInvoice(request, { notes: "مرحلة" });
     await postInvoice(request, posted.id);
 
+    // The permanent supplier has older test invoices: the rows counted are this test's only.
+    await showOnlyOwnDocuments(page, "/purchase-invoices", tagText());
     await page.goto("/purchase-invoices");
     await expect(page.getByRole("heading", { name: "فواتير الشراء" })).toBeVisible();
     await expect(page.getByText("البضاعة الواردة من الموردين — الترحيل يضيف الكميات إلى المخزن")).toBeVisible();

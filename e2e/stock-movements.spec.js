@@ -24,6 +24,7 @@ import {
   apiLogin,
   createByApi,
   deleteByTag,
+  deleteProductsByTag,
   randomTag,
   expectStackedCell,
   API_URL,
@@ -182,7 +183,7 @@ test.describe("with backend", () => {
   test.afterEach(async ({ request }) => {
     if (!token || !tag) return;
     await deleteTaggedStock(request);
-    await deleteByTag(request, token, "/products", tag);
+    await deleteProductsByTag(request, token, tag);
     await deleteByTag(request, token, "/categories", tag);
     await deleteByTag(request, token, "/item-unit", tag);
     await deleteByTag(request, token, "/inventory", tag);

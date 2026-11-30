@@ -30,13 +30,23 @@
 //     can't be deleted; it counts only the test's own products in its own warehouse). DRAFT test counts are deleted.
 //   - ONE new customer named E2E_CUSTOMER_NAME (helpers.js): the permanent test customer of the sales documents (the
 //     backend never deletes a customer that has sales invoices). It is new only on the very first run.
+//   - ONE new supplier named E2E_SUPPLIER_NAME (helpers.js): the permanent test supplier of the purchase invoices /
+//     returns (Week 4: a supplier with any purchase invoice / return can never be deleted). New only on its first run.
 // Those invoices only use the tests' own products / warehouses (the item cards above stay the same) and the
 // default currency (a posted invoice locks its currency: the tests' throwaway currency is only used on DRAFTs).
 // They are dated 2001 (TEST_DOC_DATE in helpers.js): their own PI-2001-… / PQ-2001-… / PR-2001-… numbers, at the end
 // of the lists.
 //
+// Week 4 (accounting): customers / suppliers carry "balance". A pre-existing party reported "modified" because its
+// balance changed means a test left a posted document or an opening balance on it: a real problem, it stays reported.
+// Journal entries, vouchers and /accounts are NOT snapshotted (yet): every post / cancel / opening balance / stock
+// change writes automatic entries that can never be deleted, and account balances move with each of them (the Week 4
+// lists are decided in the week-end test). Instead, after the comparison, GET /accounts/integrity must be ok: every
+// test post / cancel writes entries, and the books must stay balanced (entries, ledger, documents ↔ entries, party
+// lines, stock value). A failed check fails the run with its name + details.
+//
 // When the API is down the check is skipped (the backend tests skip themselves too).
-import { API_URL, E2E_CUSTOMER_NAME } from "./helpers.js";
+import { API_URL, E2E_CUSTOMER_NAME, E2E_SUPPLIER_NAME } from "./helpers.js";
 
 const LISTS = [
   "/currency",
@@ -162,13 +172,16 @@ function compare(before, after) {
   const problems = [];
   for (const [path, beforeRecords] of Object.entries(before)) {
     const afterRecords = after[path] ?? new Map();
-    // The permanent test customer may appear once (its first run); a second one is a leftover.
-    let permanentCustomerSeen = false;
+    // The permanent test customer / supplier may appear once (its first run); a second one is a leftover.
+    let permanentPartySeen = false;
     for (const [id, text] of afterRecords) {
       if (beforeRecords.has(id)) continue;
       const record = JSON.parse(text);
-      if (path === "/customer" && record.name === E2E_CUSTOMER_NAME && !permanentCustomerSeen) {
-        permanentCustomerSeen = true;
+      const isPermanentParty =
+        (path === "/customer" && record.name === E2E_CUSTOMER_NAME) ||
+        (path === "/supplier" && record.name === E2E_SUPPLIER_NAME);
+      if (isPermanentParty && !permanentPartySeen) {
+        permanentPartySeen = true;
         continue;
       }
       if (!isAllowedLeftover(path, record)) problems.push(`left behind ${path}: ${text}`);
@@ -181,6 +194,16 @@ function compare(before, after) {
     }
   }
   return problems;
+}
+
+// The failed checks of GET /accounts/integrity (Week 4): [] when the books are OK.
+async function getIntegrityProblems() {
+  const token = await login();
+  const integrity = await getList(token, "/accounts/integrity");
+  if (integrity.ok) return [];
+  return integrity.checks
+    .filter((check) => !check.ok)
+    .map((check) => `${check.name}: ${JSON.stringify(check.details)}`);
 }
 
 async function isApiUp() {
@@ -203,9 +226,18 @@ export default async function globalSetup() {
   return async () => {
     const after = await takeSnapshot([...before["/inventory"].keys()], [...before["/products"].keys()]);
     const problems = compare(before, after);
+    const integrityProblems = await getIntegrityProblems();
+    const messages = [];
     if (problems.length > 0) {
-      throw new Error(`[leftover check] the e2e run changed the database:\n  - ${problems.join("\n  - ")}`);
+      messages.push(`[leftover check] the e2e run changed the database:\n  - ${problems.join("\n  - ")}`);
+    } else {
+      console.log("[leftover check] OK: no test data left, no existing (demo) record deleted or modified.");
     }
-    console.log("[leftover check] OK: no test data left, no existing (demo) record deleted or modified.");
+    if (integrityProblems.length > 0) {
+      messages.push(`[leftover check] GET /accounts/integrity is not ok:\n  - ${integrityProblems.join("\n  - ")}`);
+    } else {
+      console.log("[leftover check] books OK (integrity)");
+    }
+    if (messages.length > 0) throw new Error(messages.join("\n"));
   };
 }

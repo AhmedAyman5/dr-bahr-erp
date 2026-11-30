@@ -2,7 +2,8 @@
 //
 // "with backend" tests use the real local API (Docker) and are skipped when it is down.
 // Every test creates its own customers with a unique random tag in the name, and afterEach
-// deletes every customer with that tag through the API (also when the test failed).
+// deletes every customer with that tag through the API (also when the test failed): an opening balance goes back to
+// 0 first (since Week 4 a customer with a balance ≠ 0 can't be deleted).
 //
 // "mocked API" tests fake the /customer endpoint with page.route (no backend needed).
 import {
@@ -13,7 +14,7 @@ import {
   isApiUp,
   apiLogin,
   createByApi,
-  deleteByTag,
+  deletePartiesByTag,
   expectBalanceCell,
   randomTag,
   API_URL,
@@ -54,7 +55,7 @@ test.describe("with backend", () => {
 
   test.afterEach(async ({ request }) => {
     if (!token || !tag) return;
-    await deleteByTag(request, token, "/customer", tag);
+    await deletePartiesByTag(request, token, "/customer", tag);
     tag = undefined;
   });
 

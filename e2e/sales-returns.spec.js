@@ -16,6 +16,7 @@ import {
   apiLogin,
   createByApi,
   deleteByTag,
+  deleteProductsByTag,
   getE2eCustomer,
   randomTag,
   addDays,
@@ -142,7 +143,7 @@ test.describe("with backend", () => {
     for (const unit of (await unitsResponse.json()).data ?? []) {
       if (unit.id) await request.delete(`${API_URL}/product-units/${unit.id}`, { headers: headers() });
     }
-    await deleteByTag(request, token, "/products", tag);
+    await deleteProductsByTag(request, token, tag);
     await deleteByTag(request, token, "/categories", tag);
     await deleteByTag(request, token, "/item-unit", tag);
     await deleteByTag(request, token, "/inventory", tag);

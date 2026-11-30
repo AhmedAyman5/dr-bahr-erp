@@ -170,15 +170,100 @@ export async function getE2eCustomer(request, token) {
   return found ?? createByApi(request, token, "/customer", { name: E2E_CUSTOMER_NAME });
 }
 
+// The ONE permanent test supplier of the purchase documents that can't be deleted (POSTED / CANCELLED purchase invoices
+// and purchase returns). Since Week 4 the backend never deletes a supplier that any not-deleted purchase invoice /
+// purchase return / voucher uses (any status), so a tagged supplier per run would pile up. Mirror of the customer:
+// reused by every run and every purchase spec, NEVER deleted by any cleanup (allowed once by the leftover check).
+// Lists filtered by this supplier also show older test documents: always narrow them with the test's own tag.
+export const E2E_SUPPLIER_NAME = "مورد الاختبارات الآلية";
+
+// The permanent test supplier: found by its exact name, created the first time (only { name }).
+export async function getE2eSupplier(request, token) {
+  const response = await request.get(`${API_URL}/supplier`, { headers: { Authorization: `Bearer ${token}` } });
+  const suppliers = (await response.json()).data ?? [];
+  const found = suppliers.find((supplier) => supplier.name === E2E_SUPPLIER_NAME);
+  return found ?? createByApi(request, token, "/supplier", { name: E2E_SUPPLIER_NAME });
+}
+
+// For a list test filtered by the PERMANENT supplier (or customer): the page's GET <path>?… still goes to the real
+// server with every filter the page sends (only page / pageSize become 1 / 100), but the answer shown keeps only the
+// documents whose notes contain `text` (the test's "e2e-<tag>"): older test documents of that party, or those of a
+// spec running at the same time, never change the rows a test counts. meta = those documents on one page.
+//   await showOnlyOwnDocuments(page, "/purchase-returns", tagText());
+export async function showOnlyOwnDocuments(page, path, text) {
+  await page.route(
+    (url) => url.href.startsWith(`${API_URL}${path}?`),
+    async (route) => {
+      if (route.request().method() !== "GET") return route.fallback();
+      const url = new URL(route.request().url());
+      const pageSize = Number(url.searchParams.get("pageSize") ?? 20);
+      url.searchParams.set("page", "1");
+      url.searchParams.set("pageSize", "100");
+      const response = await route.fetch({ url: url.href });
+      if (!response.ok()) return route.fulfill({ response });
+      const json = await response.json();
+      const items = (json.data?.items ?? []).filter((item) => String(item.notes ?? "").includes(text));
+      const meta = { page: 1, pageSize, total: items.length, totalPages: 1 };
+      return route.fulfill({ response, json: { ...json, data: { items, meta } } });
+    },
+  );
+}
+
 // Cleanup: deletes every record of this list (e.g. "/categories") whose name contains `tag`.
-// Delete products BEFORE their category / unit, or the backend refuses (in use).
+// Delete products BEFORE their category / unit, or the backend refuses (in use). A refused delete THROWS (the
+// server's code + message in the error): since Week 4 a party with documents / a balance or a product with stock is
+// refused, and a silent failure would only show up later as "left behind" in the leftover check.
 export async function deleteByTag(request, token, path, tag) {
   const headers = { Authorization: `Bearer ${token}` };
   const response = await request.get(`${API_URL}${path}`, { headers });
   const records = (await response.json()).data || [];
   for (const record of records.filter((r) => r.name.includes(tag))) {
-    await request.delete(`${API_URL}${path}/${record.id}`, { headers });
+    const deleted = await request.delete(`${API_URL}${path}/${record.id}`, { headers });
+    if (!deleted.ok()) {
+      const body = await deleted.json().catch(() => ({}));
+      throw new Error(
+        `cleanup: DELETE ${path}/${record.id} ("${record.name}") was refused: ${deleted.status()} ${body.code} ${JSON.stringify(body.message)}`,
+      );
+    }
   }
+}
+
+// Cleanup: sets the stock of a test product to 0 in every warehouse (DELETE /product-inventory/:id = an ADJUSTMENT
+// to 0 "حذف الصنف من المخزن" + a soft delete). Since Week 4 DELETE /products/:id is refused while the product has
+// quantity > 0 in any warehouse.
+export async function clearProductStock(request, token, productId) {
+  const headers = { Authorization: `Bearer ${token}` };
+  const response = await request.get(`${API_URL}/products/${productId}`, { headers });
+  if (!response.ok()) return; // already deleted
+  for (const row of (await response.json()).data?.productInventories ?? []) {
+    const deleted = await request.delete(`${API_URL}/product-inventory/${row.id}`, { headers });
+    expect(deleted.ok(), `cleanup: DELETE /product-inventory/${row.id} failed (${deleted.status()})`).toBeTruthy();
+  }
+}
+
+// Cleanup: clears the stock of every product whose name contains `tag`, then deletes them (deleteByTag).
+export async function deleteProductsByTag(request, token, tag) {
+  const headers = { Authorization: `Bearer ${token}` };
+  const response = await request.get(`${API_URL}/products`, { headers });
+  for (const product of ((await response.json()).data ?? []).filter((item) => item.name.includes(tag))) {
+    await clearProductStock(request, token, product.id);
+  }
+  await deleteByTag(request, token, "/products", tag);
+}
+
+// Cleanup: a tagged customer / supplier with an opening balance ≠ 0 has a balance (an opening entry) → DELETE is
+// refused since Week 4. Sets the opening balance of every party of `path` ("/customer" / "/supplier") whose name
+// contains `tag` back to 0 (allowed: no posted document; the server reverses the entry), then deletes them.
+export async function deletePartiesByTag(request, token, path, tag) {
+  const headers = { Authorization: `Bearer ${token}` };
+  const response = await request.get(`${API_URL}${path}`, { headers });
+  for (const party of ((await response.json()).data ?? []).filter((item) => item.name.includes(tag))) {
+    if (Number(party.openingBalance) !== 0) {
+      const patched = await request.patch(`${API_URL}${path}/${party.id}`, { headers, data: { openingBalance: 0 } });
+      expect(patched.ok(), `cleanup: PATCH ${path}/${party.id} openingBalance 0 failed (${patched.status()})`).toBeTruthy();
+    }
+  }
+  await deleteByTag(request, token, path, tag);
 }
 
 // A short random text, so every test works with its own data.

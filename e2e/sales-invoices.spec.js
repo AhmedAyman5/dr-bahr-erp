@@ -16,6 +16,7 @@ import {
   apiLogin,
   createByApi,
   deleteByTag,
+  deleteProductsByTag,
   getE2eCustomer,
   randomTag,
   API_URL,
@@ -147,7 +148,7 @@ test.describe("with backend", () => {
     for (const quotation of (await quotations.json()).data?.items ?? []) {
       await request.delete(`${API_URL}/sales-quotations/${quotation.id}`, { headers: headers() });
     }
-    await deleteByTag(request, token, "/products", tag);
+    await deleteProductsByTag(request, token, tag);
     await deleteByTag(request, token, "/categories", tag);
     await deleteByTag(request, token, "/item-unit", tag);
     await deleteByTag(request, token, "/inventory", tag);

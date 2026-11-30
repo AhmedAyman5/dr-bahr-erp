@@ -2,7 +2,8 @@
 //
 // "with backend" tests use the real local API (Docker) and are skipped when it is down.
 // Every test creates its own suppliers with a unique random tag in the name, and afterEach
-// deletes every supplier with that tag through the API (also when the test failed).
+// deletes every supplier with that tag through the API (also when the test failed): an opening balance goes back to
+// 0 first (since Week 4 a supplier with a balance ≠ 0 can't be deleted).
 //
 // "mocked API" tests fake the /supplier endpoint with page.route (no backend needed).
 import {
@@ -13,7 +14,7 @@ import {
   isApiUp,
   apiLogin,
   createByApi,
-  deleteByTag,
+  deletePartiesByTag,
   expectBalanceCell,
   expectStackedCell,
   randomTag,
@@ -58,7 +59,7 @@ test.describe("with backend", () => {
 
   test.afterEach(async ({ request }) => {
     if (!token || !tag) return;
-    await deleteByTag(request, token, "/supplier", tag);
+    await deletePartiesByTag(request, token, "/supplier", tag);
     tag = undefined;
   });
 
