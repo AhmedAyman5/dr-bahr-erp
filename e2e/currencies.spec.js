@@ -586,6 +586,20 @@ test.describe("mocked API", () => {
       ).toBeVisible();
     });
 
+    test("used by sales invoices → its own Arabic message (told apart by the stable message)", async ({ page }) => {
+      await deleteWithError(page, {
+        statusCode: 400,
+        message: "Currency is used by 2 sales invoice(s) and cannot be deleted",
+        error: "Bad Request",
+        code: "BAD_REQUEST",
+        field: null,
+      });
+      await expect(
+        page.getByRole("alert").filter({ hasText: "لا يمكن حذف العملة لأنها مستخدمة في فواتير بيع" }),
+      ).toBeVisible();
+      await expect(page.getByText("لا يمكن حذف العملة لأنها مستخدمة في فواتير شراء")).toHaveCount(0);
+    });
+
     test("the default (field isDefault) → make another currency the default first", async ({ page }) => {
       await deleteWithError(page, {
         statusCode: 400,

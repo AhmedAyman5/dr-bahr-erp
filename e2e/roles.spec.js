@@ -29,6 +29,19 @@ test("a USER sees only الرئيسية in the Sidebar and the no-permission sta
   // The page itself never loaded, so no API request was sent.
   expect(apiRequests).toEqual([]);
 
+  // The Week 3 pages too (list + a details URL): no permission, no API call.
+  for (const path of [
+    "/sales-quotations",
+    "/sales-invoices/new",
+    "/sales-returns/x1",
+    "/stock-transfers",
+    "/stock-counts/x1",
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: NO_PERMISSION })).toBeVisible();
+  }
+  expect(apiRequests).toEqual([]);
+
   await page.getByRole("link", { name: "العودة إلى الرئيسية" }).click();
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("heading", { name: "الرئيسية" })).toBeVisible();
@@ -56,9 +69,14 @@ test("a SUPERADMIN sees every link and can open /branches", async ({ page }) => 
     "أرصدة المخزون",
     "حركات المخزون",
     "كارت الصنف",
+    "التحويلات المخزنية",
+    "الجرد",
     "عروض أسعار الشراء",
     "فواتير الشراء",
     "مرتجعات الشراء",
+    "عروض أسعار البيع",
+    "فواتير البيع",
+    "مرتجعات البيع",
     "العملاء",
     "الموردين",
     "الموظفين",

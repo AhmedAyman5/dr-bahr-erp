@@ -19,6 +19,7 @@ import {
   API_DOWN_MESSAGE,
   TEST_DOC_DATE,
   typedDate,
+  addDays,
 } from "./helpers";
 
 const CODE_PATTERN = /SC-2001-\d{6}/;
@@ -35,6 +36,7 @@ function typedToday() {
 test.describe("with backend", () => {
   let token;
   let tag;
+  let branch;
   let warehouse;
   let piece;
   let soap;
@@ -61,7 +63,7 @@ test.describe("with backend", () => {
     const session = await apiLogin(request);
     token = session.access_token;
 
-    const branch = await createByApi(request, token, "/branch", { name: `فرع جرد ${tag}` });
+    branch = await createByApi(request, token, "/branch", { name: `فرع جرد ${tag}` });
     warehouse = await createByApi(request, token, `/inventory/branch/${branch.id}`, { name: `مخزن جرد ${tag}`, address: "عنوان" });
     piece = await createByApi(request, token, "/item-unit", { name: `قطعة ${tag}` });
     const category = await createByApi(request, token, "/categories", { name: `تصنيف جرد ${tag}` });
@@ -214,5 +216,106 @@ test.describe("with backend", () => {
     await expect(page.locator("main table input")).toHaveCount(0);
     await expect(page.getByRole("button", { name: /إلغاء|حذف|تعديل|ترحيل/ })).toHaveCount(0);
     await expect(page.getByRole("button", { name: "حفظ العد" })).toHaveCount(0);
+  });
+
+  test.describe("expected API errors", () => {
+    test.use({ allowedConsoleErrors: [/status of 400/] });
+
+    test("open: a warehouse with no stock rows → لا توجد أصناف في هذا المخزن للجرد (the modal stays)", async ({
+      page,
+      request,
+    }) => {
+      const empty = await createByApi(request, token, `/inventory/branch/${branch.id}`, {
+        name: `مخزن فارغ ${tag}`,
+        address: "عنوان",
+      });
+      await page.goto("/stock-counts");
+      await page.getByRole("button", { name: "فتح جرد جديد" }).first().click();
+      const dialog = page.getByRole("dialog", { name: "فتح جرد جديد" });
+      await dialog.getByLabel("المخزن").selectOption(empty.id);
+      await dialog.getByRole("button", { name: "فتح الجرد" }).click();
+      await expect(dialog.locator("p.text-red-600", { hasText: "لا توجد أصناف في هذا المخزن للجرد" })).toBeVisible();
+      await expect(page).toHaveURL(/\/stock-counts$/);
+    });
+  });
+
+  test("DRAFT sheet: the open-draft note, search / filter, −1 blocks حفظ العد, the unsaved guard, تعديل البيانات, delete", async ({
+    page,
+    request,
+  }) => {
+    const count = await createByApi(request, token, "/stock-counts", {
+      countDate: TEST_DOC_DATE,
+      warehouseId: warehouse.id,
+      notes: `${tagText()} مسودة`,
+    });
+
+    // Opening another count on the same warehouse: the amber note links to the open draft.
+    await page.goto("/stock-counts");
+    await page.getByRole("button", { name: "فتح جرد جديد" }).first().click();
+    const openDialog = page.getByRole("dialog", { name: "فتح جرد جديد" });
+    await openDialog.getByLabel("المخزن").selectOption(warehouse.id);
+    const note = openDialog.getByRole("alert").filter({ hasText: "يوجد جرد مسودة مفتوح لهذا المخزن" });
+    await expect(note).toContainText("يمكنك إكماله بدل فتح جرد جديد");
+    await note.getByRole("link", { name: count.code }).click();
+    await expect(page).toHaveURL(new RegExp(`/stock-counts/${count.id}$`));
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(count.code);
+
+    // Search + filter (client side, on the SAVED values).
+    const rows = page.locator("main table tbody tr");
+    await expect(rows).toHaveCount(2);
+    await page.getByPlaceholder("بحث باسم الصنف أو الكود").fill("شامبو");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText(shampoo.name);
+    await expect(page.getByText("يظهر 1 من 2")).toBeVisible();
+    await page.getByPlaceholder("بحث باسم الصنف أو الكود").fill("");
+    await page.getByRole("combobox", { name: "عرض" }).selectOption({ label: "غير المعدود" });
+    await expect(rows).toHaveCount(2);
+    await page.getByRole("combobox", { name: "عرض" }).selectOption({ label: "المعدود" });
+    await expect(page.getByText("يظهر 0 من 2")).toBeVisible();
+    await page.getByRole("combobox", { name: "عرض" }).selectOption({ label: "الكل" });
+
+    // A negative count: the red message, حفظ العد disabled.
+    const soapInput = page.getByLabel(`الكمية الفعلية — ${soap.name}`);
+    await soapInput.fill("-1");
+    await expect(page.getByText("القيمة يجب ألا تقل عن 0")).toBeVisible();
+    await expect(page.getByText("صحّح الكميات المظللة بالأحمر أولًا")).toBeVisible();
+    await expect(page.getByRole("button", { name: "حفظ العد" })).toBeDisabled();
+    await soapInput.fill("98");
+    await expect(page.getByRole("button", { name: "حفظ العد" })).toBeEnabled();
+
+    // Leaving with typed counts asks; "البقاء في الصفحة" keeps them.
+    await page.getByRole("navigation").getByRole("link", { name: "الجرد" }).click();
+    const guard = page.getByRole("dialog", { name: "تجاهل التغييرات" });
+    await expect(guard).toContainText("لديك تغييرات غير محفوظة");
+    await guard.getByRole("button", { name: "البقاء في الصفحة" }).click();
+    await expect(page).toHaveURL(new RegExp(`/stock-counts/${count.id}$`));
+    await expect(soapInput).toHaveValue("98");
+
+    // تعديل البيانات: date + notes (the warehouse is read only).
+    await page.getByRole("button", { name: "تعديل البيانات" }).click();
+    const editDialog = page.getByRole("dialog", { name: "تعديل بيانات الجرد" });
+    await expect(editDialog.getByLabel("المخزن")).toHaveAttribute("readonly", "");
+    await editDialog.getByLabel("تاريخ الجرد").fill(typedDate(addDays(TEST_DOC_DATE, 1)));
+    await editDialog.getByLabel("ملاحظات").fill(`${tagText()} ملاحظة معدلة`);
+    const patched = page.waitForRequest((req) => req.url() === `${API_URL}/stock-counts/${count.id}` && req.method() === "PATCH");
+    await editDialog.getByRole("button", { name: "حفظ" }).click();
+    expect((await patched).postDataJSON()).toEqual({
+      countDate: addDays(TEST_DOC_DATE, 1),
+      notes: `${tagText()} ملاحظة معدلة`,
+    });
+    await expect(editDialog).toBeHidden();
+    await expect(page.getByRole("alert").filter({ hasText: "تم حفظ بيانات الجرد" })).toBeVisible();
+    await expect(page.locator("main dl")).toContainText(`${tagText()} ملاحظة معدلة`);
+    // The typed count is still there (not saved).
+    await expect(soapInput).toHaveValue("98");
+
+    // Delete the DRAFT (no question about the typed counts) → the list with the message; no stock changed.
+    await page.getByRole("button", { name: "حذف", exact: true }).click();
+    const deleteDialog = page.getByRole("dialog", { name: "حذف الجرد" });
+    await expect(deleteDialog).toContainText(`هل أنت متأكد من حذف الجرد ${count.code}؟ لن يتغير أي رصيد.`);
+    await deleteDialog.getByRole("button", { name: "حذف الجرد" }).click();
+    await expect(page).toHaveURL(/\/stock-counts$/);
+    await expect(page.getByRole("alert").filter({ hasText: `تم حذف الجرد ${count.code}` })).toBeVisible();
+    expect(Number((await stockRow(request, soap)).quantity)).toBe(100);
   });
 });

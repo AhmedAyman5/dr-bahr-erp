@@ -35,6 +35,12 @@ function bodyRows(page) {
   return page.locator("main table tbody tr");
 }
 
+// Chooses an option of a SearchSelect (combobox) by typing.
+async function pickSearchOption(page, combobox, text, optionName) {
+  await combobox.fill(text);
+  await page.getByRole("listbox").getByRole("option", { name: optionName }).click();
+}
+
 async function headingCode(page) {
   const heading = page.getByRole("heading", { level: 1 });
   await expect(heading).toContainText(RETURN_CODE);
@@ -141,7 +147,8 @@ test.describe("with backend", () => {
     await deleteByTag(request, token, "/item-unit", tag);
     await deleteByTag(request, token, "/inventory", tag);
     await deleteByTag(request, token, "/branch", tag);
-    // The permanent test customer is never deleted.
+    // A tagged customer of the picker test (no invoices). The permanent test customer is never deleted.
+    await deleteByTag(request, token, "/customer", tag);
     tag = undefined;
   });
 
@@ -256,5 +263,155 @@ test.describe("with backend", () => {
     await expect(heading).toContainText("ملغي");
     await expect(page.getByRole("alert").filter({ hasText: "تم إلغاء المرتجع وإخراج كمياته من المخزن" })).toBeVisible();
     expect(await soapStock(request)).toBe(76);
+  });
+
+  // A POSTED invoice (2001, the permanent customer): 2 cartons × 216, no discount / tax.
+  async function postedInvoice(request) {
+    const draft = await createByApi(request, token, "/sales-invoices", {
+      invoiceDate: TEST_DOC_DATE,
+      paymentType: "CASH",
+      customerId: customer.id,
+      branchId: branch.id,
+      warehouseId: warehouse.id,
+      discountPercent: 0,
+      discountValue: 0,
+      taxPercent: 0,
+      lines: [{ productId: soap.id, itemUnitId: carton.id, quantity: 2, unitPrice: 216 }],
+      notes: `${tagText()} فاتورة`,
+    });
+    return callApi(request, "POST", `/sales-invoices/${draft.id}/post`);
+  }
+
+  // A DRAFT return of `quantity` cartons of the invoice's line (2001 + 5 days).
+  async function draftReturn(request, invoice, quantity, notes) {
+    return createByApi(request, token, "/sales-returns", {
+      returnDate: RETURN_DAY,
+      salesInvoiceId: invoice.id,
+      refundAmount: 0,
+      lines: [{ salesInvoiceLineId: invoice.lines[0].id, quantity }],
+      notes: `${tagText()} ${notes}`,
+    });
+  }
+
+  test("picker (the customer narrows it), الكل, client errors (quantity, date, refund); save, edit, delete a DRAFT", async ({
+    page,
+    request,
+  }) => {
+    const invoice = await postedInvoice(request);
+    const other = await createByApi(request, token, "/customer", { name: `عميل بلا فواتير ${tag}` });
+    let posts = 0;
+    page.on("request", (req) => {
+      if (req.url() === `${API_URL}/sales-returns` && req.method() === "POST") posts += 1;
+    });
+
+    await page.goto("/sales-returns/new");
+    await expect(page.getByRole("heading", { name: "مرتجع بيع جديد" })).toBeVisible();
+    const picker = page.getByRole("combobox", { name: "فاتورة البيع" });
+    const customerFilter = page.getByRole("combobox", { name: "العميل" });
+    const listOption = page.getByRole("listbox").getByRole("option", { name: new RegExp(invoice.code) });
+
+    // A customer without POSTED invoices: the picker asks for his only → the invoice is not offered.
+    const otherLoaded = page.waitForResponse(
+      (res) => res.url().includes("/sales-invoices?") && res.url().includes(`customerId=${other.id}`),
+    );
+    await pickSearchOption(page, customerFilter, other.name, new RegExp(other.name));
+    await otherLoaded;
+    await picker.fill(invoice.code);
+    await expect(page.getByRole("listbox")).toContainText("لا توجد نتائج");
+    await expect(listOption).toHaveCount(0);
+
+    // The invoice's customer: offered.
+    const ownLoaded = page.waitForResponse(
+      (res) => res.url().includes("/sales-invoices?") && res.url().includes(`customerId=${customer.id}`),
+    );
+    await pickSearchOption(page, customerFilter, customer.name, new RegExp(customer.name));
+    await ownLoaded;
+    await pickSearchOption(page, picker, invoice.code, new RegExp(invoice.code));
+    const row = bodyRows(page).first();
+    await expect(row).toContainText("متاح للإرجاع 2");
+
+    // "الكل" fills what is left; then too much, a date before the invoice, a refund above the net.
+    await page.getByRole("button", { name: "الكل — البند 1" }).click();
+    await expect(page.getByLabel("كمية المرتجع — البند 1")).toHaveValue("2");
+    await page.getByLabel("كمية المرتجع — البند 1").fill("3");
+    await page.getByLabel("تاريخ المرتجع").fill(typedDate(addDays(TEST_DOC_DATE, -1)));
+    const totals = page.getByRole("group", { name: "الإجماليات" });
+    await totals.getByLabel("المبلغ المردود للعميل").fill("99999");
+    await page.getByLabel("ملاحظات").fill(`${tagText()} مرتجع مسودة`);
+    await page.getByRole("button", { name: "حفظ" }).click();
+    await expect(page.getByText("الكمية أكبر من المتاح للإرجاع (2)")).toBeVisible();
+    await expect(page.getByText("تاريخ المرتجع لا يمكن أن يكون قبل تاريخ الفاتورة")).toBeVisible();
+    await expect(page.getByText("المبلغ المردود أكبر من صافي المرتجع")).toBeVisible();
+    expect(posts).toBe(0);
+
+    // Fixed → saved as a DRAFT.
+    await page.getByLabel("كمية المرتجع — البند 1").fill("1");
+    await page.getByLabel("تاريخ المرتجع").fill(typedDate(RETURN_DAY));
+    await totals.getByLabel("المبلغ المردود للعميل").fill("0");
+    await page.getByRole("button", { name: "حفظ" }).click();
+    await expect(page).toHaveURL(SAVED_URL);
+    const code = await headingCode(page);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("مسودة");
+    expect(posts).toBe(1);
+
+    // Edit: the invoice is fixed; الكل → 2, the full lines + the invoice again in the body.
+    await page.getByRole("link", { name: "تعديل", exact: true }).click();
+    await expect(page.getByText("الفاتورة ثابتة بعد الإنشاء: لتغييرها احذف المسودة وأنشئ مرتجعًا جديدًا")).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "فاتورة البيع" })).toHaveCount(0);
+    await expect(page.getByLabel("كمية المرتجع — البند 1")).toHaveValue("1");
+    await page.getByRole("button", { name: "الكل — البند 1" }).click();
+    const patched = page.waitForRequest((req) => req.url().includes("/sales-returns/") && req.method() === "PATCH");
+    await page.getByRole("button", { name: "حفظ" }).click();
+    expect((await patched).postDataJSON()).toMatchObject({
+      salesInvoiceId: invoice.id,
+      lines: [{ salesInvoiceLineId: invoice.lines[0].id, quantity: 2 }],
+    });
+    await expect(page.getByRole("alert").filter({ hasText: "تم حفظ التعديلات" })).toBeVisible();
+    await expect(page.getByRole("group", { name: "الإجماليات" })).toContainText(/الصافي\s*432.00/);
+
+    // Delete the DRAFT → the list with the message.
+    await page.getByRole("button", { name: "حذف", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "حذف المرتجع" });
+    await expect(dialog).toContainText(`هل أنت متأكد من حذف مرتجع البيع ${code}؟`);
+    await dialog.getByRole("button", { name: "حذف المرتجع" }).click();
+    await expect(page).toHaveURL(/\/sales-returns$/);
+    await expect(page.getByRole("alert").filter({ hasText: `تم حذف مرتجع البيع ${code}` })).toBeVisible();
+  });
+
+  test.describe("expected API errors", () => {
+    test.use({ allowedConsoleErrors: [/status of 400/] });
+
+    test("post: another return posted meanwhile → QUANTITY_EXCEEDED on the line; the list ?invoice chip", async ({
+      page,
+      request,
+    }) => {
+      const invoice = await postedInvoice(request);
+      const first = await draftReturn(request, invoice, 2, "الأول");
+      const second = await draftReturn(request, invoice, 2, "الثاني");
+      await callApi(request, "POST", `/sales-returns/${second.id}/post`);
+
+      await page.goto(`/sales-returns/${first.id}`);
+      await page.getByRole("button", { name: "ترحيل", exact: true }).click();
+      await page.getByRole("dialog", { name: "ترحيل المرتجع" }).getByRole("button", { name: "ترحيل المرتجع" }).click();
+      await expect(
+        page
+          .getByRole("alert")
+          .filter({ hasText: "البند رقم 1: الكمية أكبر من المسموح بإرجاعه — تم ترحيل مرتجع آخر على نفس البند" }),
+      ).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("مسودة");
+      await expect(bodyRows(page).first()).toHaveClass(/bg-red-50/);
+      // Nothing came back in: only the posted return's 24 pieces (100 − 24 sold + 24 returned).
+      expect(await soapStock(request)).toBe(100);
+
+      // The list from a link: only this invoice's returns, a removable chip.
+      await page.goto(`/sales-returns?invoice=${invoice.id}`);
+      await expect(page.locator("main bdi", { hasText: `فاتورة ${invoice.code}` })).toBeVisible();
+      await expect(bodyRows(page)).toHaveCount(2);
+      await expect(bodyRows(page).filter({ hasText: first.code })).toContainText("مسودة");
+      await expect(bodyRows(page).filter({ hasText: second.code })).toContainText("مُرحّل");
+      await page.getByRole("button", { name: "إزالة فلتر الفاتورة" }).click();
+      await expect(page).toHaveURL(/\/sales-returns$/);
+      await expect(page.locator("main bdi", { hasText: `فاتورة ${invoice.code}` })).toHaveCount(0);
+    });
   });
 });

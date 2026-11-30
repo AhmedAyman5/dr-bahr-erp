@@ -33,6 +33,15 @@ function typedToday() {
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
 }
 
+// The red error text under a form field (not a Select's placeholder option with the same words).
+function fieldError(page, text) {
+  return page.locator("main p.text-red-600", { hasText: text });
+}
+
+function bodyRows(page) {
+  return page.locator("main table tbody tr");
+}
+
 async function headingCode(page) {
   const heading = page.getByRole("heading", { level: 1 });
   await expect(heading).toContainText(CODE_PATTERN);
@@ -222,5 +231,153 @@ test.describe("with backend", () => {
 
     expect(await soapStock(request, warehouseA)).toBe(100);
     expect(await soapStock(request, warehouseB)).toBe(0);
+  });
+
+  // A DRAFT transfer through the API (notes carry the tag). Default: A → B, 10 pieces, 2001.
+  async function createTransfer(request, overrides = {}) {
+    return createByApi(request, token, "/stock-transfers", {
+      transferDate: TEST_DOC_DATE,
+      fromWarehouseId: warehouseA.id,
+      toWarehouseId: warehouseB.id,
+      lines: [{ productId: soap.id, itemUnitId: piece.id, quantity: 10 }],
+      ...overrides,
+      notes: `${tagText()} ${overrides.notes ?? "تحويل"}`,
+    });
+  }
+
+  test("validation: from / to required, a matching من clears إلى, ≥ 1 line → nothing sent", async ({ page }) => {
+    let posts = 0;
+    page.on("request", (req) => {
+      if (req.url() === `${API_URL}/stock-transfers` && req.method() === "POST") posts += 1;
+    });
+    await page.goto("/stock-transfers/new");
+    await expect(page.getByRole("heading", { name: "تحويل مخزني جديد" })).toBeVisible();
+    await page.getByRole("button", { name: "حفظ" }).click();
+    await expect(page.getByRole("alert").first()).toContainText("راجع الحقول المحددة باللون الأحمر");
+    await expect(fieldError(page, "اختر المخزن المحوَّل منه")).toBeVisible();
+    await expect(fieldError(page, "اختر المخزن المحوَّل إليه")).toBeVisible();
+    await expect(page.getByText("يجب إضافة بند واحد على الأقل")).toBeVisible();
+
+    // إلى = B, then من = B too → إلى is cleared (the two can never be the same).
+    await page.getByLabel("إلى مخزن").selectOption(warehouseB.id);
+    await page.getByLabel("من مخزن").selectOption(warehouseB.id);
+    await expect(page.getByLabel("إلى مخزن")).toHaveValue("");
+    await expect(page.getByLabel("إلى مخزن").locator(`option[value="${warehouseB.id}"]`)).toHaveCount(0);
+    await page.getByRole("button", { name: "حفظ" }).click();
+    await expect(fieldError(page, "اختر المخزن المحوَّل إليه")).toBeVisible();
+    await expect(fieldError(page, "اختر المخزن المحوَّل منه")).toHaveCount(0);
+    expect(posts).toBe(0);
+  });
+
+  test("DRAFT short stock: amber alert + ترحيل disabled; edit the quantity → can post; delete the DRAFT", async ({
+    page,
+    request,
+  }) => {
+    const transfer = await createTransfer(request, {
+      notes: "رصيد غير كاف",
+      lines: [{ productId: soap.id, itemUnitId: piece.id, quantity: 150 }],
+    });
+    await page.goto(`/stock-transfers/${transfer.id}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("مسودة");
+    await expect(
+      page.getByRole("alert").filter({ hasText: `الكمية المتاحة في «${warehouseA.name}» الآن لا تكفي للبنود: 1.` }),
+    ).toBeVisible();
+    await expect(page.getByRole("button", { name: "ترحيل", exact: true })).toBeDisabled();
+    const reason = "الكمية المتاحة في المخزن المحوَّل منه لا تكفي للبنود: 1 — لا يمكن الترحيل الآن";
+    await expect(page.locator(`span[title="${reason}"]`)).toHaveCount(1);
+
+    // Edit: 150 → 5 (amber hint while 150, gone at 5); the full lines are sent.
+    await page.getByRole("link", { name: "تعديل التحويل" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(`تعديل التحويل ${transfer.code}`);
+    await expect(page.getByText("الكمية أكبر من المتاح في المخزن")).toBeVisible();
+    await page.getByLabel("الكمية — البند 1").fill("5");
+    await expect(page.getByText("الكمية أكبر من المتاح في المخزن")).toHaveCount(0);
+    const patched = page.waitForRequest(
+      (req) => req.url() === `${API_URL}/stock-transfers/${transfer.id}` && req.method() === "PATCH",
+    );
+    await page.getByRole("button", { name: "حفظ" }).click();
+    expect((await patched).postDataJSON().lines).toEqual([{ productId: soap.id, itemUnitId: piece.id, quantity: 5 }]);
+    await expect(page.getByRole("alert").filter({ hasText: "تم حفظ التعديلات" })).toBeVisible();
+    await expect(page.getByRole("alert").filter({ hasText: "لا تكفي للبنود" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "ترحيل", exact: true })).toBeEnabled();
+
+    // Delete the DRAFT → the list with the message; nothing moved.
+    await page.getByRole("button", { name: "حذف", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "حذف التحويل" });
+    await expect(dialog).toContainText(`هل أنت متأكد من حذف التحويل ${transfer.code}؟`);
+    await dialog.getByRole("button", { name: "حذف التحويل" }).click();
+    await expect(page).toHaveURL(/\/stock-transfers$/);
+    await expect(page.getByRole("alert").filter({ hasText: `تم حذف التحويل ${transfer.code}` })).toBeVisible();
+    expect(await soapStock(request, warehouseA)).toBe(100);
+  });
+
+  test("list: filters (from, to, status) + search", async ({ page, request }) => {
+    const draftAB = await createTransfer(request, { notes: "مسودة أ ب" });
+    const draftBA = await createTransfer(request, {
+      notes: "مسودة ب أ",
+      fromWarehouseId: warehouseB.id,
+      toWarehouseId: warehouseA.id,
+    });
+    const posted = await createTransfer(request, { notes: "مرحل" });
+    await callApi(request, "POST", `/stock-transfers/${posted.id}/post`);
+
+    await page.goto("/stock-transfers");
+    await expect(page.getByRole("heading", { name: "التحويلات المخزنية" })).toBeVisible();
+    const search = page.getByPlaceholder("بحث برقم التحويل أو الملاحظات");
+    await search.fill(tagText());
+    await expect(bodyRows(page)).toHaveCount(3);
+    await expect(page.getByRole("button", { name: `تعديل ${posted.code}` })).toBeDisabled();
+
+    await page.getByLabel("من مخزن").selectOption(warehouseB.id);
+    await expect(bodyRows(page)).toHaveCount(1);
+    await expect(bodyRows(page).first()).toContainText(draftBA.code);
+    await page.getByLabel("من مخزن").selectOption("");
+    await page.getByLabel("إلى مخزن").selectOption(warehouseB.id);
+    await expect(bodyRows(page)).toHaveCount(2);
+    await expect(bodyRows(page).filter({ hasText: draftBA.code })).toHaveCount(0);
+    await page.getByLabel("الحالة").selectOption("POSTED");
+    await expect(bodyRows(page)).toHaveCount(1);
+    await expect(bodyRows(page).first()).toContainText(posted.code);
+    await expect(bodyRows(page).first()).toContainText("مُرحّل");
+    await page.getByLabel("الحالة").selectOption("DRAFT");
+    await expect(bodyRows(page)).toHaveCount(1);
+    await expect(bodyRows(page).first()).toContainText(draftAB.code);
+
+    await page.getByRole("button", { name: "مسح الفلاتر" }).first().click();
+    await expect(search).toHaveValue("");
+    await expect(page.getByLabel("إلى مخزن")).toHaveValue("");
+    await expect(page.getByRole("button", { name: "مسح الفلاتر" })).toBeHidden();
+  });
+
+  test.describe("expected API errors", () => {
+    test.use({ allowedConsoleErrors: [/status of 400/] });
+
+    test("cancel refused: the destination no longer has the goods → INSUFFICIENT_STOCK message, still POSTED", async ({
+      page,
+      request,
+    }) => {
+      const transfer = await createTransfer(request, { notes: "إلغاء مرفوض" });
+      await callApi(request, "POST", `/stock-transfers/${transfer.id}/post`);
+      expect(await soapStock(request, warehouseB)).toBe(10);
+      // B sold / used most of them (تسوية 10 → 4).
+      const rowsB = await callApi(request, "GET", `/product-inventory/inventory/${warehouseB.id}`);
+      const rowB = rowsB.find((row) => row.productId === soap.id);
+      await callApi(request, "PATCH", `/product-inventory/${rowB.id}`, { quantity: 4, reason: `${tagText()} تسوية` });
+
+      await page.goto(`/stock-transfers/${transfer.id}`);
+      await page.getByRole("button", { name: "إلغاء التحويل" }).click();
+      await page.getByRole("dialog", { name: "إلغاء التحويل" }).getByRole("button", { name: "إلغاء التحويل" }).click();
+      await expect(
+        page.getByRole("alert").filter({
+          hasText: `البند رقم 1: الكمية المتاحة في المخزن غير كافية — البضاعة لم تعد موجودة كلها في «${warehouseB.name}» (تم بيعها أو تحويلها)`,
+        }),
+      ).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("مُرحّل");
+      await expect(page.locator("main table tbody tr").first()).toHaveClass(/bg-red-50/);
+      expect(await soapStock(request, warehouseA)).toBe(90);
+
+      // Back to 10 in B so afterEach can cancel it.
+      await callApi(request, "PATCH", `/product-inventory/${rowB.id}`, { quantity: 10, reason: `${tagText()} تسوية` });
+    });
   });
 });

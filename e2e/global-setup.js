@@ -15,7 +15,8 @@
 //
 // Paginated Week 2 lists (PAGINATED_LISTS) are read page by page (pageSize 100).
 // Some leftovers are ALLOWED (records the backend never lets anyone delete, like stock movements):
-//   - a NEW quotation with status CONVERTED whose notes contain "e2e-" (a converted quotation stays);
+//   - a NEW quotation (purchase or sales) with status CONVERTED whose notes contain "e2e-" (a converted quotation
+//     stays while its invoice is POSTED / CANCELLED; the tests delete their DRAFT invoices, which frees it);
 //   - a NEW purchase invoice with status POSTED or CANCELLED whose notes contain "e2e-" (only a DRAFT can be
 //     deleted; the tests cancel the ones they posted). DRAFT test invoices are deleted (DELETE /purchase-invoices/:id).
 //   - a NEW purchase return with status POSTED or CANCELLED whose notes contain "e2e-" (same rule as the invoices:
@@ -55,6 +56,7 @@ const PAGINATED_LISTS = [
   "/purchase-quotations",
   "/purchase-invoices",
   "/purchase-returns",
+  "/sales-quotations",
   "/sales-invoices",
   "/sales-returns",
   "/stock-transfers",
@@ -66,14 +68,17 @@ const IGNORED_FIELDS = new Set(["updatedAt", "lastLoginDate", "isExpired"]);
 // The allowed leftovers (see the top of this file): a NEW test document that can never be deleted.
 function isAllowedLeftover(path, record) {
   const isTestDocument = String(record.notes ?? "").includes("e2e-");
-  if (path === "/purchase-quotations") return isTestDocument && record.status === "CONVERTED";
+  if (["/purchase-quotations", "/sales-quotations"].includes(path)) {
+    return isTestDocument && record.status === "CONVERTED";
+  }
+  // A count has no cancel: only a POSTED one can stay.
+  if (path === "/stock-counts") return isTestDocument && record.status === "POSTED";
   const undeletable = [
     "/purchase-invoices",
     "/purchase-returns",
     "/sales-invoices",
     "/sales-returns",
     "/stock-transfers",
-    "/stock-counts",
   ];
   if (undeletable.includes(path)) {
     return isTestDocument && ["POSTED", "CANCELLED"].includes(record.status);

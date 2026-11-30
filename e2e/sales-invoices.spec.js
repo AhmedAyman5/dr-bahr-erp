@@ -22,6 +22,7 @@ import {
   API_DOWN_MESSAGE,
   TEST_DOC_DATE,
   typedDate,
+  addDays,
 } from "./helpers";
 
 const CODE_PATTERN = /SI-\d{4}-\d{6}/;
@@ -33,6 +34,19 @@ function typedToday() {
   const date = new Date();
   const pad = (n) => String(n).padStart(2, "0");
   return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+}
+
+// Today / n days from today as "YYYY-MM-DD" (Cairo time zone).
+function day(offset = 0) {
+  const date = new Date();
+  date.setDate(date.getDate() + offset);
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+}
+
+// The red error text under a form field (not a Select's placeholder option with the same words).
+function fieldError(page, text) {
+  return page.locator("main p.text-red-600", { hasText: text });
 }
 
 function bodyRows(page) {
@@ -125,12 +139,21 @@ test.describe("with backend", () => {
       if (invoice.status === "POSTED") await request.post(`${API_URL}/sales-invoices/${invoice.id}/cancel`, { headers: headers() });
       if (invoice.status === "DRAFT") await request.delete(`${API_URL}/sales-invoices/${invoice.id}`, { headers: headers() });
     }
+    // Sales quotations of the "converted draft" test (ACCEPTED again once its draft invoice is deleted).
+    const quotations = await request.get(`${API_URL}/sales-quotations`, {
+      headers: headers(),
+      params: { search: tagText(), pageSize: 100 },
+    });
+    for (const quotation of (await quotations.json()).data?.items ?? []) {
+      await request.delete(`${API_URL}/sales-quotations/${quotation.id}`, { headers: headers() });
+    }
     await deleteByTag(request, token, "/products", tag);
     await deleteByTag(request, token, "/categories", tag);
     await deleteByTag(request, token, "/item-unit", tag);
     await deleteByTag(request, token, "/inventory", tag);
     await deleteByTag(request, token, "/branch", tag);
-    // The permanent test customer is never deleted.
+    // A tagged customer (list test: DRAFT invoices only, deleted above). The permanent test customer is never deleted.
+    await deleteByTag(request, token, "/customer", tag);
     tag = undefined;
   });
 
@@ -253,5 +276,238 @@ test.describe("with backend", () => {
     const reason = "الكمية المتاحة في المخزن لا تكفي للبنود: 1 — لا يمكن الترحيل الآن";
     await expect(page.locator(`span[title="${reason}"]`)).toHaveCount(1);
     expect(await soapStock(request)).toBe(100);
+  });
+
+  // A DRAFT invoice through the API (notes carry the tag). Default: 2 pieces × 18 نقدي, the permanent customer, 2001.
+  async function createDraft(request, overrides = {}) {
+    return createByApi(request, token, "/sales-invoices", {
+      invoiceDate: TEST_DOC_DATE,
+      paymentType: "CASH",
+      customerId: customer.id,
+      branchId: branch.id,
+      warehouseId: warehouse.id,
+      discountPercent: 0,
+      discountValue: 0,
+      taxPercent: 0,
+      lines: [{ productId: soap.id, itemUnitId: piece.id, quantity: 2, unitPrice: 18 }],
+      ...overrides,
+      notes: `${tagText()} ${overrides.notes ?? "فاتورة"}`,
+    });
+  }
+
+  test("validation: customer, payment, warehouse, ≥ 1 line; due date, paid > net, a foreign currency without a rate; آجل preview", async ({
+    page,
+    request,
+  }) => {
+    let posts = 0;
+    page.on("request", (req) => {
+      if (req.url().startsWith(`${API_URL}/sales-invoices`) && req.method() === "POST") posts += 1;
+    });
+    const currencies = await callApi(request, "GET", "/currency");
+    const foreign = currencies.find((currency) => !currency.isDefault);
+
+    await page.goto("/sales-invoices/new");
+    await expect(page.getByRole("heading", { name: "فاتورة بيع جديدة" })).toBeVisible();
+    await page.getByRole("button", { name: "حفظ" }).click();
+    await expect(page.getByRole("alert").first()).toContainText("راجع الحقول المحددة باللون الأحمر");
+    for (const text of ["اختر العميل", "اختر طريقة الدفع", "اختر الفرع", "اختر المخزن"]) {
+      await expect(fieldError(page, text)).toBeVisible();
+    }
+    await expect(page.getByText("يجب إضافة بند واحد على الأقل")).toBeVisible();
+
+    // آجل: 3 × 18 = 54; paid 20 → المتبقي على العميل 34.
+    await pickSearchOption(page, page.getByRole("combobox", { name: "العميل" }), customer.name, new RegExp(customer.name));
+    await page.getByRole("radio", { name: /آجل/ }).check();
+    await page.getByLabel("الفرع").selectOption(branch.id);
+    await expect(page.getByLabel("المخزن")).toHaveValue(warehouse.id);
+    await pickSearchOption(page, page.getByRole("combobox", { name: "الصنف — البند 1" }), soap.name, new RegExp(soap.name));
+    await page.getByLabel("الكمية — البند 1").fill("3");
+    const totals = page.getByRole("group", { name: "الإجماليات" });
+    await totals.getByLabel("المدفوع").fill("20");
+    await expect(totals).toContainText(/الصافي\s*54.00/);
+    await expect(totals).toContainText(/المتبقي على العميل\s*34.00/);
+
+    // Due date before the invoice date, paid more than the net, a foreign currency without its rate.
+    await page.getByLabel("تاريخ الاستحقاق").fill(typedDate(day(-1)));
+    await totals.getByLabel("المدفوع").fill("60");
+    if (foreign) await page.getByLabel("العملة").selectOption(foreign.id);
+    await page.getByRole("button", { name: "حفظ" }).click();
+    await expect(fieldError(page, "تاريخ الاستحقاق لا يمكن أن يكون قبل تاريخ الفاتورة")).toBeVisible();
+    await expect(totals).toContainText("المدفوع أكبر من صافي الفاتورة");
+    if (foreign) {
+      await expect(page.getByText(`1 ${foreign.name} =`)).toBeVisible();
+      await expect(fieldError(page, "سعر الصرف مطلوب")).toBeVisible();
+    }
+    for (const text of ["اختر العميل", "اختر طريقة الدفع", "اختر المخزن"]) {
+      await expect(fieldError(page, text)).toHaveCount(0);
+    }
+    expect(posts).toBe(0);
+  });
+
+  test("edit a DRAFT: نقدي → آجل with a paid amount, full lines; the server's remaining; a POSTED one is not editable", async ({
+    page,
+    request,
+  }) => {
+    const invoice = await createDraft(request, { notes: "تعديل" });
+    await page.goto(`/sales-invoices/${invoice.id}/edit`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(`تعديل فاتورة البيع ${invoice.code}`);
+    await expect(page.getByRole("radio", { name: /نقدي/ })).toBeChecked();
+    await expect(page.getByLabel("سعر البيع — البند 1")).toHaveValue("18");
+
+    await page.getByLabel("الكمية — البند 1").fill("5");
+    await page.getByRole("radio", { name: /آجل/ }).check();
+    await page.getByRole("group", { name: "الإجماليات" }).getByLabel("المدفوع").fill("40");
+    await page.getByLabel("تاريخ الاستحقاق").fill(typedDate(addDays(TEST_DOC_DATE, 30)));
+
+    const patched = page.waitForRequest(
+      (req) => req.url() === `${API_URL}/sales-invoices/${invoice.id}` && req.method() === "PATCH",
+    );
+    await page.getByRole("button", { name: "حفظ" }).click();
+    const body = (await patched).postDataJSON();
+    expect(body).toMatchObject({
+      paymentType: "CREDIT",
+      paidAmount: 40,
+      dueDate: addDays(TEST_DOC_DATE, 30),
+      discountPercent: 0,
+      discountValue: 0,
+    });
+    expect(body.lines).toEqual([{ productId: soap.id, itemUnitId: piece.id, quantity: 5, unitPrice: 18 }]);
+
+    // 5 × 18 = 90, paid 40 → 50 on the customer.
+    await expect(page).toHaveURL(new RegExp(`/sales-invoices/${invoice.id}$`));
+    await expect(page.getByRole("alert").filter({ hasText: "تم حفظ التعديلات" })).toBeVisible();
+    const totals = page.getByRole("group", { name: "الإجماليات" });
+    await expect(totals).toContainText(/الصافي\s*90.00/);
+    await expect(totals).toContainText(/المتبقي على العميل\s*50.00/);
+
+    // POSTED → the edit URL says why (afterEach cancels it: 2001, the permanent customer).
+    await callApi(request, "POST", `/sales-invoices/${invoice.id}/post`);
+    await page.goto(`/sales-invoices/${invoice.id}/edit`);
+    await expect(page.getByText("لا يمكن تعديل هذه الفاتورة لأن حالتها «مُرحّل»")).toBeVisible();
+    await page.getByRole("link", { name: "عرض التفاصيل" }).click();
+    await expect(page).toHaveURL(new RegExp(`/sales-invoices/${invoice.id}$`));
+    // The details themselves (a details-only button), before afterEach cancels it.
+    await expect(page.getByRole("button", { name: "إلغاء الفاتورة" })).toBeVisible();
+  });
+
+  test("delete a converted DRAFT: the confirm + the list message say the quotation is «مقبول» again", async ({
+    page,
+    request,
+  }) => {
+    const quotation = await createByApi(request, token, "/sales-quotations", {
+      quotationDate: TEST_DOC_DATE,
+      customerId: customer.id,
+      branchId: branch.id,
+      warehouseId: warehouse.id,
+      discountPercent: 0,
+      discountValue: 0,
+      taxPercent: 0,
+      lines: [{ productId: soap.id, itemUnitId: piece.id, quantity: 1, unitPrice: 18 }],
+      notes: `${tagText()} عرض للتحويل`,
+    });
+    for (const status of ["SENT", "ACCEPTED"]) {
+      await callApi(request, "PATCH", `/sales-quotations/${quotation.id}/status`, { status });
+    }
+    const { invoice } = await callApi(request, "POST", `/sales-quotations/${quotation.id}/convert-to-invoice`, {
+      paymentType: "CASH",
+      invoiceDate: TEST_DOC_DATE,
+    });
+
+    await page.goto(`/sales-invoices/${invoice.id}`);
+    await page.getByRole("button", { name: "حذف", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "حذف الفاتورة" });
+    await expect(dialog).toContainText(`هل أنت متأكد من حذف فاتورة البيع ${invoice.code}؟`);
+    await expect(dialog).toContainText(
+      `سيتم حذف الفاتورة وإرجاع عرض السعر ${quotation.code} إلى حالة «مقبول» ليمكن تحويله مرة أخرى.`,
+    );
+    await dialog.getByRole("button", { name: "حذف الفاتورة" }).click();
+    await expect(page).toHaveURL(/\/sales-invoices$/);
+    await expect(
+      page
+        .getByRole("alert")
+        .filter({ hasText: `تم حذف فاتورة البيع ${invoice.code} وعاد عرض السعر ${quotation.code} إلى حالة «مقبول»` }),
+    ).toBeVisible();
+
+    await page.goto(`/sales-quotations/${quotation.id}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("مقبول");
+    await expect(page.getByRole("button", { name: "تحويل لفاتورة" })).toBeVisible();
+  });
+
+  test("list: filters (customer, status, payment type) + search", async ({ page, request }) => {
+    // A tagged customer with two DRAFTs (deleted by afterEach, then the customer) + a POSTED one of the permanent one.
+    const other = await createByApi(request, token, "/customer", { name: `عميل قائمة فواتير ${tag}` });
+    const cash = await createDraft(request, { notes: "نقدي", customerId: other.id, invoiceDate: day(0) });
+    const credit = await createDraft(request, {
+      notes: "آجل",
+      customerId: other.id,
+      paymentType: "CREDIT",
+      paidAmount: 10,
+      invoiceDate: day(0),
+    });
+    const posted = await createDraft(request, { notes: "مرحلة" });
+    await callApi(request, "POST", `/sales-invoices/${posted.id}/post`);
+
+    await page.goto("/sales-invoices");
+    await expect(page.getByRole("heading", { name: "فواتير البيع" })).toBeVisible();
+    const search = page.getByPlaceholder("بحث برقم الفاتورة أو اسم العميل أو الملاحظات");
+    await search.fill(tagText());
+    await expect(bodyRows(page)).toHaveCount(3);
+    await expect(bodyRows(page).filter({ hasText: credit.code })).toContainText("آجل · المتبقي 26.00");
+    await expect(page.getByRole("button", { name: `تعديل ${posted.code}` })).toBeDisabled();
+
+    await page.getByLabel("الحالة").selectOption("POSTED");
+    await expect(bodyRows(page)).toHaveCount(1);
+    await expect(bodyRows(page).first()).toContainText(posted.code);
+    await page.getByLabel("الحالة").selectOption("");
+    await page.getByLabel("طريقة الدفع").selectOption("CREDIT");
+    await expect(bodyRows(page)).toHaveCount(1);
+    await expect(bodyRows(page).first()).toContainText(credit.code);
+    await page.getByLabel("طريقة الدفع").selectOption("");
+    await expect(bodyRows(page)).toHaveCount(3);
+
+    // The customer filter alone (the search cleared): only its two invoices.
+    await search.fill("");
+    await pickSearchOption(page, page.getByRole("combobox", { name: "العميل" }), other.name, new RegExp(other.name));
+    await expect(bodyRows(page)).toHaveCount(2);
+    await expect(bodyRows(page).filter({ hasText: cash.code })).toContainText("نقدي");
+    await expect(bodyRows(page).filter({ hasText: posted.code })).toHaveCount(0);
+    await page.getByRole("button", { name: "مسح الفلاتر" }).first().click();
+    await expect(page.getByRole("combobox", { name: "العميل" })).toHaveValue("كل العملاء");
+  });
+
+  test.describe("expected API errors", () => {
+    test.use({ allowedConsoleErrors: [/status of 400/] });
+
+    test("post refused: the stock left after the draft was saved → INSUFFICIENT_STOCK, line red, then ترحيل disabled", async ({
+      page,
+      request,
+    }) => {
+      const invoice = await createDraft(request, {
+        notes: "رصيد نقص بعد الحفظ",
+        lines: [{ productId: soap.id, itemUnitId: piece.id, quantity: 50, unitPrice: 18 }],
+      });
+      await page.goto(`/sales-invoices/${invoice.id}`);
+      const postButton = page.getByRole("button", { name: "ترحيل", exact: true });
+      await expect(postButton).toBeEnabled();
+
+      // Meanwhile the warehouse loses most of the pieces (تسوية 100 → 10).
+      const rows = await callApi(request, "GET", `/product-inventory/inventory/${warehouse.id}`);
+      const stockRow = rows.find((row) => row.productId === soap.id);
+      await callApi(request, "PATCH", `/product-inventory/${stockRow.id}`, { quantity: 10, reason: `${tagText()} تسوية` });
+
+      await postButton.click();
+      await page.getByRole("dialog", { name: "ترحيل الفاتورة" }).getByRole("button", { name: "ترحيل الفاتورة" }).click();
+      await expect(
+        page.getByRole("alert").filter({ hasText: "البند رقم 1: الكمية المتاحة في المخزن غير كافية" }),
+      ).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("مسودة");
+      await expect(bodyRows(page).first()).toHaveClass(/bg-red-50/);
+      // The silent refresh brings the warning: ترحيل disabled with the reason.
+      await expect(
+        page.getByRole("alert").filter({ hasText: `الكمية المتاحة في «${warehouse.name}» الآن لا تكفي للبنود: 1.` }),
+      ).toBeVisible();
+      await expect(postButton).toBeDisabled();
+      expect(await soapStock(request)).toBe(10);
+    });
   });
 });

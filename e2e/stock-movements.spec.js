@@ -497,7 +497,54 @@ test.describe("mocked API", () => {
       "إلغاء فاتورة شراء",
       "مرتجع شراء",
       "إلغاء مرتجع شراء",
+      "بيع",
+      "إلغاء فاتورة بيع",
+      "مرتجع بيع",
+      "إلغاء مرتجع بيع",
+      "تحويل صادر",
+      "تحويل وارد",
+      "إلغاء تحويل صادر",
+      "إلغاء تحويل وارد",
     ]);
+  });
+
+  test("Week 3 types: بيع red, تحويل وارد green, تسوية جرد without its reason; SI / SR / ST / SC numbers are links", async ({
+    page,
+  }) => {
+    const doc = (type, sourceId, sourceCode) => ({ sourceType: type, sourceId, sourceCode });
+    await openPage(page, [
+      movement("m1", { type: "SALE", quantity: "-24", totalCost: "-240", balanceAfter: "76", ...doc("SI", "si1", "SI-2026-000001") }),
+      movement("m2", { type: "SALE_RETURN", quantity: "12", totalCost: "120", balanceAfter: "88", ...doc("SR", "sr1", "SR-2026-000001") }),
+      movement("m3", { type: "TRANSFER_IN", quantity: "24", totalCost: "240", balanceAfter: "112", ...doc("ST", "st1", "ST-2026-000001") }),
+      movement("m4", {
+        type: "ADJUSTMENT",
+        quantity: "-2",
+        totalCost: "-20",
+        balanceAfter: "110",
+        reason: "جرد SC-2026-000001",
+        ...doc("SC", "sc1", "SC-2026-000001"),
+      }),
+    ]);
+
+    const rows = bodyRows(page);
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0).getByText("بيع", { exact: true })).toHaveClass(/bg-red-50/);
+    await expect(rows.nth(1).getByText("مرتجع بيع", { exact: true })).toHaveClass(/bg-green-50/);
+    await expect(rows.nth(2).getByText("تحويل وارد", { exact: true })).toHaveClass(/bg-green-50/);
+    // A count's adjustment: "تسوية جرد" (gray); its reason "جرد SC-…" is hidden (the number says it).
+    await expect(rows.nth(3).getByText("تسوية جرد", { exact: true })).toHaveClass(/bg-slate-100/);
+    await expectStackedCell(rows.nth(3).getByRole("cell").nth(3), "تسوية جرد", "SC-2026-000001");
+    await expect(page.getByText("جرد SC-2026-000001")).toHaveCount(0);
+
+    const links = [
+      ["SI-2026-000001", "/sales-invoices/si1"],
+      ["SR-2026-000001", "/sales-returns/sr1"],
+      ["ST-2026-000001", "/stock-transfers/st1"],
+      ["SC-2026-000001", "/stock-counts/sc1"],
+    ];
+    for (const [index, [code, href]] of links.entries()) {
+      await expect(rows.nth(index).getByRole("cell").nth(3).getByRole("link", { name: code })).toHaveAttribute("href", href);
+    }
   });
 
   test('dates: "25/11/2026" sends the Cairo day boundaries; a movement at 01:30 Cairo shows on the 25th', async ({

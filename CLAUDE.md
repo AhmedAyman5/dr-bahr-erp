@@ -447,6 +447,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 0 | — | Foundation (core, UI kit, layout, login) | ✅ |
 | 1 | `doc/week1/` | Branches, Inventories, Categories, Item Units, Customers, Suppliers, Products, Product Stock, Employees, Users | ✅ |
 | 2 | `doc/week2/` | Week 1 changes, Currencies, Product units, Stock movements + Item card, Purchase quotations / invoices / returns; closing refactor (shared document pieces, lazy pages) | ✅ |
-| 3 | `doc/week3/` | Week 3 prep (old screens, movement types), Sales quotations, Sales invoices, Sales returns, Stock transfers, Stock counts ✅; the week-end test task — left | ⬜ |
+| 3 | `doc/week3/` | Week 3 prep (old screens, movement types), Sales quotations, Sales invoices, Sales returns, Stock transfers, Stock counts — pages done, week-end test done (24 new tests, full suite 403 green) | ✅ |
 
 Update this table when a page is finished.

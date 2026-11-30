@@ -77,9 +77,10 @@ test.describe("getErrorMessage", () => {
     expect(getErrorMessage(apiError("ALREADY_EXISTS", "code"))).toBe("تعذر إنشاء كود تلقائي، اضغط حفظ مرة أخرى");
     // Other fields keep the general text.
     expect(getErrorMessage(apiError("ALREADY_EXISTS", "barcode"))).toBe("الباركود مستخدم بالفعل، اختر قيمة أخرى");
-    // The same field inside a document line is NOT the stock message (SERVICE lines are allowed).
+    // The same field inside a document line is NOT the stock message: only a stock transfer sends it on a line
+    // (a SERVICE product can't be transferred; sales / purchase lines allow SERVICE).
     expect(getErrorMessage(apiError("BAD_REQUEST", "lines.0.productId"))).toBe(
-      "البند رقم 1: لا يمكن تنفيذ الطلب، راجع البيانات وحاول مرة أخرى",
+      "البند رقم 1: لا يمكن تحويل صنف خدمي (ليس له مخزون)",
     );
   });
 
@@ -216,8 +217,18 @@ test.describe("Week 2 enums", () => {
       "PURCHASE_CANCEL",
       "PURCHASE_RETURN",
       "PURCHASE_RETURN_CANCEL",
+      // Week 3: sales + transfers (14 types).
+      "SALE",
+      "SALE_CANCEL",
+      "SALE_RETURN",
+      "SALE_RETURN_CANCEL",
+      "TRANSFER_OUT",
+      "TRANSFER_IN",
+      "TRANSFER_OUT_CANCEL",
+      "TRANSFER_IN_CANCEL",
     ]);
     expect(getLabel(MOVEMENT_TYPES, "PURCHASE_CANCEL")).toBe("إلغاء فاتورة شراء");
+    expect(getLabel(MOVEMENT_TYPES, "TRANSFER_IN")).toBe("تحويل وارد");
     expect(getLabel(MOVEMENT_TYPES, "UNKNOWN")).toBe("-");
   });
 });

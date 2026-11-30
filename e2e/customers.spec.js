@@ -467,6 +467,53 @@ test.describe("mocked API", () => {
     });
   });
 
+  test.describe("delete error", () => {
+    test.use({ allowedConsoleErrors: [/status of 400/] });
+
+    test("a customer with sales invoices → لا يمكن حذف العميل لأن عليه فواتير بيع; the row stays", async ({ page }) => {
+      await setFakeSession(page);
+      await mockCustomers(page, 200, {
+        message: "Customers returned successfully",
+        data: [
+          {
+            id: "c1",
+            code: "CUS-000001",
+            name: "صيدلية الشفاء",
+            taxNumber: null,
+            commercialRecord: null,
+            phone: null,
+            address: null,
+            creditLimit: "0",
+            openingBalance: "0",
+            createdAt: "2026-11-21T10:00:00.000Z",
+            updatedAt: "2026-11-21T10:00:00.000Z",
+            deletedAt: null,
+          },
+        ],
+      });
+      await page.route(
+        (url) => url.pathname === "/customer/c1",
+        (route) =>
+          route.fulfill({
+            status: 400,
+            headers: { "Access-Control-Allow-Origin": "*" },
+            json: {
+              statusCode: 400,
+              message: "Customer is used by 2 sales invoice(s) and cannot be deleted",
+              error: "Bad Request",
+              code: "BAD_REQUEST",
+              field: null,
+            },
+          }),
+      );
+      await page.goto("/customers");
+      await page.getByRole("button", { name: "حذف صيدلية الشفاء" }).click();
+      await page.getByRole("dialog", { name: "حذف العميل" }).getByRole("button", { name: "حذف العميل" }).click();
+      await expect(page.getByRole("alert").filter({ hasText: "لا يمكن حذف العميل لأن عليه فواتير بيع" })).toBeVisible();
+      await expect(rowWith(page, "صيدلية الشفاء")).toHaveCount(1);
+    });
+  });
+
   test("empty list shows EmptyState with the add button", async ({ page }) => {
     await setFakeSession(page);
     await mockCustomers(page, 200, { message: "Customers returned successfully", data: [] });
