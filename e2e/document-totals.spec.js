@@ -101,6 +101,19 @@ test.describe("document lines", () => {
     expect(check({ discountType: "percent", discount: "101" }).discount).toBe("النسبة يجب أن تكون بين 0 و 100");
   });
 
+  test("lines without prices (stock transfer): requirePrice false skips the price and discount checks", () => {
+    const base = { ...newLine(), productId: "p1", itemUnitId: "u1", quantity: "2" };
+    const check = (changes) => validateLines([{ ...base, ...changes }], { requirePrice: false }).errors[0];
+    expect(check({})).toEqual({});
+    expect(check({ discount: "abc" })).toEqual({});
+    expect(check({ quantity: "" }).quantity).toBe("الكمية مطلوبة");
+    expect(check({ productId: "" }).productId).toBe("اختر الصنف");
+    // A row with only an empty price is still an empty row.
+    expect(validateLines([newLine()], { requirePrice: false }).filledCount).toBe(0);
+    // The default still requires the price.
+    expect(validateLines([base]).errors[0].price).toBe("السعر مطلوب");
+  });
+
   test("validatePercent", () => {
     expect(validatePercent("")).toBe("");
     expect(validatePercent("14")).toBe("");

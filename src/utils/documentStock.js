@@ -6,6 +6,7 @@
 //   the details: getShortLines). Its linked rows stay in pages/PurchaseReturns/returnStock.js (linkedStockItems).
 // - pages/SalesInvoices (InvoiceEditor: toStockMap, piecesByProduct, getShortProducts, freeStockItems;
 //   the details: getShortLines).
+// - pages/StockTransfers (TransferEditor: the same four on "من مخزن"; the details: getShortLines).
 import { roundHalfUp, toNumber } from "./documentTotals";
 
 // The stock rows of a warehouse (GET /product-inventory/inventory/:id) → Map productId → { quantity, costPrice }

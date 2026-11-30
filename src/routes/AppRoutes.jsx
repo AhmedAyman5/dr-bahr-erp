@@ -45,6 +45,9 @@ const SalesInvoices = lazy(() => import("../pages/SalesInvoices/SalesInvoices"))
 const SalesReturnDetails = lazy(() => import("../pages/SalesReturns/SalesReturnDetails"));
 const SalesReturnForm = lazy(() => import("../pages/SalesReturns/SalesReturnForm"));
 const SalesReturns = lazy(() => import("../pages/SalesReturns/SalesReturns"));
+const StockTransferDetails = lazy(() => import("../pages/StockTransfers/StockTransferDetails"));
+const StockTransferForm = lazy(() => import("../pages/StockTransfers/StockTransferForm"));
+const StockTransfers = lazy(() => import("../pages/StockTransfers/StockTransfers"));
 const SalesQuotationDetails = lazy(() => import("../pages/SalesQuotations/SalesQuotationDetails"));
 const SalesQuotationForm = lazy(() => import("../pages/SalesQuotations/SalesQuotationForm"));
 const SalesQuotations = lazy(() => import("../pages/SalesQuotations/SalesQuotations"));
@@ -112,6 +115,10 @@ const router = createBrowserRouter(
           <Route path="sales-returns/new" element={<SalesReturnForm key="new" />} />
           <Route path="sales-returns/:id" element={<SalesReturnDetails />} />
           <Route path="sales-returns/:id/edit" element={<SalesReturnForm key="edit" />} />
+          <Route path="stock-transfers" element={<StockTransfers />} />
+          <Route path="stock-transfers/new" element={<StockTransferForm key="new" />} />
+          <Route path="stock-transfers/:id" element={<StockTransferDetails />} />
+          <Route path="stock-transfers/:id/edit" element={<StockTransferForm key="edit" />} />
           <Route path="customers" element={<Customers />} />
           <Route path="suppliers" element={<Suppliers />} />
           <Route path="employees" element={<Employees />} />

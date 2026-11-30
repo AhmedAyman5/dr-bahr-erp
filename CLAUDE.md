@@ -35,6 +35,7 @@ Backend (Ahmed runs it, from `../backend`): `docker compose up -d` → API on `h
 - 6 sales quotations "عرض بيع تجريبي N — …" (Week 3, demo customers): DRAFT, SENT, SENT expired, ACCEPTED, REJECTED, CONVERTED (→ one demo DRAFT sales invoice, نقدي, dated today; never posted, so no stock moves; never the LOW products);
 - 4 sales invoices "فاتورة بيع تجريبية N — …" (Week 3, after the purchase returns): POSTED آجل partly paid (5 % + 14 % tax), POSTED نقدي (+ a SERVICE line), CANCELLED, DRAFT (today); price = wholesale × the unit factor, default currency; posting takes a few cartons out of demo warehouses that have them (never the LOW products);
 - 3 sales returns "مرتجع بيع تجريبي N — …" (Week 3, after the sales invoices, found by paging the list + notes): POSTED from sales invoice 1, DRAFT from sales invoice 2, CANCELLED from sales invoice 1 (1 carton / box each; reason = a chip text).
+- 3 stock transfers "تحويل تجريبي N — …" (Week 3, after the sales returns, found by `?search=` + notes): POSTED العبور (Cairo) → سموحة (Alexandria), DRAFT العبور → مدينة نصر, CANCELLED برج العرب → المنصورة (small quantities the source has, never the LOW products).
 
 Idempotent: it only creates what is missing (looked up by name / code / national ID / username / product + unit / notes; returns: every page of the list, no search), never edits or deletes, never touches EGP or `admin`; a document left half way is moved on with its own actions (status / convert / post / cancel).
 
@@ -124,7 +125,7 @@ src/
 │   └── fontSize.js · labels.js (enums + Arabic labels, getBalanceSide) · money.js (validateMoney, toMoneyNumber)
 └── pages/               # one folder per page (§5): Branches = reference CRUD page, StockMovements = first paginated
                          #   list, ItemCard, PurchaseQuotations = reference DOCUMENT page, PurchaseInvoices, PurchaseReturns,
-                         #   SalesQuotations, SalesInvoices, SalesReturns
+                         #   SalesQuotations, SalesInvoices, SalesReturns, StockTransfers
 ```
 
 Do not add new top-level folders without asking.
@@ -231,6 +232,12 @@ pages/PurchaseQuotations/
 - NO stock hint / `documentStock` (the goods come IN). Refund "المبلغ المردود للعميل" (≥ 0, ≤ the preview net). Post confirm: back "بنفس التكلفة التي خرجت بها في الفاتورة"; cancel: out again at the current average (INSUFFICIENT_STOCK → "تم بيع جزء من البضاعة الراجعة…").
 - Costs read only on POSTED / CANCELLED: "تكلفة القطعة" / "تكلفة البند" under each STOCK line's price + "تكلفة البضاعة الراجعة" (totalCost) in ReturnInfo, default currency. The invoice no longer POSTED → amber alert, حفظ / ترحيل disabled (like purchase).
 
+**Stock transfers — what they add** (week3flow W3-15 … W3-17, §6.4; stock-transfers.txt): `pages/StockTransfers`, the sales invoice structure without customer / payment / currency / price level / totals:
+- ONE step: DRAFT → POSTED (out of "من مخزن" AND into "إلى مخزن" at the same moment, at the source's average) → CANCELLED (back at the same cost; INSUFFICIENT_STOCK when the destination no longer has them). No "in transit" / "received". Confirms name both warehouses; "إلغاء التحويل" + `cancelLabel: "رجوع"`.
+- Header: تاريخ التحويل · من مخزن · إلى مخزن (every warehouse of every branch, "<مخزن> — <فرع>"; "إلى مخزن" never lists the chosen "من مخزن"; a matching "من" clears "إلى") · ملاحظات. Body `{ transferDate, fromWarehouseId, toWarehouseId, notes, lines: [{ productId, itemUnitId, quantity, notes? }] }` — never a price / cost.
+- Lines: `LinesTable showPrice={false} showBaseQuantity`, STOCK products only, `validateLines(lines, { requirePrice: false })`; the `StockHint` of "من مخزن" under each product (amber, never blocks). DRAFT details: `getShortLines` → amber alert + ترحيل disabled. No TotalsBox.
+- Costs read only on POSTED / CANCELLED: "تكلفة القطعة" (unitCost, no per-line total: the server sends none) + "قيمة التحويل" (totalCost) in TransferInfo and the list, default currency. The line error `BAD_REQUEST` + `lines.N.productId` = "لا يمكن تحويل صنف خدمي" (`LINE_CODE_FIELD_AR`: only transfers send it).
+
 ### Adding a new page — checklist
 
 1. Read the module doc(s) in `../backend/doc/`.
@@ -310,14 +317,14 @@ Always check these folders before writing UI; reuse instead of re-creating. Usag
 | `Alert` · `LoadingState` · `ErrorState` · `EmptyState` | inline messages · the page states (ErrorState has a retry) |
 | `BalanceCell` · `BalancePreview` | balance in a table (amount + مدين / دائن badge + meaning) · live preview under a balance input |
 | `StatusBadge` · `MovementTypeBadge` | document status (`status="POSTED"` → "مُرحّل", `expired` → "منتهي") · movement type (IN green, OUT red, تسوية gray; optional `sourceType`: ADJUSTMENT + "SC" → "تسوية جرد") |
-| `SourceDocumentLink` · `ItemCardButton` | a movement's document number (PI / PR / SI / SR → a link, others plain, none "-") · the "كارت الصنف" icon of a row (`productId`, `warehouseId`, `label`) |
+| `SourceDocumentLink` · `ItemCardButton` | a movement's document number (PI / PR / SI / SR / ST → a link, others plain, none "-") · the "كارت الصنف" icon of a row (`productId`, `warehouseId`, `label`) |
 | `Pagination` · `UnsavedChangesDialog` | "إجمالي: N", 20 / 50 / 100, "صفحة X من Y", السابق / التالي · the question of `useUnsavedChanges` (red "تجاهل التغييرات" / "البقاء في الصفحة") |
 
 **`components/documents/`** — presentational, never import the API (the page passes data + callbacks):
 
 | Component | Use |
 | --- | --- |
-| `LinesTable` | the editable lines: الصنف (SearchSelect: name / code / barcode) · الوحدة (primary first, "كرتونة (12 قطعة)") · الكمية · `priceLabel` · خصم البند (% / مبلغ, `showDiscount`) · `extraColumns` · الإجمالي (preview) · delete. `lines`, `onChange`, `products`, `unitsByProduct` + `onLoadUnits`, `errors`, `highlightIndex` (red row, scrolled into view), `disabled`, `showBaseQuantity` ("= 120 قطعة"), `renderLineDetails` (fields UNDER the product), `getLineLinks` ("+ …" links). Built on DataTable. Its own parts: `LineDiscountInput`, `LineNotesInput` (also InvoiceReturnLines) |
+| `LinesTable` | the editable lines: الصنف (SearchSelect: name / code / barcode) · الوحدة (primary first, "كرتونة (12 قطعة)") · الكمية · `priceLabel` · خصم البند (% / مبلغ, `showDiscount`; `showPrice={false}` hides price + discount + الإجمالي: transfers, validated with `validateLines(lines, { requirePrice: false })`) · `extraColumns` · الإجمالي (preview) · delete. `lines`, `onChange`, `products`, `unitsByProduct` + `onLoadUnits`, `errors`, `highlightIndex` (red row, scrolled into view), `disabled`, `showBaseQuantity` ("= 120 قطعة"), `renderLineDetails` (fields UNDER the product), `getLineLinks` ("+ …" links). Built on DataTable. Its own parts: `LineDiscountInput`, `LineNotesInput` (also InvoiceReturnLines) |
 | `TotalsBox` | الإجمالي · الخصم · الضريبة · الصافي (money in `<span dir="ltr">`); details = the server's values; `editor` = discount (نسبة / مبلغ) + tax inputs ("معاينة"); `extraRows` (`{ key, label, value, strong?, hint? }` or an input row); `currencyCaption` (default "المبالغ بالعملة الأساسية"); linked return: `preview` + `ratesNote` |
 | `DocumentActions` | `[{ key, label, icon, variant, to \| onClick, confirm?, disabled?, title? }]`; `confirm.cancelLabel` (default "إلغاء"); `disabled` + `title` = visible but unusable, reason as tooltip; all disabled while one runs; the page shows errors |
 | `DocumentRowActions` | a list row's عرض + تعديل (disabled with `blockedTitle` when not editable) |
@@ -434,6 +441,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 0 | — | Foundation (core, UI kit, layout, login) | ✅ |
 | 1 | `doc/week1/` | Branches, Inventories, Categories, Item Units, Customers, Suppliers, Products, Product Stock, Employees, Users | ✅ |
 | 2 | `doc/week2/` | Week 1 changes, Currencies, Product units, Stock movements + Item card, Purchase quotations / invoices / returns; closing refactor (shared document pieces, lazy pages) | ✅ |
-| 3 | `doc/week3/` | Week 3 prep (old screens, movement types), Sales quotations, Sales invoices, Sales returns ✅; stock transfers, stock counts — in progress | ⬜ |
+| 3 | `doc/week3/` | Week 3 prep (old screens, movement types), Sales quotations, Sales invoices, Sales returns, Stock transfers ✅; stock counts — in progress | ⬜ |
 
 Update this table when a page is finished.

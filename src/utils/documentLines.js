@@ -171,7 +171,8 @@ export function validatePercent(text) {
 }
 
 // The errors of one (non-empty) line: { productId?, itemUnitId?, quantity?, price?, discount?, notes? }.
-function validateLine(line) {
+// requirePrice false (a document without prices, e.g. a stock transfer): no price / discount checks.
+function validateLine(line, requirePrice) {
   const errors = {};
   if (!line.productId) errors.productId = "اختر الصنف";
   if (!line.itemUnitId) errors.itemUnitId = "اختر الوحدة";
@@ -184,14 +185,16 @@ function validateLine(line) {
     else if (Number(line.quantity) <= 0) errors.quantity = "الكمية يجب أن تكون أكبر من صفر";
   }
 
-  if (isBlank(line.price)) {
+  if (!requirePrice) {
+    // No price and no line discount on this document.
+  } else if (isBlank(line.price)) {
     errors.price = "السعر مطلوب";
   } else {
     const error = validateMoney(line.price, { min: 0, ...DECIMALS_4 });
     if (error) errors.price = error;
   }
 
-  if (!isBlank(line.discount)) {
+  if (requirePrice && !isBlank(line.discount)) {
     if (line.discountType === "percent") {
       const error = validatePercent(line.discount);
       if (error) errors.discount = error;
@@ -214,8 +217,9 @@ function validateLine(line) {
 // Validates every non-empty line.
 // → { errors: [ {...} per row ({} for a valid or empty row) ], filledCount, hasErrors }
 // filledCount === 0 → the page shows "يجب إضافة بند واحد على الأقل".
-export function validateLines(lines) {
-  const errors = lines.map((line) => (isEmptyLine(line) ? {} : validateLine(line)));
+// { requirePrice: false } → a document without prices (stock transfer): price and discount are not checked.
+export function validateLines(lines, { requirePrice = true } = {}) {
+  const errors = lines.map((line) => (isEmptyLine(line) ? {} : validateLine(line, requirePrice)));
   return {
     errors,
     filledCount: lines.filter((line) => !isEmptyLine(line)).length,

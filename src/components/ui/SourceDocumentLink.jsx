@@ -3,6 +3,7 @@
 //   sourceType "PR" (purchase return)  → a link to /purchase-returns/:sourceId
 //   sourceType "SI" (sales invoice)    → a link to /sales-invoices/:sourceId
 //   sourceType "SR" (sales return)     → a link to /sales-returns/:sourceId
+//   sourceType "ST" (stock transfer)   → a link to /stock-transfers/:sourceId
 //   another document type (no page yet) → the number as plain text
 //   no document (OPENING / ADJUSTMENT) → "-"
 // Usage: <SourceDocumentLink movement={row} />   (row: sourceType, sourceId, sourceCode)
@@ -10,7 +11,13 @@ import { Link } from "react-router-dom";
 import { formatSourceCode } from "../../utils/format";
 
 // The document types that have a details page.
-const DOCUMENT_PAGES = { PI: "/purchase-invoices", PR: "/purchase-returns", SI: "/sales-invoices", SR: "/sales-returns" };
+const DOCUMENT_PAGES = {
+  PI: "/purchase-invoices",
+  PR: "/purchase-returns",
+  SI: "/sales-invoices",
+  SR: "/sales-returns",
+  ST: "/stock-transfers",
+};
 
 function SourceDocumentLink({ movement }) {
   const text = formatSourceCode(movement);

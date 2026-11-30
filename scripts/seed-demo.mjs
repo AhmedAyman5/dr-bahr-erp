@@ -16,7 +16,9 @@
 // and 4 sales invoices "فاتورة بيع تجريبية N" (POSTED آجل partly paid, POSTED نقدي, CANCELLED, DRAFT: posting takes
 // a few cartons OUT of demo warehouses that have them, never the 4 LOW products) and 3 sales returns "مرتجع بيع
 // تجريبي N" (POSTED from invoice 1, DRAFT from invoice 2, CANCELLED from invoice 1: 1 carton / box each, the goods
-// come back IN at the cost they left with).
+// come back IN at the cost they left with) and 3 stock transfers "تحويل تجريبي N" (POSTED Cairo → Alexandria branch,
+// DRAFT between two Cairo warehouses, CANCELLED: posting moves a few pieces / cartons from a demo warehouse that has
+// them to another at the source's average cost, never the 4 LOW products).
 //
 // Needs the backend running (../backend: docker compose up -d). The API URL comes from
 // VITE_API_URL in .env.local (fallback http://localhost:3000).
@@ -511,6 +513,31 @@ const SALES_RETURNS = [
     status: "CANCELLED", date: -1, reason: "صنف غير مطابق",
     invoice: "فاتورة بيع تجريبية 1 — منظفات (آجل، مدفوع جزئيًا)",
     lines: [["كلور 1 لتر", "كرتونة", 1]],
+  },
+];
+
+// Stock transfers (التحويلات المخزنية, Week 3): found again by their notes (?search=). status = where the transfer
+// ends: created DRAFT, then posted (out of `from` and into `to` at the same moment, at the source's average cost)
+// and, for CANCELLED, cancelled (the pieces go back) — INVOICE_STEPS. Small quantities of products the source HAS;
+// never the 4 LOW products. lines: [product, unit name, quantity]; no prices. date = days from today (≤ today).
+const STOCK_TRANSFERS = [
+  {
+    notes: "تحويل تجريبي 1 — تزويد فرع آخر (مُرحّل)",
+    status: "POSTED", date: -4, from: W_OBOUR, to: W_SMOUHA, // فرع القاهرة → فرع الإسكندرية
+    lines: [
+      ["شامبو 400 مل", "قطعة", 12],
+      ["كلور 1 لتر", "كرتونة", 2],
+    ],
+  },
+  {
+    notes: "تحويل تجريبي 2 — بين مخزنين (مسودة)",
+    status: "DRAFT", date: 0, from: W_OBOUR, to: W_NASR, // the same branch
+    lines: [["معجون أسنان 100 مل", "دستة", 2]],
+  },
+  {
+    notes: "تحويل تجريبي 3 — تحويل بالخطأ (ملغي)",
+    status: "CANCELLED", date: -6, from: W_BORG, to: W_MANSOURA,
+    lines: [["مكرونة 400 جم", "قطعة", 50]],
   },
 ];
 
@@ -1275,6 +1302,71 @@ async function seedSalesReturns() {
   }
 }
 
+const transferReport = [];
+
+// Stock transfers: looked up by their notes; a missing one is created (DRAFT, the body built like stockTransfersApi.js)
+// and moved to its status: posted (out of the source, into the destination) and, for CANCELLED, cancelled (back).
+// One left half way by an earlier run (e.g. still DRAFT) is moved on; never edited.
+async function seedStockTransfers(warehouses, products) {
+  for (const entry of STOCK_TRANSFERS) {
+    const found = await get(`/stock-transfers?search=${encodeURIComponent(entry.notes)}&pageSize=100`);
+    let transfer = found.items.find((item) => item.notes === entry.notes);
+    // What the transfer moves, for the report: "24 كلور… مخزن أ → مخزن ب" per line.
+    let moves = [];
+
+    if (transfer) {
+      count("stock transfers", "existed");
+    } else {
+      const from = warehouses.get(entry.from);
+      const to = warehouses.get(entry.to);
+      if (!from || !to) {
+        count("stock transfers", "skipped", `${entry.notes}: a warehouse is missing`);
+        continue;
+      }
+      const lines = [];
+      for (const [productName, unitName, quantity] of entry.lines) {
+        const product = products.get(productName);
+        const itemUnitId = product && (await unitId(product, unitName));
+        if (!itemUnitId) break;
+        lines.push({ productId: product.id, itemUnitId, quantity });
+      }
+      if (lines.length !== entry.lines.length) {
+        count("stock transfers", "skipped", `${entry.notes}: a product or its unit is missing`);
+        continue;
+      }
+      transfer = await post("/stock-transfers", {
+        transferDate: localDay(entry.date),
+        fromWarehouseId: from.id,
+        toWarehouseId: to.id,
+        notes: entry.notes,
+        lines,
+      });
+      count("stock transfers", "created");
+    }
+
+    // Move it on to its final status (only the steps it has not done yet).
+    const steps = INVOICE_STEPS[entry.status];
+    const done = ["DRAFT", "POSTED", "CANCELLED"].indexOf(transfer.status);
+    for (const step of steps.slice(Math.max(done, 0))) {
+      const moved = await call("POST", `/stock-transfers/${transfer.id}/${step}`).catch((error) => {
+        count("stock transfers", "skipped", `${entry.notes}: ${step} failed (${error.body?.code} ${error.body?.field})`);
+        return null;
+      });
+      if (!moved) break;
+      transfer = moved;
+      const [source, target] =
+        step === "post"
+          ? [transfer.fromWarehouse?.name, transfer.toWarehouse?.name]
+          : [transfer.toWarehouse?.name, transfer.fromWarehouse?.name];
+      moves = moves.concat(
+        transfer.lines.map((line) => `${Number(line.baseQuantity)} ${line.product?.name} ${source} → ${target}`),
+      );
+    }
+    const moved = moves.length > 0 ? `  [stock: ${moves.join(" · ")}]` : "";
+    transferReport.push(`${transfer.code}  ${transfer.status.padEnd(9)} ${entry.notes}${moved}`);
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 const MODULE_AR = {
@@ -1296,6 +1388,7 @@ const MODULE_AR = {
   "sales quotations": "عروض أسعار البيع",
   "sales invoices": "فواتير البيع",
   "sales returns": "مرتجعات البيع",
+  "stock transfers": "التحويلات المخزنية",
 };
 
 function printSummary() {
@@ -1336,6 +1429,10 @@ function printSummary() {
     console.log("\nمرتجعات البيع التجريبية — demo sales returns:");
     for (const line of salesReturnReport) console.log(`  ${line}`);
   }
+  if (transferReport.length > 0) {
+    console.log("\nالتحويلات المخزنية التجريبية — demo stock transfers:");
+    for (const line of transferReport) console.log(`  ${line}`);
+  }
 }
 
 async function main() {
@@ -1369,6 +1466,8 @@ async function main() {
   await seedSalesInvoices(customers, branches, warehouses, products);
   // Sales returns: invoices 1 and 2 must be POSTED; posting brings 1 carton / box back IN.
   await seedSalesReturns();
+  // Stock transfers: after the sales documents (the stock they leave); posting moves a few pieces between warehouses.
+  await seedStockTransfers(warehouses, products);
 
   printSummary();
 }

@@ -13,6 +13,7 @@
 //     highlightIndex={rowWithServerError} // red row + scrolled into view (a server "lines.N" error), or null
 //     priceLabel="سعر الوحدة"             // the price column (decided per document; a long one wraps)
 //     showDiscount                        // false → no line discount column (returns)
+//     showPrice                           // false → no price, line discount or الإجمالي column (stock transfers)
 //     showBaseQuantity                    // gray "= 120 قطعة" under the quantity (invoices: stock is in pieces)
 //     extraColumns={[]}                   // more inputs before الإجمالي: { key, label, render(line, index, update) }
 //     renderLineDetails={(line, index, update) => <LineExpiryFields ... />} // more fields UNDER the product
@@ -31,6 +32,8 @@
 // - "إضافة بند" adds an empty row and focuses its product. There is always at least one row. Removing a row with
 //   data asks first; an empty row is removed directly. Completely empty rows are ignored on save.
 // - الإجمالي: live preview (utils/documentTotals). The server computes the real totals.
+// - showPrice={false}: a document without prices (stock transfer): product, unit, quantity (+ "= 24 قطعة"), notes,
+//   renderLineDetails and delete only; validate it with validateLines(lines, { requirePrice: false }).
 // - Fits 1280×720 at font size متوسط; when it overflows (كبير) DataTable's fade + sticky delete column work.
 import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
@@ -47,6 +50,8 @@ import { getBaseQuantityText, getUnitOptions, isEmptyLine, newLine } from "../..
 import { formatMoney4 } from "../../utils/format";
 
 const DECIMAL_INPUT = { inputMode: "decimal", dir: "ltr", autoComplete: "off" };
+// The columns of a document with prices (hidden by showPrice={false}).
+const PRICE_COLUMN_KEYS = ["price", "discount", "total"];
 const LINK_CLASSES =
   "rounded text-xs text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40";
 
@@ -74,6 +79,7 @@ function LinesTable({
   highlightIndex = null,
   priceLabel = "سعر الوحدة",
   showDiscount = true,
+  showPrice = true,
   showBaseQuantity = false,
   extraColumns = [],
   renderLineDetails,
@@ -289,12 +295,13 @@ function LinesTable({
       },
     },
   ];
+  const shownColumns = showPrice ? columns : columns.filter((column) => !PRICE_COLUMN_KEYS.includes(column.key));
 
   return (
     <div ref={containerRef}>
       <DataTable
         dense
-        columns={columns}
+        columns={shownColumns}
         rows={lines}
         rowKey="key"
         rowClassName={(_, index) => `align-top ${index === highlightIndex ? "bg-red-50" : ""}`}

@@ -1,0 +1,183 @@
+// Stock transfers (التحويلات المخزنية) — the list. Paginated on the server (usePaginatedData) with filters; the form
+// and the details are their own pages. Newest transferDate first. Posting a transfer moves its goods from one
+// warehouse to the other in ONE step (details).
+//
+// Filters: search (code / notes, waits 400 ms after typing), من مخزن, إلى مخزن, status, date range (transferDate is
+// a DATE-ONLY column: plain "YYYY-MM-DD", see utils/dates.js). A success message from another view (e.g. after a
+// delete) arrives through the router state.
+import { useState } from "react";
+import { Plus } from "lucide-react";
+import PageHeader from "../../components/layout/PageHeader";
+import Alert from "../../components/ui/Alert";
+import Button from "../../components/ui/Button";
+import ClearFiltersButton from "../../components/ui/ClearFiltersButton";
+import DateRangeInputs from "../../components/ui/DateRangeInputs";
+import EmptyState from "../../components/ui/EmptyState";
+import ErrorState from "../../components/ui/ErrorState";
+import LoadingState from "../../components/ui/LoadingState";
+import Pagination from "../../components/ui/Pagination";
+import SearchInput from "../../components/ui/SearchInput";
+import Select from "../../components/ui/Select";
+import useDateRangeFilter from "../../hooks/useDateRangeFilter";
+import useDebouncedCallback from "../../hooks/useDebouncedCallback";
+import useLoadData from "../../hooks/useLoadData";
+import usePaginatedData from "../../hooks/usePaginatedData";
+import useRouteMessage from "../../hooks/useRouteMessage";
+import { getDefaultCurrency } from "../../utils/documents";
+import { DOCUMENT_STATUSES } from "../../utils/labels";
+import { getBranches, getCurrencies, getInventories, getStockTransfers } from "./stockTransfersApi";
+import { toWarehouseOptions } from "./transferForm";
+import TransfersTable from "./components/TransfersTable";
+
+const NO_FILTERS = {
+  search: "",
+  fromWarehouseId: "",
+  toWarehouseId: "",
+  status: "",
+  dateFrom: "",
+  dateTo: "",
+};
+
+// The warehouse filters (with their branch names) + the default currency symbol (قيمة التحويل), loaded together.
+async function loadFilterLists() {
+  const [inventories, branches, currencies] = await Promise.all([getInventories(), getBranches(), getCurrencies()]);
+  const defaultCurrency = getDefaultCurrency(currencies);
+  return {
+    warehouseOptions: toWarehouseOptions(inventories, branches),
+    defaultSymbol: defaultCurrency?.symbol || defaultCurrency?.code || "",
+  };
+}
+
+function StockTransfers() {
+  const [successMessage, , hideSuccessMessage] = useRouteMessage();
+
+  const { data: lists, loading: listsLoading, error: listsError, reload: reloadLists } = useLoadData(loadFilterLists);
+  const warehouseOptions = lists?.warehouseOptions ?? [];
+
+  const { items, meta, filters, loading, error, refreshError, reload, setPage, setPageSize, setFilters } =
+    usePaginatedData(getStockTransfers, NO_FILTERS);
+
+  // The search box shows what is typed at once; the filter follows 400 ms after the last key.
+  const [searchText, setSearchText] = useState("");
+  const applySearch = useDebouncedCallback((text) => setFilters({ search: text.trim() }), 400);
+
+  // Date range: sent only when both dates are valid and من ≤ إلى (hooks/useDateRangeFilter).
+  const dateRange = useDateRangeFilter((dates) => setFilters(dates));
+
+  const filtersApplied = Object.values(filters).some(Boolean);
+  const anyFilter = filtersApplied || searchText.trim() !== "" || dateRange.touched;
+
+  function changeSearch(text) {
+    setSearchText(text);
+    applySearch(text);
+  }
+
+  function clearFilters() {
+    applySearch.cancel();
+    setSearchText("");
+    dateRange.clear();
+    setFilters(NO_FILTERS);
+  }
+
+  function renderNewButton() {
+    return (
+      <Button to="/stock-transfers/new">
+        <Plus size={18} />
+        تحويل جديد
+      </Button>
+    );
+  }
+
+  function renderFilters() {
+    return (
+      <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div>
+            <span className="mb-1 block text-sm font-medium text-slate-700">بحث</span>
+            <SearchInput value={searchText} onChange={changeSearch} placeholder="بحث برقم التحويل أو الملاحظات" />
+          </div>
+          <Select
+            label="من مخزن"
+            value={filters.fromWarehouseId}
+            onChange={(event) => setFilters({ fromWarehouseId: event.target.value })}
+            options={warehouseOptions}
+            placeholder="كل المخازن"
+          />
+          <Select
+            label="إلى مخزن"
+            value={filters.toWarehouseId}
+            onChange={(event) => setFilters({ toWarehouseId: event.target.value })}
+            options={warehouseOptions}
+            placeholder="كل المخازن"
+          />
+          <Select
+            label="الحالة"
+            value={filters.status}
+            onChange={(event) => setFilters({ status: event.target.value })}
+            options={DOCUMENT_STATUSES}
+            placeholder="كل الحالات"
+          />
+          <DateRangeInputs range={dateRange} />
+        </div>
+        {anyFilter && (
+          <div className="mt-4 flex justify-end">
+            <ClearFiltersButton onClick={clearFilters} />
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  function renderTransfers() {
+    if (loading) return <LoadingState message="جارٍ تحميل التحويلات..." />;
+    // A bad filter (400) lands here too, with its Arabic message; the filters stay above.
+    if (error) return <ErrorState message={error} onRetry={reload} />;
+    if (items.length === 0) {
+      return filtersApplied ? (
+        <EmptyState message="لا توجد تحويلات تطابق الفلاتر" action={<ClearFiltersButton onClick={clearFilters} />} />
+      ) : (
+        <EmptyState message="لا توجد تحويلات بعد" action={renderNewButton()} />
+      );
+    }
+    return (
+      <>
+        <TransfersTable rows={items} defaultSymbol={lists.defaultSymbol} />
+        <Pagination meta={meta} onPageChange={setPage} onPageSizeChange={setPageSize} />
+      </>
+    );
+  }
+
+  function renderContent() {
+    if (listsLoading) return <LoadingState />;
+    if (listsError) return <ErrorState message={listsError} onRetry={reloadLists} />;
+    return (
+      <>
+        {renderFilters()}
+        {renderTransfers()}
+      </>
+    );
+  }
+
+  return (
+    <div>
+      <PageHeader
+        title="التحويلات المخزنية"
+        subtitle="نقل البضاعة بين المخازن — الترحيل يُخرجها من مخزن ويُدخلها الآخر في نفس اللحظة"
+        action={renderNewButton()}
+      />
+      {successMessage && (
+        <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
+          {successMessage}
+        </Alert>
+      )}
+      {refreshError && (
+        <Alert type="error" className="mb-4">
+          {refreshError}
+        </Alert>
+      )}
+      {renderContent()}
+    </div>
+  );
+}
+
+export default StockTransfers;

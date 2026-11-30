@@ -99,6 +99,10 @@ const FIELD_AR = {
   // Sales returns (sales-returns.txt).
   salesInvoiceId: "فاتورة البيع",
   salesInvoiceLineId: "بند الفاتورة الأصلي",
+  // Stock transfers (stock-transfers.txt): DOES_NOT_EXIST → "المخزن المحوَّل منه غير موجود أو محذوف".
+  transferDate: "تاريخ التحويل",
+  fromWarehouseId: "المخزن المحوَّل منه",
+  toWarehouseId: "المخزن المحوَّل إليه",
   // Query string of the paginated lists.
   page: "رقم الصفحة",
   pageSize: "عدد الصفوف في الصفحة",
@@ -167,6 +171,8 @@ const CODE_FIELD_AR = {
   "BAD_REQUEST:supplierId": "المورد يجب أن يكون مورد الفاتورة",
   // The refund is above the return's net total.
   "BAD_REQUEST:refundAmount": "المبلغ المسترد أكبر من صافي المرتجع",
+  // Stock transfers: the same warehouse in "من مخزن" and "إلى مخزن" (only transfers send this pair).
+  "BAD_REQUEST:toWarehouseId": "المخزن المحوَّل إليه يجب أن يكون مختلفًا عن المخزن المحوَّل منه",
 };
 
 // The same idea for a document line ("lines.N.<field>"): key "<code>:<field>" without "lines.N.".
@@ -188,6 +194,9 @@ const LINE_CODE_FIELD_AR = {
   "BAD_REQUEST:purchaseInvoiceLineId": "هذا البند ليس من بنود الفاتورة",
   // Sales returns: the same for a sales invoice line.
   "BAD_REQUEST:salesInvoiceLineId": "هذا البند ليس من بنود الفاتورة",
+  // Stock transfers: a SERVICE product on a line. Only the transfers send this pair on a LINE (sales lines allow
+  // SERVICE; invoice / return posts skip SERVICE lines; product stock sends the header "productId" above).
+  "BAD_REQUEST:productId": "لا يمكن تحويل صنف خدمي (ليس له مخزون)",
 };
 
 const UNKNOWN_FIELD_AR = "أحد الحقول";

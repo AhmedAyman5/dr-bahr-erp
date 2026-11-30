@@ -11,6 +11,7 @@ import {
   ClipboardList,
   Coins,
   FileText,
+  Forklift,
   House,
   IdCard,
   Package,
@@ -49,6 +50,7 @@ const NAV_GROUPS = [
       { label: "أرصدة المخزون", path: "/stock", icon: Boxes },
       { label: "حركات المخزون", path: "/stock-movements", icon: ArrowLeftRight },
       { label: "كارت الصنف", path: "/item-card", icon: ClipboardList },
+      { label: "التحويلات المخزنية", path: "/stock-transfers", icon: Forklift },
     ],
   },
   {

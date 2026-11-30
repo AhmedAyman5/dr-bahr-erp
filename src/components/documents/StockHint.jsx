@@ -1,6 +1,6 @@
 // The gray line under a product of a document line that takes goods OUT: what the warehouse has NOW.
-// Two users: the purchase return form (pages/PurchaseReturns/components/ReturnEditor) and the sales invoice form
-// (pages/SalesInvoices/components/InvoiceEditor).
+// Users: the purchase return form (pages/PurchaseReturns/components/ReturnEditor), the sales invoice form
+// (pages/SalesInvoices/components/InvoiceEditor) and the stock transfer form (pages/StockTransfers, "من مخزن").
 //   STOCK:   "المتاح في المخزن: 196 قطعة · متوسط التكلفة 10.6818"
 //            + amber "الكمية أكبر من المتاح في المخزن" when this document needs more pieces of the product than that
 //            (all its lines added up). A warning only: the stock may change before posting (the post decides).
