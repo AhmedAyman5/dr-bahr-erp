@@ -27,6 +27,9 @@ const ERROR_AR = {
   INVALID_STATUS: "لا يمكن تنفيذ العملية في حالة المستند الحالية",
   INSUFFICIENT_STOCK: "الكمية المتاحة في المخزن غير كافية",
   QUANTITY_EXCEEDED: "الكمية أكبر من المسموح بإرجاعه",
+  // Week 4: accounting.
+  CREDIT_LIMIT_EXCEEDED: "تم تجاوز الحد الائتماني للعميل، راجع رصيد العميل والمتبقي من الفاتورة",
+  UNBALANCED_ENTRY: "القيد غير متوازن: مجموع المدين لا يساوي مجموع الدائن",
 };
 
 const FIELD_AR = {
@@ -176,6 +179,12 @@ const CODE_FIELD_AR = {
   "BAD_REQUEST:refundAmount": "المبلغ المسترد أكبر من صافي المرتجع",
   // Stock transfers: the same warehouse in "من مخزن" and "إلى مخزن" (only transfers send this pair).
   "BAD_REQUEST:toWarehouseId": "المخزن المحوَّل إليه يجب أن يكون مختلفًا عن المخزن المحوَّل منه",
+  // Week 4: only POST /purchase-invoices/:id/post — another POSTED invoice of the same supplier has this number
+  // (the other invoice's code is in the English message: never parsed).
+  "BAD_REQUEST:supplierInvoiceNumber": "رقم فاتورة المورد مسجل على فاتورة مرحّلة أخرى لنفس المورد",
+  // Week 4: a linked return (purchase / sales) dated before its invoice (save AND post).
+  "BAD_REQUEST:returnDate": "يجب أن يكون تاريخ المرتجع في يوم الفاتورة أو بعده",
+  // (No global "BAD_REQUEST:id": it means another thing on customers / suppliers / products → each page.)
 };
 
 // The same idea for a document line ("lines.N.<field>"): key "<code>:<field>" without "lines.N.".

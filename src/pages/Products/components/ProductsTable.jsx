@@ -1,0 +1,99 @@
+// The products table: columns + row actions (الوحدات · تعديل · حذف). The page keeps the filters and the modals.
+// Usage: <ProductsTable products={filteredProducts} onUnits={setUnitsProduct} onEdit={openEdit} onDelete={setProductToDelete} />
+import { Boxes, Pencil, Trash2 } from "lucide-react";
+import Button from "../../../components/ui/Button";
+import DataTable from "../../../components/ui/DataTable";
+import StackedCell from "../../../components/ui/StackedCell";
+import { formatMoney } from "../../../utils/format";
+import { ITEM_TYPES, getLabel } from "../../../utils/labels";
+
+// Prices are Decimal(18,4): show at least 2 and at most 4 decimals ("15" → "15.00").
+function renderPrice(value) {
+  return <span dir="ltr">{formatMoney(value, { maxDecimals: 4 })}</span>;
+}
+
+// Small colored label for the item type: مخزني (blue) / خدمي (gray).
+function renderItemType(row) {
+  const isService = row.itemType === "SERVICE";
+  return (
+    <span
+      className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
+        isService ? "bg-slate-100 text-slate-600" : "bg-primary-soft text-primary"
+      }`}
+    >
+      {getLabel(ITEM_TYPES, row.itemType)}
+    </span>
+  );
+}
+
+// Secondary info is stacked under the main value (StackedCell) so the table fits without scrolling:
+// code / barcode · name / category · unit / type.
+const COLUMNS = [
+  {
+    key: "code",
+    label: "الكود",
+    render: (row) => <StackedCell main={row.code} sub={row.barcode && <span dir="ltr">{row.barcode}</span>} />,
+  },
+  {
+    key: "name",
+    label: "الاسم",
+    render: (row) => (
+      <StackedCell
+        main={<span className="block max-w-56 whitespace-normal">{row.name}</span>}
+        sub={row.category?.name}
+      />
+    ),
+  },
+  {
+    key: "primaryItemUnit",
+    label: "الوحدة",
+    render: (row) => <StackedCell main={row.primaryItemUnit?.name ?? "-"} sub={renderItemType(row)} />,
+  },
+  { key: "retailPrice", label: "سعر التجزئة", render: (row) => renderPrice(row.retailPrice) },
+  { key: "wholesalePrice", label: "سعر الجملة", render: (row) => renderPrice(row.wholesalePrice) },
+  { key: "bulkWholesalePrice", label: "سعر جملة الجملة", render: (row) => renderPrice(row.bulkWholesalePrice) },
+];
+
+function ProductsTable({ products, onUnits, onEdit, onDelete }) {
+  return (
+    <DataTable
+      columns={COLUMNS}
+      rows={products}
+      renderActions={(product) => (
+        <>
+          {/* SERVICE products have no packing units (no stock). */}
+          <Button
+            variant="ghost"
+            className="px-2"
+            title={product.itemType === "SERVICE" ? "الخدمات ليس لها وحدات تعبئة" : "الوحدات"}
+            aria-label={`وحدات ${product.name}`}
+            disabled={product.itemType === "SERVICE"}
+            onClick={() => onUnits(product)}
+          >
+            <Boxes size={16} />
+          </Button>
+          <Button
+            variant="ghost"
+            className="px-2"
+            title="تعديل"
+            aria-label={`تعديل ${product.name}`}
+            onClick={() => onEdit(product)}
+          >
+            <Pencil size={16} />
+          </Button>
+          <Button
+            variant="danger-ghost"
+            className="px-2"
+            title="حذف"
+            aria-label={`حذف ${product.name}`}
+            onClick={() => onDelete(product)}
+          >
+            <Trash2 size={16} />
+          </Button>
+        </>
+      )}
+    />
+  );
+}
+
+export default ProductsTable;

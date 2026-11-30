@@ -5,7 +5,8 @@
 // After an action the invoice the server returned is shown right away (no reload). 409 INVALID_STATUS / 404
 // (someone changed it meanwhile) or a post refused for stock → the Arabic message + a silent refresh, so the
 // buttons and the stock warning follow the real state.
-// A DRAFT warns before posting: STOCK lines that need more pieces than the warehouse has now (ترحيل disabled).
+// A DRAFT warns before posting: STOCK lines that need more pieces than the warehouse has now, or the customer's
+// credit limit exceeded (Week 4) — ترحيل disabled. Every status shows the customer's current balance.
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
@@ -26,12 +27,15 @@ import {
   cancelSalesInvoice,
   deleteSalesInvoice,
   getCurrencies,
+  getCustomer,
   getProducts,
   getSalesInvoice,
   getWarehouseStock,
   postSalesInvoice,
 } from "./salesInvoicesApi";
+import { CREDIT_LIMIT_BLOCK_TEXT, getCreditLimitExcess } from "./creditLimit";
 import { getInvoiceActions } from "./invoiceActions";
+import CreditLimitAlert from "./components/CreditLimitAlert";
 import InvoiceCostCard from "./components/InvoiceCostCard";
 import InvoiceInfo from "./components/InvoiceInfo";
 import InvoiceLinesCard from "./components/InvoiceLinesCard";
@@ -49,8 +53,18 @@ async function loadStock(warehouseId) {
   }
 }
 
+// The customer (balance + creditLimit). A deleted customer → null (no warning, balance "-").
+async function loadCustomer(customerId) {
+  try {
+    return await getCustomer(customerId);
+  } catch (err) {
+    if (isNotFoundError(err)) return null;
+    throw err;
+  }
+}
+
 // The invoice (null = not found) + the default currency (its symbol: costs are in it) + the primary unit name of
-// every product ("= 60 قطعة") + the stock of a DRAFT's warehouse.
+// every product ("= 60 قطعة") + the stock of a DRAFT's warehouse + the customer.
 async function loadDetails(id) {
   let invoice;
   try {
@@ -59,13 +73,14 @@ async function loadDetails(id) {
     if (isNotFoundError(err)) return { invoice: null };
     throw err;
   }
-  const [currencies, products, stockRows] = await Promise.all([
+  const [currencies, products, stockRows, customer] = await Promise.all([
     getCurrencies(),
     getProducts(),
     invoice.status === "DRAFT" ? loadStock(invoice.warehouseId) : null,
+    loadCustomer(invoice.customerId),
   ]);
   const primaryUnits = new Map(products.map((product) => [product.id, product.primaryItemUnit?.name ?? ""]));
-  return { invoice, defaultCurrency: getDefaultCurrency(currencies), primaryUnits, stockRows };
+  return { invoice, defaultCurrency: getDefaultCurrency(currencies), primaryUnits, stockRows, customer };
 }
 
 function SalesInvoiceDetails() {
@@ -83,15 +98,20 @@ function SalesInvoiceDetails() {
   const shortLines = ready && invoice.status === "DRAFT" && data.stockRows ? getShortLines(invoice, data.stockRows) : [];
   const shortText =
     shortLines.length > 0 ? `الكمية المتاحة في المخزن لا تكفي للبنود: ${shortLines.join("، ")} — لا يمكن الترحيل الآن` : "";
+  const creditExcess = ready ? getCreditLimitExcess(invoice, data.customer) : null;
+  // ONE reason for a disabled ترحيل: the stock first, else the credit limit.
+  const postBlockReason = shortText || (creditExcess ? CREDIT_LIMIT_BLOCK_TEXT : "");
 
   function showActionError(err) {
     hideSuccessMessage();
     setActionError(getErrorMessage(err));
     const lineError = getLineError(err);
     setErrorLineIndex(lineError ? lineError.lineIndex : null);
-    // Someone changed / deleted it meanwhile, or the stock changed: show the real state (status, stock warning).
+    // Someone changed / deleted it meanwhile, or the stock / the customer's balance changed: show the real state
+    // (status, stock warning, credit limit warning).
     const code = err.response?.data?.code;
-    if (code === "INVALID_STATUS" || code === "INSUFFICIENT_STOCK" || isNotFoundError(err)) refresh();
+    const refreshCodes = ["INVALID_STATUS", "INSUFFICIENT_STOCK", "CREDIT_LIMIT_EXCEEDED"];
+    if (refreshCodes.includes(code) || isNotFoundError(err)) refresh();
   }
 
   function showUpdated(updated, message) {
@@ -100,6 +120,8 @@ function SalesInvoiceDetails() {
     setActionError("");
     setErrorLineIndex(null);
     showSuccessMessage(message);
+    // Posting / cancelling changed the customer's balance: reload it silently.
+    refresh();
   }
 
   async function handlePost() {
@@ -147,9 +169,17 @@ function SalesInvoiceDetails() {
         />
       );
     }
+    // After posting the invoice keeps paid / remaining AT POSTING (a voucher never changes it; the current debt
+    // is the customer's balance in InvoiceInfo).
+    const isDraft = invoice.status === "DRAFT";
     const paymentRows = [
-      { key: "paid", label: "المدفوع", value: invoice.paidAmount },
-      { key: "remaining", label: "المتبقي على العميل", value: invoice.remainingAmount, strong: true },
+      { key: "paid", label: isDraft ? "المدفوع" : "المدفوع مع الفاتورة", value: invoice.paidAmount },
+      {
+        key: "remaining",
+        label: isDraft ? "المتبقي على العميل" : "المتبقي وقت الترحيل",
+        value: invoice.remainingAmount,
+        strong: true,
+      },
     ];
     return (
       <>
@@ -162,7 +192,13 @@ function SalesInvoiceDetails() {
             </Link>
           </Alert>
         )}
-        <InvoiceInfo invoice={invoice} isDefaultCurrency={isDefaultCurrency} defaultSymbol={defaultSymbol} />
+        {creditExcess && <CreditLimitAlert invoice={invoice} excess={creditExcess} />}
+        <InvoiceInfo
+          invoice={invoice}
+          customer={data.customer}
+          isDefaultCurrency={isDefaultCurrency}
+          defaultSymbol={defaultSymbol}
+        />
         <InvoiceLinesCard
           invoice={invoice}
           primaryUnits={data.primaryUnits}
@@ -202,7 +238,7 @@ function SalesInvoiceDetails() {
     "فاتورة بيع"
   );
   const actions = ready
-    ? getInvoiceActions(invoice, shortText, { onPost: handlePost, onCancel: handleCancel, onDelete: handleDelete })
+    ? getInvoiceActions(invoice, postBlockReason, { onPost: handlePost, onCancel: handleCancel, onDelete: handleDelete })
     : [];
 
   return (

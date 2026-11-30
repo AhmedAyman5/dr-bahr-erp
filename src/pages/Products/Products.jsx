@@ -2,83 +2,37 @@
 // Every product needs a category and a unit, so those lists are loaded together with the products
 // (for the category filter, the form Selects and the "add these first" hint).
 // Row action "الوحدات" opens ProductUnitsModal (وحدات الصنف, Week 2): not for SERVICE products.
+// The table (columns + row actions) is components/ProductsTable, the filters productFilters.js.
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Boxes, Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
-import DataTable from "../../components/ui/DataTable";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
 import SearchInput from "../../components/ui/SearchInput";
-import StackedCell from "../../components/ui/StackedCell";
 import Select from "../../components/ui/Select";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
 import { getErrorMessage } from "../../utils/errors";
-import { formatMoney } from "../../utils/format";
-import { ITEM_TYPES, getLabel } from "../../utils/labels";
+import { ITEM_TYPES } from "../../utils/labels";
+import { filterProducts } from "./productFilters";
 import { deleteProduct, getCategories, getItemUnits, getProducts } from "./productsApi";
 import ProductFormModal from "./components/ProductFormModal";
+import ProductsTable from "./components/ProductsTable";
 import ProductUnitsModal from "./components/ProductUnitsModal";
 
-// Prices are Decimal(18,4): show at least 2 and at most 4 decimals ("15" → "15.00").
-function renderPrice(value) {
-  return <span dir="ltr">{formatMoney(value, { maxDecimals: 4 })}</span>;
-}
+// Week 4: a product with stock (quantity > 0) in any warehouse can't be deleted (400 BAD_REQUEST, field "id").
+const HAS_STOCK_TEXT =
+  "لا يمكن حذف الصنف لأن له رصيدًا في مخزن أو أكثر. انقل الرصيد أو اجعله صفرًا أولًا (من أرصدة المخزون)";
 
-// Small colored label for the item type: مخزني (blue) / خدمي (gray).
-function renderItemType(row) {
-  const isService = row.itemType === "SERVICE";
-  return (
-    <span
-      className={`inline-block rounded-full px-2.5 py-0.5 text-xs font-medium ${
-        isService ? "bg-slate-100 text-slate-600" : "bg-primary-soft text-primary"
-      }`}
-    >
-      {getLabel(ITEM_TYPES, row.itemType)}
-    </span>
-  );
-}
-
-// Secondary info is stacked under the main value (StackedCell) so the table fits without scrolling:
-// code / barcode · name / category · unit / type.
-const COLUMNS = [
-  {
-    key: "code",
-    label: "الكود",
-    render: (row) => <StackedCell main={row.code} sub={row.barcode && <span dir="ltr">{row.barcode}</span>} />,
-  },
-  {
-    key: "name",
-    label: "الاسم",
-    render: (row) => (
-      <StackedCell
-        main={<span className="block max-w-56 whitespace-normal">{row.name}</span>}
-        sub={row.category?.name}
-      />
-    ),
-  },
-  {
-    key: "primaryItemUnit",
-    label: "الوحدة",
-    render: (row) => <StackedCell main={row.primaryItemUnit?.name ?? "-"} sub={renderItemType(row)} />,
-  },
-  { key: "retailPrice", label: "سعر التجزئة", render: (row) => renderPrice(row.retailPrice) },
-  { key: "wholesalePrice", label: "سعر الجملة", render: (row) => renderPrice(row.wholesalePrice) },
-  { key: "bulkWholesalePrice", label: "سعر جملة الجملة", render: (row) => renderPrice(row.bulkWholesalePrice) },
-];
-
-// Case-insensitive search in name, code and barcode.
-function matchesSearch(product, search) {
-  const text = search.trim().toLowerCase();
-  if (!text) return true;
-  return [product.name, product.code, product.barcode].some((value) =>
-    (value || "").toLowerCase().includes(text),
-  );
+function getDeleteErrorMessage(err) {
+  const { code, field } = err.response?.data || {};
+  if (code === "BAD_REQUEST" && field === "id") return HAS_STOCK_TEXT;
+  return getErrorMessage(err);
 }
 
 // The products, categories and units (for the filter and the form), loaded together.
@@ -156,7 +110,7 @@ function Products() {
       showSuccess("تم حذف الصنف بنجاح");
     } catch (err) {
       hideSuccessMessage();
-      setActionError(getErrorMessage(err));
+      setActionError(getDeleteErrorMessage(err));
     } finally {
       setDeleting(false);
       setProductToDelete(null);
@@ -178,12 +132,7 @@ function Products() {
   const categoryOptions = categories.map((category) => ({ value: category.id, label: category.name }));
 
   // Category filter, type filter and search work together.
-  const filteredProducts = products.filter(
-    (product) =>
-      (!categoryFilter || product.categoryId === categoryFilter) &&
-      (!typeFilter || product.itemType === typeFilter) &&
-      matchesSearch(product, search),
-  );
+  const filteredProducts = filterProducts(products, { categoryId: categoryFilter, itemType: typeFilter, search });
 
   // The same add button in the header and in the empty state.
   function renderAddButton() {
@@ -228,42 +177,11 @@ function Products() {
         {filteredProducts.length === 0 ? (
           <EmptyState message="لا توجد نتائج مطابقة" />
         ) : (
-          <DataTable
-            columns={COLUMNS}
-            rows={filteredProducts}
-            renderActions={(product) => (
-              <>
-                {/* SERVICE products have no packing units (no stock). */}
-                <Button
-                  variant="ghost"
-                  className="px-2"
-                  title={product.itemType === "SERVICE" ? "الخدمات ليس لها وحدات تعبئة" : "الوحدات"}
-                  aria-label={`وحدات ${product.name}`}
-                  disabled={product.itemType === "SERVICE"}
-                  onClick={() => setUnitsProduct(product)}
-                >
-                  <Boxes size={16} />
-                </Button>
-                <Button
-                  variant="ghost"
-                  className="px-2"
-                  title="تعديل"
-                  aria-label={`تعديل ${product.name}`}
-                  onClick={() => openEdit(product)}
-                >
-                  <Pencil size={16} />
-                </Button>
-                <Button
-                  variant="danger-ghost"
-                  className="px-2"
-                  title="حذف"
-                  aria-label={`حذف ${product.name}`}
-                  onClick={() => setProductToDelete(product)}
-                >
-                  <Trash2 size={16} />
-                </Button>
-              </>
-            )}
+          <ProductsTable
+            products={filteredProducts}
+            onUnits={setUnitsProduct}
+            onEdit={openEdit}
+            onDelete={setProductToDelete}
           />
         )}
       </>
@@ -333,7 +251,7 @@ function Products() {
       <ConfirmDialog
         open={Boolean(productToDelete)}
         title="حذف الصنف"
-        message={`هل أنت متأكد من حذف الصنف "${productToDelete?.name}"؟`}
+        message={`هل أنت متأكد من حذف الصنف "${productToDelete?.name}"؟ سيتم حذف وحداته (مثل الكرتونة) معه.`}
         confirmLabel="حذف الصنف"
         onConfirm={handleDelete}
         onCancel={() => setProductToDelete(null)}

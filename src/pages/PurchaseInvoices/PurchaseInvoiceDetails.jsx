@@ -5,6 +5,8 @@
 // After an action the invoice the server returned is shown right away (no reload). 409 INVALID_STATUS (someone
 // changed it meanwhile) → the Arabic message + a silent refresh, so the buttons follow the real status.
 // A DRAFT warns before posting: lines without a required expiry date (ترحيل disabled), a duplicate supplier bill.
+// Week 4: posting is refused while another POSTED invoice of the supplier has the same bill number (the error +
+// a silent refresh: the duplicate warning names it). Every status shows the supplier's current balance.
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
@@ -26,6 +28,7 @@ import {
   getCurrencies,
   getProducts,
   getPurchaseInvoice,
+  getSupplier,
   postPurchaseInvoice,
   searchSupplierInvoices,
 } from "./purchaseInvoicesApi";
@@ -49,8 +52,18 @@ async function loadDuplicate(invoice) {
   }
 }
 
+// The supplier (its current balance). A deleted supplier → null (balance "-").
+async function loadSupplier(supplierId) {
+  try {
+    return await getSupplier(supplierId);
+  } catch (err) {
+    if (isNotFoundError(err)) return null;
+    throw err;
+  }
+}
+
 // The invoice (null = not found) + the default currency (its symbol: stock costs are in it) + the primary unit
-// name of every product ("= 120 قطعة") + the duplicate bill warning of a draft.
+// name of every product ("= 120 قطعة") + the duplicate bill warning of a draft + the supplier.
 async function loadDetails(id) {
   let invoice;
   try {
@@ -59,9 +72,14 @@ async function loadDetails(id) {
     if (isNotFoundError(err)) return { invoice: null };
     throw err;
   }
-  const [currencies, products, duplicate] = await Promise.all([getCurrencies(), getProducts(), loadDuplicate(invoice)]);
+  const [currencies, products, duplicate, supplier] = await Promise.all([
+    getCurrencies(),
+    getProducts(),
+    loadDuplicate(invoice),
+    loadSupplier(invoice.supplierId),
+  ]);
   const primaryUnits = new Map(products.map((product) => [product.id, product.primaryItemUnit?.name ?? ""]));
-  return { invoice, defaultCurrency: getDefaultCurrency(currencies), primaryUnits, duplicate };
+  return { invoice, defaultCurrency: getDefaultCurrency(currencies), primaryUnits, duplicate, supplier };
 }
 
 function PurchaseInvoiceDetails() {
@@ -83,8 +101,11 @@ function PurchaseInvoiceDetails() {
     setActionError(extra ? `${message} — ${extra}` : message);
     const lineError = getLineError(err);
     setErrorLineIndex(lineError ? lineError.lineIndex : null);
-    // Someone changed / deleted it meanwhile: show the real state.
-    if (err.response?.data?.code === "INVALID_STATUS" || isNotFoundError(err)) refresh();
+    // Someone changed / deleted it meanwhile, or another invoice of the supplier was posted with the same bill
+    // number (the duplicate warning shows it): show the real state.
+    const { code, field } = err.response?.data || {};
+    const duplicateBill = code === "BAD_REQUEST" && field === "supplierInvoiceNumber";
+    if (code === "INVALID_STATUS" || duplicateBill || isNotFoundError(err)) refresh();
   }
 
   function showUpdated(updated, message) {
@@ -92,6 +113,8 @@ function PurchaseInvoiceDetails() {
     setActionError("");
     setErrorLineIndex(null);
     showSuccessMessage(message);
+    // Posting / cancelling changed the supplier's balance: reload it silently.
+    refresh();
   }
 
   async function handlePost() {
@@ -142,9 +165,17 @@ function PurchaseInvoiceDetails() {
         />
       );
     }
+    // After posting the invoice keeps paid / remaining AT POSTING (a voucher never changes it; the current debt
+    // is the supplier's balance in InvoiceInfo).
+    const isDraft = invoice.status === "DRAFT";
     const paymentRows = [
-      { key: "paid", label: "المدفوع", value: invoice.paidAmount },
-      { key: "remaining", label: "المتبقي", value: invoice.remainingAmount, strong: true },
+      { key: "paid", label: isDraft ? "المدفوع" : "المدفوع مع الفاتورة", value: invoice.paidAmount },
+      {
+        key: "remaining",
+        label: isDraft ? "المتبقي" : "المتبقي وقت الترحيل",
+        value: invoice.remainingAmount,
+        strong: true,
+      },
     ];
     return (
       <>
@@ -162,7 +193,12 @@ function PurchaseInvoiceDetails() {
             الترحيل حتى لا تُضاف الكميات مرتين.
           </Alert>
         )}
-        <InvoiceInfo invoice={invoice} isDefaultCurrency={isDefaultCurrency} defaultSymbol={defaultSymbol} />
+        <InvoiceInfo
+          invoice={invoice}
+          supplier={data.supplier}
+          isDefaultCurrency={isDefaultCurrency}
+          defaultSymbol={defaultSymbol}
+        />
         <InvoiceLinesCard
           invoice={invoice}
           primaryUnits={data.primaryUnits}

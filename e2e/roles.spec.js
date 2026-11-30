@@ -54,6 +54,12 @@ test("a SUPERADMIN sees every link and can open /branches", async ({ page }) => 
     (route) =>
       route.fulfill({ json: { message: "ok", data: [] }, headers: { "Access-Control-Allow-Origin": "*" } }),
   );
+  // The branches page also loads the cash accounts (Week 4).
+  await page.route(
+    (url) => url.origin === API_URL && url.pathname === "/accounts/cash",
+    (route) =>
+      route.fulfill({ json: { message: "ok", data: [] }, headers: { "Access-Control-Allow-Origin": "*" } }),
+  );
 
   await page.goto("/branches");
   await expect(page.getByRole("heading", { name: "الفروع" })).toBeVisible();

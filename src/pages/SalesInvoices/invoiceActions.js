@@ -6,9 +6,9 @@ import { Pencil, Send, Trash2, Undo2, XCircle } from "lucide-react";
 
 const RETURN_BLOCKS_CANCEL = "عليها مرتجع مُرحّل، ألغِ المرتجع أولًا";
 
-// shortStockText: "" or why ترحيل is disabled (lines that need more pieces than the warehouse has now).
-// handlers = { onPost(), onCancel(), onDelete() }
-export function getInvoiceActions(invoice, shortStockText, { onPost, onCancel, onDelete }) {
+// postBlockReason: "" or why ترحيل is disabled (lines that need more pieces than the warehouse has now, or the
+// customer's credit limit). handlers = { onPost(), onCancel(), onDelete() }
+export function getInvoiceActions(invoice, postBlockReason, { onPost, onCancel, onDelete }) {
   const warehouse = invoice.warehouse?.name ?? "المخزن";
   const edit = {
     key: "edit",
@@ -23,8 +23,8 @@ export function getInvoiceActions(invoice, shortStockText, { onPost, onCancel, o
     icon: Send,
     variant: "primary",
     onClick: onPost,
-    disabled: Boolean(shortStockText),
-    title: shortStockText,
+    disabled: Boolean(postBlockReason),
+    title: postBlockReason,
     confirm: {
       title: "ترحيل الفاتورة",
       message: `سيتم إخراج كميات البنود من «${warehouse}» بمتوسط التكلفة الحالي وحفظ تكلفة البضاعة المباعة. بعد الترحيل لا يمكن تعديل الفاتورة أو حذفها، ويمكن إلغاؤها فقط.`,

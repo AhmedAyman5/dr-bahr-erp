@@ -1124,6 +1124,8 @@ const PRODUCTS = [
 // The lists every invoice page reads.
 async function mockLists(page) {
   await page.route(`${API_URL}/supplier`, (route) => route.fulfill(ok([SUPPLIER])));
+  // The details load the supplier for "رصيد المورد الآن" (Week 4).
+  await page.route(`${API_URL}/supplier/*`, (route) => route.fulfill(ok({ ...SUPPLIER, balance: "1039.00" })));
   await page.route(`${API_URL}/branch`, (route) => route.fulfill(ok([BRANCH])));
   await page.route(`${API_URL}/inventory`, (route) => route.fulfill(ok([WAREHOUSE])));
   await page.route(`${API_URL}/currency`, (route) => route.fulfill(ok([EGP])));

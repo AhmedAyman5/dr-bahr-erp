@@ -133,6 +133,12 @@ export async function getWarehouseStock(warehouseId) {
 
 // ─── Lists for the form and the filters (plain arrays) ────────────────────────────────────────────────────────
 
+// One customer, with its current "balance" and "creditLimit" (Week 4): the details' credit limit warning.
+export async function getCustomer(id) {
+  const response = await api.get(`/customer/${id}`);
+  return response.data.data;
+}
+
 export async function getCustomers() {
   const response = await api.get("/customer");
   return response.data.data;

@@ -658,6 +658,12 @@ test.describe("mocked API", () => {
     }
 
     await expect(page.getByText("لإضافة موظف يجب إضافة فرع أولاً")).toBeVisible();
+    // The branches page also loads the cash accounts (Week 4): mocked, so the fake session never reaches the API.
+    await page.route(
+      (url) => url.pathname === "/accounts/cash",
+      (route) =>
+        route.fulfill({ json: { message: "ok", data: [] }, headers: { "Access-Control-Allow-Origin": "*" } }),
+    );
     await page.getByRole("link", { name: "إضافة فرع" }).click();
     await expect(page).toHaveURL(/\/branches$/);
   });

@@ -15,6 +15,8 @@ import StackedCell from "../../components/ui/StackedCell";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
 import { getErrorMessage } from "../../utils/errors";
+import { formatMoney } from "../../utils/format";
+import { getBalanceSide } from "../../utils/labels";
 import { deleteSupplier, getSuppliers } from "./suppliersApi";
 import SupplierFormModal from "./components/SupplierFormModal";
 
@@ -40,7 +42,27 @@ const COLUMNS = [
     label: "الرصيد الافتتاحي",
     render: (row) => <BalanceCell value={row.openingBalance} party="supplier" />,
   },
+  // Week 4: the current balance (server-computed, 2 decimals). Keep it LAST (e2e uses column indexes).
+  { key: "balance", label: "الرصيد", render: (row) => <BalanceCell value={row.balance} party="supplier" /> },
 ];
+
+// Delete refused (400 BAD_REQUEST). Field null = the supplier is used: reading `message` is allowed here only
+// (Mazen: these "in use" texts are stable; the number in them changes). Field "id" = its balance is not 0:
+// the sentence is built from the ROW (never from the message).
+function getDeleteErrorMessage(err, supplier) {
+  const { code, field, message } = err.response?.data || {};
+  if (code !== "BAD_REQUEST") return getErrorMessage(err);
+  if (field === "id") {
+    const side = getBalanceSide(supplier.balance, "supplier")?.label ?? "";
+    const amount = formatMoney(Math.abs(Number(supplier.balance)));
+    return `لا يمكن حذف المورد لأن رصيده ${amount} ${side} وليس صفرًا، سوِّ الرصيد أولًا`;
+  }
+  const text = String(message);
+  if (text.includes("purchase invoice")) return "لا يمكن حذف المورد لأن عليه فواتير شراء";
+  if (text.includes("purchase return")) return "لا يمكن حذف المورد لأن عليه مرتجعات شراء";
+  if (text.includes("voucher")) return "لا يمكن حذف المورد لأن عليه سندات قبض / صرف";
+  return getErrorMessage(err);
+}
 
 // Case-insensitive search in name, code, phone, contact person and email.
 function matchesSearch(supplier, search) {
@@ -102,7 +124,7 @@ function Suppliers() {
       showSuccess("تم حذف المورد بنجاح");
     } catch (err) {
       hideSuccessMessage();
-      setActionError(getErrorMessage(err));
+      setActionError(getDeleteErrorMessage(err, supplierToDelete));
     } finally {
       setDeleting(false);
       setSupplierToDelete(null);

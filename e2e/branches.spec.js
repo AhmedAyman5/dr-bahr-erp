@@ -331,6 +331,16 @@ test.describe("with backend", () => {
 });
 
 test.describe("mocked API", () => {
+  // The page also loads GET /accounts/cash (خزنة الفرع, Week 4): answered with an empty list, so the fake session
+  // never reaches the real API (a 401 there would log out).
+  test.beforeEach(async ({ page }) => {
+    await page.route(
+      (url) => url.pathname === "/accounts/cash",
+      (route) =>
+        route.fulfill({ json: { message: "ok", data: [] }, headers: { "Access-Control-Allow-Origin": "*" } }),
+    );
+  });
+
   // Answers GET /branch with the given status + body.
   function mockBranches(page, status, body) {
     return page.route(

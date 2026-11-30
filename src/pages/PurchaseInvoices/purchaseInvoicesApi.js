@@ -137,6 +137,12 @@ export async function cancelPurchaseInvoice(id) {
 
 // ─── Lists for the form and the filters (plain arrays) ────────────────────────────────────────────────────────
 
+// One supplier, with its current "balance" (Week 4): "رصيد المورد الآن" on the details.
+export async function getSupplier(id) {
+  const response = await api.get(`/supplier/${id}`);
+  return response.data.data;
+}
+
 export async function getSuppliers() {
   const response = await api.get("/supplier");
   return response.data.data;

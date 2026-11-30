@@ -13,6 +13,8 @@ import { validateMoney } from "../../../utils/money";
 import { createSupplier, updateSupplier } from "../suppliersApi";
 
 const FORM_ID = "supplier-form";
+// Week 4: PATCH with a different openingBalance after posted documents / vouchers → 400, field openingBalance.
+const OPENING_BALANCE_LOCKED = "لا يمكن تعديل الرصيد الافتتاحي بعد ترحيل مستندات أو سندات لهذا المورد";
 
 // A simple format check (name@domain.ext); the backend does the full check.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -77,7 +79,13 @@ function SupplierFormModal({ supplier, onClose, onSaved }) {
       onSaved(isEdit ? "تم تعديل المورد بنجاح" : "تمت إضافة المورد بنجاح");
     } catch (err) {
       // Keep the typed data so the user can fix it and try again.
-      setError(getErrorMessage(err));
+      const { code, field } = err.response?.data || {};
+      if (code === "BAD_REQUEST" && field === "openingBalance") {
+        // Week 4: a different opening balance is refused once the supplier has posted documents or vouchers.
+        setFieldErrors({ ...fieldErrors, openingBalance: OPENING_BALANCE_LOCKED });
+      } else {
+        setError(getErrorMessage(err));
+      }
       setSaving(false);
     }
   }

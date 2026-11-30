@@ -52,7 +52,7 @@ Idempotent: it only creates what is missing (looked up by name / code / national
 - **Never** create, edit, move or delete any file inside `../backend/` — not even a typo fix, a comment, a doc note or a `.env` file. This applies to every tool: file edits, shell commands (`sed`, `echo >`, `rm`, `mv`, ...), and git commands run inside it.
 - If something in the backend looks wrong or is missing, **stop and report it to Ahmed** (what, where, and a suggested fix). Never work around a backend bug by changing backend code.
 
-Before building or changing a page, read `doc/weekN/00-overview.txt`, then the week's flow file (Week 2: `week2flow.txt`, Week 3: `week3flow.txt`, all of it), then the module file(s). When two docs disagree, the flow file wins (it was checked against the code) — mention the conflict to Ahmed. Week 3 also has `doc/FRONTEND_WEEK3_READ_FIRST.txt` (what is new / changed; its PART 0 = changes to old screens, done — see §6); mentions of older `FRONTEND_WEEK1` / `2` files are ignored.
+Before building or changing a page, read `doc/weekN/00-overview.txt`, then the week's flow file (Week 2: `week2flow.txt`, Week 3: `week3flow.txt`, all of it), then the module file(s). When two docs disagree, the flow file wins (it was checked against the code) — mention the conflict to Ahmed. Week 3 also has `doc/FRONTEND_WEEK3_READ_FIRST.txt` (what is new / changed; its PART 0 = changes to old screens, done — see §6). Week 4: `doc/FRONTEND_WEEK4_READ_FIRST.txt` (PART 0 = entries 0.1–0.11, old screens, done — see §6) + `doc/week4/week4flow.txt` (the Week 4 source of truth) + `CHANGES_TO_PREVIOUS_WEEKS.txt`. Mentions of older `FRONTEND_WEEK1` / `2` files are ignored.
 
 - Never invent endpoints, fields, query params or business rules. Use exact URLs and field names as documented.
 - If something is missing or unclear in the docs, **stop and ask** instead of guessing.
@@ -68,7 +68,7 @@ Before building or changing a page, read `doc/weekN/00-overview.txt`, then the w
 6. `PATCH` is partial — send only the editable fields. An optional field emptied on PATCH is sent as **`null`** (null clears it; `""` is never sent); on create it is **left out** — `optionalField(value, isEdit)` (`utils/body.js`). Never `null` for a required or money / number field (send `0`) → 400. Nullable fields: branch `address` · customer `taxNumber`, `commercialRecord`, `phone`, `address` · supplier `taxNumber`, `contactPerson`, `phone`, `email` · employee `nationalId`, `jobTitle`, `hireDate` · product `barcode` · user `email`, `employeeId`, `branchId`. Exception: a user's `employeeId` / `branchId` are sent on PATCH **only when changed in the form** (a deleted linked employee is never sent back → no 400).
 7. Only SUPERADMIN can call the API for now (others get 403).
 8. Enum fields (e.g. product `itemType`: `STOCK` / `SERVICE`) are **sent and compared as the English value** and **displayed with the Arabic label** from the docs.
-9. Every error body is `{ statusCode, message, error, code, field }`. `code` is stable; `message` may change. Translate errors with `code` + `field`, never by parsing `message`. Exception: the "in use" delete messages (BAD_REQUEST, field null) of item units / currencies / customers are stable (Mazen, 2026-11-29): those three pages may read `message` (includes), nothing else.
+9. Every error body is `{ statusCode, message, error, code, field }`. `code` is stable; `message` may change. Translate errors with `code` + `field`, never by parsing `message`. Exception: the "in use" delete messages (BAD_REQUEST, field null) of item units / currencies / customers / suppliers are stable (Mazen, 2026-11-29; Week 4: customer "voucher", supplier "purchase invoice" / "purchase return" / "voucher"): those four pages may read `message` (includes), nothing else.
 
 ### Week 2 rules (purchasing + stock) — details in `week2flow.txt`
 
@@ -89,6 +89,14 @@ Before building or changing a page, read `doc/weekN/00-overview.txt`, then the w
 4. A sales return is ALWAYS linked to a POSTED sales invoice (no "without invoice" mode). A stock transfer is ONE step (no "in transit" / "received"). A stock count is DRAFT → POSTED only: no cancel, the post confirm says it is final.
 5. Stock hints (available pieces of the warehouse) warn in amber and never block: the server checks on post.
 6. 14 movement types (`MOVEMENT_TYPES`); an ADJUSTMENT with sourceType `"SC"` is shown as "تسوية جرد".
+
+### Week 4 rules (accounting) — details in `week4flow.txt`
+
+1. 25 default accounts with FIXED ids (`acc-1101` = الخزنة الرئيسية; a branch's `cashAccountId` null = acc-1101).
+2. The SERVER writes every automatic journal entry (post / cancel of PI PR SI SR ST SC, vouchers, product-inventory, opening balances): the frontend never sends one.
+3. Balances, statements and the trial balance are server-computed strings with 2 decimals: never computed in the frontend; `refresh()` after a post / cancel so they follow.
+4. A voucher is NOT linked to an invoice (decision 9): an invoice keeps paid / remaining "at posting" ("المدفوع مع الفاتورة" / "المتبقي وقت الترحيل"); the current debt = the party's `balance`.
+5. مدين / دائن always through `BalanceCell` / `getBalanceSide`. Vouchers are in the base currency only.
 
 ---
 
@@ -272,6 +280,14 @@ pages/PurchaseQuotations/
 - Deleting a converted DRAFT purchase invoice puts its quotation back to «مقبول» (it can be converted again): the confirm + the list success message say so.
 - The new movement types + "تسوية جرد" (`MovementTypeBadge` `sourceType`; `getMovementReason` hides a count's reason).
 
+**Old screens changed by Week 4 (FRONTEND_WEEK4_READ_FIRST PART 0)**
+- Branches: column + EDIT-only Select "خزنة الفرع" (`GET /accounts/cash`, "<code> — <name>"; `cashAccountId` sent only when changed, acc-1101 → null; no list → read only); its errors under the field (texts in `BranchFormModal`).
+- Customers / Suppliers: last column "الرصيد" (`BalanceCell` of `balance`); delete messages (in use → `message` includes; field "id" = balance ≠ 0, the sentence built from the row); a locked opening balance (BAD_REQUEST `openingBalance`) under its input.
+- Sales invoice details: "رصيد العميل الآن"; a DRAFT over the credit limit (`creditLimit.js`: balance + remaining × rate > limit > 0) → amber `CreditLimitAlert` + ترحيل disabled (the stock reason wins); post `CREDIT_LIMIT_EXCEEDED` → refresh.
+- Purchase invoice details: "رصيد المورد الآن"; post BAD_REQUEST `supplierInvoiceNumber` (a POSTED duplicate bill) → message + refresh. Both invoices: POSTED / CANCELLED payment rows "المدفوع مع الفاتورة" / "المتبقي وقت الترحيل".
+- Returns: BAD_REQUEST `returnDate` (before the invoice) — the save error under the field, the post error in the action Alert.
+- Products delete: BAD_REQUEST `id` = "له رصيد في مخزن"; the confirm says its units are deleted with it.
+
 ### Errors — `utils/errors.js`
 
 `getErrorMessage(error, options)` always returns **Arabic**, built from `code` + `field` (codes: the week1 + week2 overviews):
@@ -434,5 +450,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 1 | `doc/week1/` | Branches, Inventories, Categories, Item Units, Customers, Suppliers, Products, Product Stock, Employees, Users | ✅ |
 | 2 | `doc/week2/` | Week 1 changes, Currencies, Product units, Stock movements + Item card, Purchase quotations / invoices / returns; closing refactor (shared document pieces, lazy pages) | ✅ |
 | 3 | `doc/week3/` | Old screens + movement types, Sales quotations / invoices / returns, Stock transfers, Stock counts; week-end test (403 tests green) + closing review | ✅ |
+| 4 | `doc/week4/` | Week 4 prep (old screens: branch cash box, balances, delete rules, credit limit, invoice payment labels, product delete) … | 🔄 |
 
 Update this table when a page is finished.

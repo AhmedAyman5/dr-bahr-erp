@@ -15,6 +15,7 @@ import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
 import { getErrorMessage } from "../../utils/errors";
 import { formatMoney } from "../../utils/format";
+import { getBalanceSide } from "../../utils/labels";
 import { deleteCustomer, getCustomers } from "./customersApi";
 import CustomerFormModal from "./components/CustomerFormModal";
 
@@ -34,6 +35,8 @@ const COLUMNS = [
     label: "الرصيد الافتتاحي",
     render: (row) => <BalanceCell value={row.openingBalance} party="customer" />,
   },
+  // Week 4: the current balance (server-computed, 2 decimals). Keep it LAST (e2e uses column indexes).
+  { key: "balance", label: "الرصيد", render: (row) => <BalanceCell value={row.balance} party="customer" /> },
 ];
 
 // Case-insensitive search in name, code, phone and tax number.
@@ -45,12 +48,21 @@ function matchesSearch(customer, search) {
   );
 }
 
-// A customer used by sales invoices can't be deleted (400 BAD_REQUEST, field null). Reading `message` is allowed
-// here only: Mazen confirmed this "in use" text is stable (2026-11-29); the number in it changes.
-function getDeleteErrorMessage(err) {
-  const { code, message } = err.response?.data || {};
+// A customer used by sales invoices or vouchers can't be deleted (400 BAD_REQUEST, field null). Reading `message`
+// is allowed here only: Mazen confirmed these "in use" texts are stable (2026-11-29); the number in them changes.
+// A balance that is not 0 (field "id"): the sentence is built from the ROW (never from the message).
+function getDeleteErrorMessage(err, customer) {
+  const { code, field, message } = err.response?.data || {};
+  if (code === "BAD_REQUEST" && field === "id") {
+    const side = getBalanceSide(customer.balance, "customer")?.label ?? "";
+    const amount = formatMoney(Math.abs(Number(customer.balance)));
+    return `لا يمكن حذف العميل لأن رصيده ${amount} ${side} وليس صفرًا، سوِّ الرصيد أولًا`;
+  }
   if (code === "BAD_REQUEST" && String(message).includes("sales invoice")) {
     return "لا يمكن حذف العميل لأن عليه فواتير بيع";
+  }
+  if (code === "BAD_REQUEST" && String(message).includes("voucher")) {
+    return "لا يمكن حذف العميل لأن عليه سندات قبض / صرف";
   }
   return getErrorMessage(err);
 }
@@ -106,7 +118,7 @@ function Customers() {
       showSuccess("تم حذف العميل بنجاح");
     } catch (err) {
       hideSuccessMessage();
-      setActionError(getDeleteErrorMessage(err));
+      setActionError(getDeleteErrorMessage(err, customerToDelete));
     } finally {
       setDeleting(false);
       setCustomerToDelete(null);

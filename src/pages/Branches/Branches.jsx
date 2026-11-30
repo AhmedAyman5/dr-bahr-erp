@@ -15,15 +15,26 @@ import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
 import { getErrorMessage } from "../../utils/errors";
 import { formatDate } from "../../utils/format";
-import { deleteBranch, getBranches } from "./branchesApi";
+import { deleteBranch, getBranches, getCashAccounts } from "./branchesApi";
+import { branchCashAccountText } from "./cashAccounts";
 import BranchFormModal from "./components/BranchFormModal";
 
-const COLUMNS = [
-  { key: "code", label: "الكود" },
-  { key: "name", label: "الاسم" },
-  { key: "address", label: "العنوان", render: (row) => row.address || "-" },
-  { key: "createdAt", label: "تاريخ الإضافة", render: (row) => formatDate(row.createdAt) },
-];
+// The branches + the cash accounts (for "خزنة الفرع"), loaded together. The cash list failing never blocks
+// the page: cashAccounts = null → the column shows "-" for a chosen account, the form shows the field read only.
+async function loadPageData() {
+  const [branches, cashAccounts] = await Promise.all([getBranches(), getCashAccounts().catch(() => null)]);
+  return { branches, cashAccounts };
+}
+
+function getColumns(cashAccounts) {
+  return [
+    { key: "code", label: "الكود" },
+    { key: "name", label: "الاسم" },
+    { key: "address", label: "العنوان", render: (row) => row.address || "-" },
+    { key: "cashAccount", label: "خزنة الفرع", render: (row) => branchCashAccountText(row, cashAccounts) },
+    { key: "createdAt", label: "تاريخ الإضافة", render: (row) => formatDate(row.createdAt) },
+  ];
+}
 
 // Case-insensitive search in name, code and address.
 function matchesSearch(branch, search) {
@@ -36,8 +47,9 @@ function matchesSearch(branch, search) {
 
 function Branches() {
   // List: loaded on mount. reload() = retry (shows LoadingState), refresh() = silent (after add / edit / delete).
-  const { data, loading, error, refreshError, reload, refresh } = useLoadData(getBranches);
-  const branches = data ?? [];
+  const { data, loading, error, refreshError, reload, refresh } = useLoadData(loadPageData);
+  const branches = data?.branches ?? [];
+  const cashAccounts = data?.cashAccounts ?? null;
   const [search, setSearch] = useState("");
 
   // Messages after an action (the success message hides by itself)
@@ -123,7 +135,7 @@ function Branches() {
           <EmptyState message="لا توجد نتائج مطابقة للبحث" />
         ) : (
           <DataTable
-            columns={COLUMNS}
+            columns={getColumns(cashAccounts)}
             rows={filteredBranches}
             renderActions={(branch) => (
               <>
@@ -184,7 +196,15 @@ function Branches() {
 
       {renderContent()}
 
-      {formOpen && <BranchFormModal branch={branchToEdit} onClose={closeForm} onSaved={handleSaved} />}
+      {formOpen && (
+        <BranchFormModal
+          branch={branchToEdit}
+          cashAccounts={cashAccounts}
+          onClose={closeForm}
+          onSaved={handleSaved}
+          onRefreshLists={refresh}
+        />
+      )}
 
       <ConfirmDialog
         open={Boolean(branchToDelete)}

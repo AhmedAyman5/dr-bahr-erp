@@ -13,6 +13,8 @@ import { validateMoney } from "../../../utils/money";
 import { createCustomer, updateCustomer } from "../customersApi";
 
 const FORM_ID = "customer-form";
+// Week 4: PATCH with a different openingBalance after posted documents / vouchers → 400, field openingBalance.
+const OPENING_BALANCE_LOCKED = "لا يمكن تعديل الرصيد الافتتاحي بعد ترحيل مستندات أو سندات لهذا العميل";
 
 // Starting values: the current data in edit mode, empty (money = 0) in add mode.
 // Money is kept as text while typing ("1500.5"); customersApi turns it into a number.
@@ -74,7 +76,13 @@ function CustomerFormModal({ customer, onClose, onSaved }) {
       onSaved(isEdit ? "تم تعديل العميل بنجاح" : "تمت إضافة العميل بنجاح");
     } catch (err) {
       // Keep the typed data so the user can fix it and try again.
-      setError(getErrorMessage(err));
+      const { code, field } = err.response?.data || {};
+      if (code === "BAD_REQUEST" && field === "openingBalance") {
+        // Week 4: a different opening balance is refused once the customer has posted documents or vouchers.
+        setFieldErrors({ ...fieldErrors, openingBalance: OPENING_BALANCE_LOCKED });
+      } else {
+        setError(getErrorMessage(err));
+      }
       setSaving(false);
     }
   }

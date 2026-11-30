@@ -1,15 +1,17 @@
 // The "بيانات الفاتورة" card of an invoice's details: supplier + bill number, dates, branch / warehouse, payment,
 // currency (+ the exchange rate of another currency), the quotation it came from, who did what, notes.
 // defaultCurrency = the company's default currency (its symbol after the exchange rate).
+// supplier = GET /supplier/:id (Week 4: "رصيد المورد الآن"; null = deleted → "-").
 import { Link } from "react-router-dom";
 import AuditInfo from "../../../components/documents/AuditInfo";
 import { InfoGrid, InfoItem } from "../../../components/documents/InfoGrid";
 import SectionCard from "../../../components/documents/SectionCard";
+import BalanceCell from "../../../components/ui/BalanceCell";
 import StackedCell from "../../../components/ui/StackedCell";
 import { formatDay, formatMoney4 } from "../../../utils/format";
 import { PAYMENT_TYPES, getLabel } from "../../../utils/labels";
 
-function InvoiceInfo({ invoice, isDefaultCurrency, defaultSymbol }) {
+function InvoiceInfo({ invoice, supplier, isDefaultCurrency, defaultSymbol }) {
   const quotation = invoice.convertedFromQuotation;
   return (
     <SectionCard title="بيانات الفاتورة">
@@ -19,6 +21,9 @@ function InvoiceInfo({ invoice, isDefaultCurrency, defaultSymbol }) {
         </InfoItem>
         <InfoItem label="رقم فاتورة المورد">
           {invoice.supplierInvoiceNumber ? <bdi>{invoice.supplierInvoiceNumber}</bdi> : "—"}
+        </InfoItem>
+        <InfoItem label="رصيد المورد الآن">
+          {supplier ? <BalanceCell value={supplier.balance} party="supplier" /> : "-"}
         </InfoItem>
         <InfoItem label="تاريخ الفاتورة">{formatDay(invoice.invoiceDate)}</InfoItem>
         <InfoItem label="الفرع">{invoice.branch?.name ?? "-"}</InfoItem>
