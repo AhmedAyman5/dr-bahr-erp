@@ -5,10 +5,12 @@
 // Usage:
 //   setError(getErrorMessage(err));
 //   setError(getErrorMessage(err, { context: "login" }));
+//   setError(getErrorMessage(err, { lineLabel: "السطر" })); // a journal entry: "السطر رقم 2: ..." (default "البند")
 //
 // Week 2 document lines: the field is "lines.N.<field>" (N starts at 0), e.g. "lines.2.quantity"
 // → "البند رقم 3: الكمية المتاحة في المخزن غير كافية". To highlight that row in a form:
 //   const lineError = getLineError(err); // { lineIndex: 2, field: "quantity" } or null
+// An error about a WHOLE line has the field "lines.N" (no sub-field) → { lineIndex: N, field: null }.
 //
 // A 404 (GET /:id of a deleted / unknown record) is usually not shown as an error: if (isNotFoundError(err)) ...
 
@@ -113,6 +115,12 @@ const FIELD_AR = {
   // Chart of accounts (accounts.txt).
   parentId: "الحساب الرئيسي",
   isCash: "خزنة / بنك",
+  // Journal entries (journal-entries.txt).
+  entryDate: "تاريخ القيد",
+  description: "البيان",
+  accountId: "الحساب",
+  debit: "مدين",
+  credit: "دائن",
   // Query string of the paginated lists.
   page: "رقم الصفحة",
   pageSize: "عدد الصفوف في الصفحة",
@@ -188,7 +196,16 @@ const CODE_FIELD_AR = {
   // Week 4: a linked return (purchase / sales) dated before its invoice (save AND post).
   "BAD_REQUEST:returnDate": "يجب أن يكون تاريخ المرتجع في يوم الفاتورة أو بعده",
   // (No global "BAD_REQUEST:id": it means another thing on customers / suppliers / products → each page.)
+  // Week 4 journal entries (journal-entries.txt). UNBALANCED_ENTRY + "lines" = fewer than 2 lines with an amount OR
+  // total debit ≠ total credit (one text for both). Only the journal sends these three pairs.
+  "UNBALANCED_ENTRY:lines": "يجب أن يكون في القيد سطران على الأقل بمبلغ، وأن يتساوى مجموع المدين مع مجموع الدائن",
+  // Edit / delete / post / cancel of an automatic entry (sourceType ≠ MANUAL).
+  "BAD_REQUEST:sourceType": "هذا قيد آلي؛ لإلغائه ألغِ المستند نفسه",
+  "BAD_REQUEST:isReversal": "لا يمكن إلغاء قيد عكسي",
 };
+
+// The key part of an error about a WHOLE line (field "lines.N", no sub-field). No line field is called "line".
+const WHOLE_LINE = "line";
 
 // The same idea for a document line ("lines.N.<field>"): key "<code>:<field>" without "lines.N.".
 // The result gets the "البند رقم N+1: " prefix like every line error.
@@ -216,17 +233,33 @@ const LINE_CODE_FIELD_AR = {
   "BAD_REQUEST:lineId": "هذا البند ليس من بنود هذا الجرد",
   // Stock counts: a negative count, more than 4 decimals or a missing value (only counts send countedQuantity).
   "VALIDATION_FAILED:countedQuantity": "الكمية الفعلية يجب أن تكون صفر أو أكثر (4 أرقام عشرية بحد أقصى)",
+  // Journal entry lines (journal-entries.txt). No document line has accountId / debit / credit, and a document's
+  // customerId / supplierId is a header field (CODE_FIELD_AR): these keys only come from a journal entry.
+  // UNBALANCED_ENTRY on a WHOLE line (field "lines.N", key WHOLE_LINE): a debit AND a credit on one line.
+  // (The prefix already says "السطر رقم N:", so the text does not repeat it.)
+  [`UNBALANCED_ENTRY:${WHOLE_LINE}`]: "يجب أن يكون مدينًا أو دائنًا فقط، وليس الاثنين",
+  // BAD_REQUEST on the account = a group account OR 1104 المخزون in a manual entry.
+  "BAD_REQUEST:accountId": "لا يمكن القيد على هذا الحساب: حساب رئيسي أو حساب المخزون (1104) — اختر حسابًا فرعيًا آخر",
+  "DOES_NOT_EXIST:accountId": "الحساب غير موجود أو محذوف",
+  // BAD_REQUEST on the customer / supplier = missing on 1103 / 2101 OR sent on another account.
+  "BAD_REQUEST:customerId": "اختر العميل لسطر حساب العملاء (1103)، ولا يُستخدم العميل على أي حساب آخر",
+  "BAD_REQUEST:supplierId": "اختر المورد لسطر حساب الموردين (2101)، ولا يُستخدم المورد على أي حساب آخر",
+  // VALIDATION_FAILED on an amount = negative, more than 2 decimals or not a number.
+  "VALIDATION_FAILED:debit": "المبلغ يجب أن يكون صفرًا أو أكثر برقمين عشريين بحد أقصى",
+  "VALIDATION_FAILED:credit": "المبلغ يجب أن يكون صفرًا أو أكثر برقمين عشريين بحد أقصى",
 };
 
 const UNKNOWN_FIELD_AR = "أحد الحقول";
 const NETWORK_ERROR_AR = "تعذر الاتصال بالخادم، تحقق من الاتصال وحاول مرة أخرى";
 const LOGIN_FAILED_AR = "اسم المستخدم أو كلمة المرور غير صحيحة";
 
-// "lines.2.quantity" → { lineIndex: 2, field: "quantity" }  |  any other field → null
+// "lines.2.quantity" → { lineIndex: 2, field: "quantity" }
+// "lines.2"          → { lineIndex: 2, field: null }   (the whole line)
+// any other field    → null                           ("lines" = all the lines is NOT a line error)
 function parseLineField(field) {
-  const match = /^lines\.(\d+)\.(\w+)$/.exec(field || "");
+  const match = /^lines\.(\d+)(?:\.(\w+))?$/.exec(field || "");
   if (!match) return null;
-  return { lineIndex: Number(match[1]), field: match[2] };
+  return { lineIndex: Number(match[1]), field: match[2] ?? null };
 }
 
 // The document line an error belongs to, so a form can highlight that row.
@@ -256,14 +289,15 @@ export function getErrorMessage(error, options = {}) {
   const special = CODE_FIELD_AR[`${code}:${field}`];
   if (special) return special;
 
-  // A document line: "البند رقم 3: ..." (the user counts lines from 1).
+  // A document line: "البند رقم 3: ..." (the user counts lines from 1; a journal entry says "السطر").
   const line = parseLineField(field);
   const fieldName = line ? line.field : field;
 
-  const lineSpecial = line ? LINE_CODE_FIELD_AR[`${code}:${fieldName}`] : undefined;
+  const lineSpecial = line ? LINE_CODE_FIELD_AR[`${code}:${fieldName ?? WHOLE_LINE}`] : undefined;
 
   const template = ERROR_AR[code] || ERROR_AR.INTERNAL_ERROR;
   const fieldLabel = FIELD_AR[fieldName] || UNKNOWN_FIELD_AR;
   const message = lineSpecial || template.replace("{field}", fieldLabel);
-  return line ? `البند رقم ${line.lineIndex + 1}: ${message}` : message;
+  const lineLabel = options.lineLabel || "البند";
+  return line ? `${lineLabel} رقم ${line.lineIndex + 1}: ${message}` : message;
 }

@@ -137,7 +137,7 @@ src/
 └── pages/               # one folder per page (§5): Branches = reference CRUD page, StockMovements = first paginated
                          #   list, ItemCard, PurchaseQuotations = reference DOCUMENT page, PurchaseInvoices, PurchaseReturns,
                          #   SalesQuotations, SalesInvoices, SalesReturns, StockTransfers, StockCounts (list + modal + sheet),
-                         #   ChartOfAccounts (tree table + modal)
+                         #   ChartOfAccounts (tree table + modal), JournalEntries (list + details)
 ```
 
 Do not add new top-level folders without asking.
@@ -251,6 +251,11 @@ pages/PurchaseQuotations/
 - `AccountFormModal` (add + edit): from a row the parent is fixed; from the header a SearchSelect of `?flat=true` without system accounts / branch cash boxes. Body `{ name, parentId, isCash }`; PATCH only the changed `name` / `isCash`. Error texts live in the page (one code + field has several meanings).
 - Balance: `<BalanceCell party="account" accountType={type} />` (no meaning line).
 
+**Journal entries — `pages/JournalEntries`** (journal-entries.txt, week4flow §6.1 / 6.2 / 7): `/journal-entries` (list) + `/journal-entries/:id` (details); the manual form (new / edit) comes next.
+- List: search (code / البيان), المصدر (`JOURNAL_SOURCES`), الحالة, الحساب (`?flat=true&leafOnly=true`), dates (plain days). `?sourceType=&sourceCode=` (from a document) = a removable chip "قيود المستند …"; another المصدر drops the document filter.
+- Details: an AUTOMATIC entry (sourceType ≠ MANUAL) is read only (gray note "ألغِ المستند نفسه"). MANUAL buttons (`entryActions.js`): DRAFT ترحيل · حذف; POSTED and not `isReversal` "إلغاء القيد" (a reversing entry; `cancelLabel: "رجوع"`). Links "عكس قيد" (reversalOf) / "القيد العكسي" (reversedBy). Lines: مدين / دائن with 0 shown EMPTY + a "الإجمالي" row (the server's totals). A post line error: `lines.N` = the N-th saved line; `getErrorMessage(err, { lineLabel: "السطر" })`; a whole-line field "lines.N" → `{ lineIndex, field: null }`.
+- "عرض القيد" on the PI / PR / SI / SR / ST / SC details = `DocumentEntriesButton` → the filtered list (a stock count without differences has no entry).
+
 ### Adding a new page — checklist
 
 1. Read the module doc(s) in `../backend/doc/`.
@@ -350,6 +355,7 @@ Always check these folders before writing UI; reuse instead of re-creating. Usag
 | `LineDiscountText` · `SaveErrorAlert` · `FormSaveBar` | a saved line's "10%" / amount / "—" · a form's top error (+ "عرض التفاصيل") · the sticky حفظ / إلغاء bar (`saveDisabled`, `blockedTitle`) |
 | `BranchWarehouseFields` | الفرع* + المخزن* of a header (the branch's warehouses, "لا توجد مخازن في هذا الفرع", "(محذوف)") |
 | `StockHint` | under a product of a line that takes goods OUT (purchase return, sales invoice, transfer): "المتاح في المخزن: 196 قطعة · متوسط التكلفة …" + amber "الكمية أكبر من المتاح في المخزن" (`short`); SERVICE "خدمة — لا تخرج من المخزن". `itemType`, `stock` (a `toStockMap` entry), `stockReady`, `unitName`, `short` |
+| `DocumentEntriesButton` | "عرض القيد" (POSTED) / "عرض القيود" (CANCELLED) in a details header after `DocumentActions` (PageHeader's action wraps): `sourceType`, `document` → `/journal-entries?sourceType=&sourceCode=`; nothing for DRAFT |
 | `ConvertToInvoiceModal` | "تحويل لفاتورة" of a quotation (purchase / sales): `quotation`, `title`, `intro`, `convert(form, needsWarehouse)` → `{ quotation, invoice }` and `loadInventories()` (the page's own API functions), `onClose`, `onConverted(result)`, `onStatusConflict(message)`. Payment RadioCards with NO default, invoice date = today, the warehouse only when the quotation has none |
 
 Layout: `MainLayout` (Sidebar + Header + `<Outlet />`), `PageHeader` (title (may be JSX), subtitle, action slot, `back={{ to, label }}`). Pages never import or render `MainLayout`, Sidebar or Header.
@@ -460,6 +466,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 1 | `doc/week1/` | Branches, Inventories, Categories, Item Units, Customers, Suppliers, Products, Product Stock, Employees, Users | ✅ |
 | 2 | `doc/week2/` | Week 1 changes, Currencies, Product units, Stock movements + Item card, Purchase quotations / invoices / returns; closing refactor (shared document pieces, lazy pages) | ✅ |
 | 3 | `doc/week3/` | Old screens + movement types, Sales quotations / invoices / returns, Stock transfers, Stock counts; week-end test (403 tests green) + closing review | ✅ |
-| 4 | `doc/week4/` | Week 4 prep (old screens: branch cash box, balances, delete rules, credit limit, invoice payment labels, product delete), Chart of accounts … | 🔄 |
+| 4 | `doc/week4/` | Week 4 prep (old screens: branch cash box, balances, delete rules, credit limit, invoice payment labels, product delete), Chart of accounts, Journal entries (list + details + "عرض القيد") … | 🔄 |
 
 Update this table when a page is finished.

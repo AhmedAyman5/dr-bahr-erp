@@ -10,6 +10,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
 import DocumentActions from "../../components/documents/DocumentActions";
+import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
 import TotalsBox from "../../components/documents/TotalsBox";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
@@ -213,7 +214,14 @@ function SalesReturnDetails() {
       <PageHeader
         title={title}
         back={{ to: LIST_LINK, label: "مرتجعات البيع" }}
-        action={ready && <DocumentActions key={ret.status} actions={actions} />}
+        action={
+          ready && (
+            <>
+              <DocumentActions key={ret.status} actions={actions} />
+              <DocumentEntriesButton sourceType="SR" document={ret} />
+            </>
+          )
+        }
       />
       {successMessage && (
         <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>

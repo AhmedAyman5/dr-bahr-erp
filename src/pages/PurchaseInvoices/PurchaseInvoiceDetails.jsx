@@ -11,6 +11,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
 import DocumentActions from "../../components/documents/DocumentActions";
+import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
 import TotalsBox from "../../components/documents/TotalsBox";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
@@ -247,7 +248,14 @@ function PurchaseInvoiceDetails() {
       <PageHeader
         title={title}
         back={{ to: LIST_LINK, label: "فواتير الشراء" }}
-        action={ready && <DocumentActions key={invoice.status} actions={actions} />}
+        action={
+          ready && (
+            <>
+              <DocumentActions key={invoice.status} actions={actions} />
+              <DocumentEntriesButton sourceType="PI" document={invoice} />
+            </>
+          )
+        }
       />
       {successMessage && (
         <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>

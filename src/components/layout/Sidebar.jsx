@@ -6,6 +6,7 @@
 import { NavLink } from "react-router-dom";
 import {
   ArrowLeftRight,
+  BookOpenText,
   Boxes,
   Building2,
   ClipboardCheck,
@@ -77,7 +78,10 @@ const NAV_GROUPS = [
   {
     // Week 4 accounting.
     title: "الحسابات",
-    items: [{ label: "دليل الحسابات", path: "/accounts", icon: ListTree }],
+    items: [
+      { label: "دليل الحسابات", path: "/accounts", icon: ListTree },
+      { label: "القيود اليومية", path: "/journal-entries", icon: BookOpenText },
+    ],
   },
   {
     title: "العملاء والموردين",

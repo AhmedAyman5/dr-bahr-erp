@@ -29,6 +29,8 @@ const Employees = lazy(() => import("../pages/Employees/Employees"));
 const Inventories = lazy(() => import("../pages/Inventories/Inventories"));
 const ItemCard = lazy(() => import("../pages/ItemCard/ItemCard"));
 const ItemUnits = lazy(() => import("../pages/ItemUnits/ItemUnits"));
+const JournalEntries = lazy(() => import("../pages/JournalEntries/JournalEntries"));
+const JournalEntryDetails = lazy(() => import("../pages/JournalEntries/JournalEntryDetails"));
 const ProductStock = lazy(() => import("../pages/ProductStock/ProductStock"));
 const Products = lazy(() => import("../pages/Products/Products"));
 const PurchaseInvoiceDetails = lazy(() => import("../pages/PurchaseInvoices/PurchaseInvoiceDetails"));
@@ -127,6 +129,8 @@ const router = createBrowserRouter(
           <Route path="stock-counts/:id" element={<StockCountDetails />} />
           {/* Week 4: accounting. */}
           <Route path="accounts" element={<ChartOfAccounts />} />
+          <Route path="journal-entries" element={<JournalEntries />} />
+          <Route path="journal-entries/:id" element={<JournalEntryDetails />} />
           <Route path="customers" element={<Customers />} />
           <Route path="suppliers" element={<Suppliers />} />
           <Route path="employees" element={<Employees />} />

@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
 import DocumentActions from "../../components/documents/DocumentActions";
+import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
@@ -190,7 +191,14 @@ function StockTransferDetails() {
       <PageHeader
         title={title}
         back={{ to: LIST_LINK, label: "التحويلات المخزنية" }}
-        action={ready && <DocumentActions key={transfer.status} actions={actions} />}
+        action={
+          ready && (
+            <>
+              <DocumentActions key={transfer.status} actions={actions} />
+              <DocumentEntriesButton sourceType="ST" document={transfer} />
+            </>
+          )
+        }
       />
       {successMessage && (
         <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>

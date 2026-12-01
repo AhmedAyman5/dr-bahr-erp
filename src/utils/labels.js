@@ -2,7 +2,7 @@
 // Send and compare the `value`, show the `label`. The arrays work directly as Select options.
 // Sources: ../backend/doc/week1/ (item types, roles), ../backend/doc/week2/numbering.txt (Week 2 enums) and
 // ../backend/doc/week3/week3flow.txt §8 (the Week 3 movement types),
-// ../backend/doc/week4/accounts.txt (account types).
+// ../backend/doc/week4/accounts.txt (account types), journal-entries.txt (journal sources).
 //
 // Usage:
 //   <Select options={ITEM_TYPES} ... />
@@ -116,6 +116,24 @@ export const ACCOUNT_TYPES = [
   { value: "EQUITY", label: "حقوق الملكية" },
   { value: "REVENUE", label: "إيرادات" },
   { value: "EXPENSE", label: "مصروفات" },
+];
+
+// Week 4: the source of a journal entry (sourceType, المصدر): which document / action wrote it. MANUAL = typed by
+// the accountant; every other value = an automatic entry (read only). Labels use the app's own document words.
+export const JOURNAL_SOURCES = [
+  { value: "PI", label: "فاتورة شراء" },
+  { value: "PR", label: "مرتجع شراء" },
+  { value: "SI", label: "فاتورة بيع" },
+  { value: "SR", label: "مرتجع بيع" },
+  { value: "ST", label: "تحويل مخزني" },
+  { value: "SC", label: "جرد" },
+  { value: "RV", label: "سند قبض" },
+  { value: "PV", label: "سند صرف" },
+  { value: "MANUAL", label: "قيد يدوي" },
+  { value: "OPENING_STOCK", label: "رصيد افتتاحي لصنف" },
+  { value: "STOCK_ADJUSTMENT", label: "تسوية مخزون يدوية" },
+  { value: "CUSTOMER_OPENING", label: "رصيد افتتاحي لعميل" },
+  { value: "SUPPLIER_OPENING", label: "رصيد افتتاحي لمورد" },
 ];
 
 // A balance: its sign says who owes whom, with the standard accounting labels.

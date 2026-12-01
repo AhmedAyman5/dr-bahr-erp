@@ -12,6 +12,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
 import DocumentActions from "../../components/documents/DocumentActions";
+import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
@@ -231,7 +232,14 @@ function StockCountDetails() {
       <PageHeader
         title={title}
         back={{ to: LIST_LINK, label: "الجرد" }}
-        action={ready && <DocumentActions key={count.status} actions={actions} />}
+        action={
+          ready && (
+            <>
+              <DocumentActions key={count.status} actions={actions} />
+              <DocumentEntriesButton sourceType="SC" document={count} />
+            </>
+          )
+        }
       />
       {successMessage && (
         <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>

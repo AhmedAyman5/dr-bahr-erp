@@ -2,7 +2,8 @@
 //   <PageHeader title="الفروع" subtitle="إدارة فروع الشركة" action={<Button>إضافة فرع</Button>} />
 //   Sub-pages (document form / details): a small back link above the title.
 //   <PageHeader title={...} back={{ to: "/purchase-quotations", label: "عروض أسعار الشراء" }} />
-// title may be JSX (e.g. the document code + a StatusBadge).
+// title may be JSX (e.g. the document code + a StatusBadge). action may hold several buttons (a fragment): they
+// wrap to a second row when the header is too narrow.
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 
@@ -24,7 +25,7 @@ function PageHeader({ title, subtitle, action, back }) {
           <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
           {subtitle && <p className="mt-1 text-sm text-slate-500">{subtitle}</p>}
         </div>
-        {action && <div className="flex items-center gap-2">{action}</div>}
+        {action && <div className="flex flex-wrap items-center gap-2">{action}</div>}
       </div>
     </div>
   );

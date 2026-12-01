@@ -1,4 +1,5 @@
-// The document number of a stock movement (رقم المستند), e.g. in كارت الصنف and حركات المخزون.
+// The document number of a stock movement or a journal entry (رقم المستند), e.g. in كارت الصنف, حركات المخزون and
+// القيود اليومية (an entry has the same sourceType / sourceId / sourceCode; RV / PV become links with the vouchers).
 //   sourceType "PI" (purchase invoice) → a link to /purchase-invoices/:sourceId
 //   sourceType "PR" (purchase return)  → a link to /purchase-returns/:sourceId
 //   sourceType "SI" (sales invoice)    → a link to /sales-invoices/:sourceId
