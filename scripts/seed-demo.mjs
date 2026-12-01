@@ -26,6 +26,10 @@
 // Week 4 chart of accounts (found by name + parent): "بنك مصر" (خزنة / بنك) under 1102 البنك and "إيجار" under 52
 // مصروفات التشغيل; the server makes their codes.
 //
+// Week 4 journal entries: ONE manual entry, the capital "رأس المال — إيداع في الخزنة" (1101 الخزنة الرئيسية debit
+// 100,000 / 3101 رأس المال credit 100,000), dated one day before the earliest demo document, POSTED. Found again with
+// GET /journal-entries?sourceType=MANUAL&search=<description> (exact description); a DRAFT left half way is posted.
+//
 // Needs the backend running (../backend: docker compose up -d). The API URL comes from
 // VITE_API_URL in .env.local (fallback http://localhost:3000).
 import { readFileSync } from "node:fs";
@@ -578,6 +582,27 @@ const ACCOUNTS = [
   { name: "بنك مصر", parentId: "acc-1102", isCash: true },
   { name: "إيجار", parentId: "acc-52", isCash: false },
 ];
+
+// The capital (رأس المال, Week 4): a POSTED manual journal entry, dated one day before the earliest demo document
+// (the days of the documents above are offsets from today), so the cash box has money before the first document.
+const DEMO_DOCUMENTS = [
+  QUOTATIONS,
+  SALES_QUOTATIONS,
+  INVOICES,
+  RETURNS,
+  SALES_INVOICES,
+  SALES_RETURNS,
+  STOCK_TRANSFERS,
+  STOCK_COUNTS,
+];
+const CAPITAL_ENTRY = {
+  description: "رأس المال — إيداع في الخزنة",
+  date: Math.min(...DEMO_DOCUMENTS.flat().map((entry) => entry.date)) - 1,
+  lines: [
+    { accountId: "acc-1101", debit: 100000 },
+    { accountId: "acc-3101", credit: 100000 },
+  ],
+};
 
 // ---------------------------------------------------------------------------
 // API helpers
@@ -1479,6 +1504,25 @@ async function seedAccounts() {
   }
 }
 
+// The capital entry: found by its exact description among the MANUAL entries (search = part of the code or the
+// description); created (DRAFT) only when missing, then posted. A POSTED / CANCELLED one is left as it is.
+async function seedCapitalEntry() {
+  const query = new URLSearchParams({ sourceType: "MANUAL", search: CAPITAL_ENTRY.description, pageSize: "100" });
+  const { items } = await get(`/journal-entries?${query}`);
+  let entry = items.find((item) => item.description === CAPITAL_ENTRY.description);
+  if (entry) {
+    count("journal entries", "existed");
+  } else {
+    entry = await post("/journal-entries", {
+      entryDate: localDay(CAPITAL_ENTRY.date),
+      description: CAPITAL_ENTRY.description,
+      lines: CAPITAL_ENTRY.lines,
+    });
+    count("journal entries", "created");
+  }
+  if (entry.status === "DRAFT") await post(`/journal-entries/${entry.id}/post`);
+}
+
 // ---------------------------------------------------------------------------
 
 const MODULE_AR = {
@@ -1503,6 +1547,7 @@ const MODULE_AR = {
   "stock transfers": "التحويلات المخزنية",
   "stock counts": "الجرد",
   accounts: "دليل الحسابات",
+  "journal entries": "القيود اليومية",
 };
 
 function printSummary() {
@@ -1590,6 +1635,8 @@ async function main() {
   await seedStockCounts(warehouses);
   // Week 4 accounts: after every document (adding under 1102 needs it free of entries and of branch cash boxes).
   await seedAccounts();
+  // Week 4 capital: a POSTED manual entry (1101 debit / 3101 credit), dated before every demo document.
+  await seedCapitalEntry();
 
   printSummary();
 }

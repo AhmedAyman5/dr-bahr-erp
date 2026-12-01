@@ -8,9 +8,10 @@
 // as a removable chip "قيود المستند SI-…" (removing it clears both). The first filter change clears the query string.
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { X } from "lucide-react";
+import { Plus, X } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
+import Button from "../../components/ui/Button";
 import ClearFiltersButton from "../../components/ui/ClearFiltersButton";
 import DateRangeInputs from "../../components/ui/DateRangeInputs";
 import EmptyState from "../../components/ui/EmptyState";
@@ -194,7 +195,16 @@ function JournalEntries() {
 
   return (
     <div>
-      <PageHeader title="القيود اليومية" subtitle="كل القيود: الآلية من المستندات واليدوية" />
+      <PageHeader
+        title="القيود اليومية"
+        subtitle="كل القيود: الآلية من المستندات واليدوية"
+        action={
+          <Button to="/journal-entries/new">
+            <Plus size={18} />
+            قيد يدوي جديد
+          </Button>
+        }
+      />
       {successMessage && (
         <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
           {successMessage}

@@ -1,15 +1,22 @@
 // The buttons of a journal entry's details page, from its state machine (week4flow §6.1 / 6.2):
-//   MANUAL     DRAFT  ترحيل · حذف       POSTED (not a reversal)  إلغاء القيد       CANCELLED  (nothing)
+//   MANUAL     DRAFT  تعديل · ترحيل · حذف       POSTED (not a reversal)  إلغاء القيد       CANCELLED  (nothing)
 //   automatic  (nothing: cancel the DOCUMENT itself; its entry then gets a reversal)
 //   a reversing entry (isReversal) can't be cancelled.
-// (تعديل comes with the manual entry form.) A plain function: the page passes what the buttons do.
+// A plain function: the page passes what the buttons do.
 // → the `actions` of components/documents/DocumentActions.
-import { Send, Trash2, XCircle } from "lucide-react";
+import { Pencil, Send, Trash2, XCircle } from "lucide-react";
 
 // handlers = { onPost(), onCancel(), onDelete() }
 export function getEntryActions(entry, { onPost, onCancel, onDelete }) {
   if (entry.sourceType !== "MANUAL") return [];
 
+  const edit = {
+    key: "edit",
+    label: "تعديل",
+    icon: Pencil,
+    variant: "secondary",
+    to: `/journal-entries/${entry.id}/edit`,
+  };
   const post = {
     key: "post",
     label: "ترحيل",
@@ -49,7 +56,7 @@ export function getEntryActions(entry, { onPost, onCancel, onDelete }) {
     },
   };
 
-  if (entry.status === "DRAFT") return [post, remove];
+  if (entry.status === "DRAFT") return [edit, post, remove];
   if (entry.status === "POSTED" && !entry.isReversal) return [cancel];
   return [];
 }
