@@ -1,7 +1,9 @@
 // The "سطور القيد" card of a journal entry's details: one row per line (in lineNo order) + a "الإجمالي" row with the
 // SERVER's totalDebit / totalCredit. Each line is a debit OR a credit: the other column stays EMPTY (accounting
-// convention), never "0.00". The customer / supplier / warehouse of a line shows under its account.
+// convention), never "0.00". The customer / supplier / warehouse of a line shows under its account; the account
+// name links to its ledger (كشف حساب).
 // errorLineIndex: the row of a failed post ("lines.N" = the N-th saved line = lineNo N + 1), tinted red.
+import { Link } from "react-router-dom";
 import SectionCard from "../../../components/documents/SectionCard";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
@@ -44,7 +46,14 @@ const COLUMNS = [
         <StackedCell
           main={
             <span className="block max-w-72 whitespace-normal">
-              <span dir="ltr">{row.account?.code}</span> — {row.account?.name ?? "-"}
+              <span dir="ltr">{row.account?.code}</span> —{" "}
+              <Link
+                to={`/accounts/${row.accountId}/ledger`}
+                title="كشف الحساب"
+                className="rounded font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40"
+              >
+                {row.account?.name ?? "-"}
+              </Link>
             </span>
           }
           sub={getLineParty(row)}

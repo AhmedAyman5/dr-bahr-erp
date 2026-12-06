@@ -1,6 +1,6 @@
 // Suppliers (الموردين) — list + add / edit / delete. Same structure as pages/Branches.
 import { useState } from "react";
-import { Banknote, Pencil, Plus, Trash2 } from "lucide-react";
+import { Banknote, FileText, Pencil, Plus, Trash2 } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import BalanceCell from "../../components/ui/BalanceCell";
@@ -28,19 +28,19 @@ function renderContact(row) {
   return (
     <StackedCell
       main={row.phone ? <span dir="ltr">{row.phone}</span> : "-"}
-      sub={row.email && <span dir="ltr">{row.email}</span>}
+      sub={row.email && <span dir="ltr" className="block max-w-40 break-all">{row.email}</span>}
     />
   );
 }
 
 const COLUMNS = [
   { key: "code", label: "الكود" },
-  // A long name wraps: with the e-mail column the table must still fit 1280px.
+  // A long name (and e-mail) wraps: with the 4 row actions the table must still fit 1280px.
   {
     key: "name",
     label: "الاسم",
     render: (row) => (
-      <StackedCell main={<span className="block max-w-48 whitespace-normal">{row.name}</span>} sub={row.contactPerson} />
+      <StackedCell main={<span className="block max-w-40 whitespace-normal">{row.name}</span>} sub={row.contactPerson} />
     ),
   },
   { key: "contact", label: "الهاتف / البريد", render: renderContact },
@@ -177,6 +177,15 @@ function Suppliers() {
             rows={filteredSuppliers}
             renderActions={(supplier) => (
               <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  to={`/suppliers/${supplier.id}/statement`}
+                  title="كشف حساب"
+                  aria-label={`كشف حساب ${supplier.name}`}
+                >
+                  <FileText size={16} />
+                </Button>
                 {/* A new payment voucher (سند صرف) with this supplier chosen. */}
                 <Button
                   variant="ghost"

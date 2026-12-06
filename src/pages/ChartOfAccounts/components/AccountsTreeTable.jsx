@@ -6,7 +6,7 @@
 //     onAddChild={openAddChild} onEdit={openEdit} onDelete={setAccountToDelete} />
 // A blocked action stays visible but disabled, its reason as the tooltip (on a wrapper: a disabled button shows
 // no tooltip in every browser).
-import { ChevronDown, ChevronLeft, Folder, Lock, Pencil, Plus, Store, Trash2, Wallet } from "lucide-react";
+import { ChevronDown, ChevronLeft, FileText, Folder, Lock, Pencil, Plus, Store, Trash2, Wallet } from "lucide-react";
 import BalanceCell from "../../../components/ui/BalanceCell";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
@@ -103,6 +103,16 @@ function AccountsTreeTable({ rows, branchCashNames, onToggle, onAddChild, onEdit
       rows={rows}
       renderActions={(account) => (
         <>
+          {/* Every account, groups too (a group's ledger = the lines of all its sub-accounts). */}
+          <Button
+            variant="ghost"
+            size="icon"
+            to={`/accounts/${account.id}/ledger`}
+            title="كشف حساب"
+            aria-label={`كشف حساب ${account.name}`}
+          >
+            <FileText size={16} />
+          </Button>
           <RowAction
             blockedTitle={getAddChildBlock(account, branchCashNames)}
             title="إضافة حساب فرعي"

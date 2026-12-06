@@ -1,6 +1,6 @@
 // Customers (العملاء) — list + add / edit / delete. Same structure as pages/Branches.
 import { useState } from "react";
-import { HandCoins, Pencil, Plus, Trash2 } from "lucide-react";
+import { FileText, HandCoins, Pencil, Plus, Trash2 } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import BalanceCell from "../../components/ui/BalanceCell";
@@ -23,11 +23,12 @@ import CustomerFormModal from "./components/CustomerFormModal";
 // The opening balance shows the amount + "مدين" / "دائن" and its meaning (see BalanceCell).
 const COLUMNS = [
   { key: "code", label: "الكود" },
-  { key: "name", label: "الاسم" },
+  // A long name (and the "الحد الائتماني" header) wraps: with the 4 row actions the table must still fit 1280px.
+  { key: "name", label: "الاسم", render: (row) => <span className="block max-w-32 whitespace-normal">{row.name}</span> },
   { key: "phone", label: "الهاتف", render: (row) => (row.phone ? <span dir="ltr">{row.phone}</span> : "-") },
   {
     key: "creditLimit",
-    label: "الحد الائتماني",
+    label: <span className="block max-w-16 whitespace-normal">الحد الائتماني</span>,
     render: (row) => <span dir="ltr">{formatMoney(row.creditLimit)}</span>,
   },
   {
@@ -164,6 +165,15 @@ function Customers() {
             rows={filteredCustomers}
             renderActions={(customer) => (
               <>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  to={`/customers/${customer.id}/statement`}
+                  title="كشف حساب"
+                  aria-label={`كشف حساب ${customer.name}`}
+                >
+                  <FileText size={16} />
+                </Button>
                 {/* A new receipt voucher (سند قبض) with this customer chosen. */}
                 <Button
                   variant="ghost"

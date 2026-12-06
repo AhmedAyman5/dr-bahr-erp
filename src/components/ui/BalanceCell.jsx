@@ -10,6 +10,8 @@
 //     render: (row) => <BalanceCell value={row.openingBalance} party="customer" /> }
 //   An account (the side depends on its type, see getBalanceSide):
 //   <BalanceCell value={account.balance} party="account" accountType={account.type} />
+//   showMeaning={false} hides the gray meaning line (a statement's running balance: one line per row; the header
+//   of the statement says the meaning once). large = a bigger amount (the balance at the top of a statement).
 import { formatMoney } from "../../utils/format";
 import { getBalanceSide } from "../../utils/labels";
 
@@ -18,13 +20,13 @@ const BADGE_COLORS = {
   دائن: "bg-violet-600 text-white",
 };
 
-function BalanceCell({ value, party, accountType }) {
+function BalanceCell({ value, party, accountType, showMeaning = true, large = false }) {
   const side = getBalanceSide(value, party, accountType);
 
   return (
     <div>
       <div className="flex items-center gap-2">
-        <span dir="ltr" className="text-sm font-semibold">
+        <span dir="ltr" className={large ? "text-xl font-bold" : "text-sm font-semibold"}>
           {formatMoney(Math.abs(Number(value)))}
         </span>
         {side && (
@@ -33,7 +35,7 @@ function BalanceCell({ value, party, accountType }) {
           </span>
         )}
       </div>
-      {side?.meaning && <p className="mt-0.5 text-xs text-slate-500">{side.meaning}</p>}
+      {showMeaning && side?.meaning && <p className="mt-0.5 text-xs text-slate-500">{side.meaning}</p>}
     </div>
   );
 }

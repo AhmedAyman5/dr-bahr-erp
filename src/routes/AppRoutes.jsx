@@ -60,6 +60,7 @@ const SalesQuotationForm = lazy(() => import("../pages/SalesQuotations/SalesQuot
 const SalesQuotations = lazy(() => import("../pages/SalesQuotations/SalesQuotations"));
 const StockCountDetails = lazy(() => import("../pages/StockCounts/StockCountDetails"));
 const StockCounts = lazy(() => import("../pages/StockCounts/StockCounts"));
+const Statement = lazy(() => import("../pages/Statements/Statement"));
 const StockMovements = lazy(() => import("../pages/StockMovements/StockMovements"));
 const Suppliers = lazy(() => import("../pages/Suppliers/Suppliers"));
 const Users = lazy(() => import("../pages/Users/Users"));
@@ -133,6 +134,7 @@ const router = createBrowserRouter(
           <Route path="stock-counts/:id" element={<StockCountDetails />} />
           {/* Week 4: accounting. */}
           <Route path="accounts" element={<ChartOfAccounts />} />
+          <Route path="accounts/:id/ledger" element={<Statement key="account" kind="account" />} />
           <Route path="journal-entries" element={<JournalEntries />} />
           <Route path="journal-entries/new" element={<JournalEntryForm key="new" />} />
           <Route path="journal-entries/:id" element={<JournalEntryDetails />} />
@@ -147,7 +149,9 @@ const router = createBrowserRouter(
           <Route path="payment-vouchers/:id" element={<VoucherDetails key="PAYMENT" type="PAYMENT" />} />
           <Route path="payment-vouchers/:id/edit" element={<VoucherForm key="edit-PAYMENT" type="PAYMENT" />} />
           <Route path="customers" element={<Customers />} />
+          <Route path="customers/:id/statement" element={<Statement key="customer" kind="customer" />} />
           <Route path="suppliers" element={<Suppliers />} />
+          <Route path="suppliers/:id/statement" element={<Statement key="supplier" kind="supplier" />} />
           <Route path="employees" element={<Employees />} />
           <Route path="users" element={<Users />} />
         </Route>

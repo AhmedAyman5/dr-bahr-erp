@@ -1,7 +1,8 @@
 // The "بيانات السند" card of a voucher's details: number, date, branch, cash box, the party (+ the customer's /
 // supplier's CURRENT balance: decision 9, a voucher is not linked to an invoice), the amount, reference, notes and
 // the journal entry (a link once posted; after a cancel it is the original entry, its reversal is linked there).
-// Then who did what.
+// Then who did what. The party links to its statement (customer / supplier) or ledger (account), the cash box to
+// its ledger.
 import { Link } from "react-router-dom";
 import AuditInfo from "../../../components/documents/AuditInfo";
 import { InfoGrid, InfoItem } from "../../../components/documents/InfoGrid";
@@ -12,17 +13,37 @@ import { VOUCHER_PARTY_TYPES, getLabel } from "../../../utils/labels";
 import { getVoucherParty } from "../voucherTypes";
 
 const BALANCE_LABELS = { CUSTOMER: "رصيد العميل الآن", SUPPLIER: "رصيد المورد الآن" };
+const LINK_CLASSES = "rounded font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40";
+
+// The statement of the voucher's party: كشف حساب عميل / مورد, or the account's ledger.
+function getPartyStatementPath(voucher) {
+  if (voucher.partyType === "CUSTOMER") return `/customers/${voucher.customerId}/statement`;
+  if (voucher.partyType === "SUPPLIER") return `/suppliers/${voucher.supplierId}/statement`;
+  return `/accounts/${voucher.accountId}/ledger`;
+}
 
 function PartyName({ voucher }) {
   const party = getVoucherParty(voucher);
   if (!party) return "-";
   return (
     <>
-      {party.name}{" "}
+      <Link to={getPartyStatementPath(voucher)} title="كشف الحساب" className={LINK_CLASSES}>
+        {party.name}
+      </Link>{" "}
       <span dir="ltr" className="text-xs text-slate-500">
         {party.code}
       </span>
     </>
+  );
+}
+
+function CashAccountName({ voucher }) {
+  const cash = voucher.cashAccount;
+  if (!cash) return "-";
+  return (
+    <Link to={`/accounts/${voucher.cashAccountId}/ledger`} title="كشف الحساب" className={LINK_CLASSES}>
+      {cash.code} — {cash.name}
+    </Link>
   );
 }
 
@@ -32,7 +53,7 @@ function EntryLink({ voucher }) {
     <Link
       to={`/journal-entries/${voucher.journalEntry.id}`}
       dir="ltr"
-      className="rounded font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40"
+      className={LINK_CLASSES}
     >
       {voucher.journalEntry.code}
     </Link>
@@ -56,7 +77,7 @@ function VoucherInfo({ voucher, party }) {
         </InfoItem>
         <InfoItem label="الفرع">{voucher.branch?.name ?? "-"}</InfoItem>
         <InfoItem label="الخزنة / البنك">
-          {voucher.cashAccount ? `${voucher.cashAccount.code} — ${voucher.cashAccount.name}` : "-"}
+          <CashAccountName voucher={voucher} />
         </InfoItem>
         <InfoItem label="نوع الطرف">{getLabel(VOUCHER_PARTY_TYPES, voucher.partyType)}</InfoItem>
         <InfoItem label="الطرف">

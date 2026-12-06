@@ -140,7 +140,8 @@ src/
                          #   list, ItemCard, PurchaseQuotations = reference DOCUMENT page, PurchaseInvoices, PurchaseReturns,
                          #   SalesQuotations, SalesInvoices, SalesReturns, StockTransfers, StockCounts (list + modal + sheet),
                          #   ChartOfAccounts (tree table + modal), JournalEntries (list + details + manual form),
-                         #   Vouchers (receipt + payment: ONE component, two screens)
+                         #   Vouchers (receipt + payment: ONE component, two screens), Statements (كشوف الحساب: ONE
+                         #   component, three routes)
 ```
 
 Do not add new top-level folders without asking.
@@ -267,6 +268,19 @@ pages/PurchaseQuotations/
 - Body: date, branch, cash, partyType, ONLY the one party id, amount (number); create: reference / notes only when typed; PATCH: everything, emptied reference / notes = `null`; never `voucherType` or the other party ids. Error texts are page-local (`getVoucherErrorMessage`).
 - Links in: sales invoice POSTED + remaining > 0 "تحصيل" · purchase invoice "سداد" · Customers row "سند قبض" · Suppliers row "سند صرف".
 
+**Statements (كشوف الحساب) — `pages/Statements`** (statements.txt §1–3, week4flow W4-19 … W4-21): ONE `Statement`
+component, three routes keyed by kind (`statementKinds.js`): `/customers/:id/statement` · `/suppliers/:id/statement` ·
+`/accounts/:id/ledger` (+ the الفرع filter); no Sidebar link (the parent list stays active).
+- EVERY number is the server's (opening / lines / totals / closing), never summed. Filters من / إلى (plain days, none =
+  everything) + الفرع: a change keeps the last statement on screen (dimmed), no full spinner. 404 → "<العميل> غير موجود
+  أو محذوف"; a ledger 404 with a branch = maybe the BRANCH: loaded again without it + "الفرع المختار لم يعد موجودًا".
+- Header: name + code, credit limit (0 = "بدون حد") / account type (+ the group note), the balance (closing; "الرصيد في
+  نهاية الفترة" with dates) + "رصيد أول المدة" with a من. Table (`dense`): التاريخ · رقم القيد (→ entry) · المستند
+  (`SourceDocumentLink`, MANUAL "قيد يدوي") · البيان (group: "حساب <code>") · مدين / دائن (0 = empty) · الرصيد
+  (`showMeaning={false}`); a "رصيد أول المدة" row ONLY with a من تاريخ; a "الإجمالي" row.
+- Links in: "كشف حساب" (FileText) on the customers / suppliers / accounts rows (every account, groups too); the voucher
+  party + cash box; "كشف الحساب" next to the invoices' party balance; a journal line's account name.
+
 ### Adding a new page — checklist
 
 1. Read the module doc(s) in `../backend/doc/`.
@@ -349,7 +363,7 @@ Always check these folders before writing UI; reuse instead of re-creating. Usag
 | `StackedCell` | main value + a small gray line: `<StackedCell main={row.name} sub={row.category?.name} />` (no `sub` → one line) |
 | `SearchInput` · `SearchSelect` | search box · a dropdown you type in: Select props + `options [{ value, label, sub?, keywords? }]`, `onChange(value)`, `emptyLabel` ("كل الموردين"), `missingLabel` ("<name> (محذوف)"), `aria-label` in cells; ignores case / Arabic letter forms / Arabic-Indic digits (`utils/search.js`, also for a page's own client search); ↓ ↑ Enter Escape Tab; drawn in a portal |
 | `Alert` · `LoadingState` · `ErrorState` · `EmptyState` | inline messages · the page states (ErrorState has a retry) |
-| `BalanceCell` · `BalancePreview` | balance in a table (amount + مدين / دائن badge + meaning; `party="account"` + `accountType`: the side by the type, no meaning) · live preview under a balance input |
+| `BalanceCell` · `BalancePreview` | balance in a table (amount + مدين / دائن badge + meaning; `party="account"` + `accountType`: the side by the type, no meaning; `showMeaning={false}` hides the meaning line (a statement's running balance); `large` = a big amount) · live preview under a balance input |
 | `StatusBadge` · `MovementTypeBadge` | document status (`status="POSTED"` → "مُرحّل", `expired` → "منتهي") · movement type (IN green, OUT red, تسوية gray; optional `sourceType`: ADJUSTMENT + "SC" → "تسوية جرد") |
 | `SourceDocumentLink` · `ItemCardButton` | a movement's / entry's document number (PI / PR / SI / SR / ST / SC / RV / PV → a link, others plain, none "-") · the "كارت الصنف" icon of a row (`productId`, `warehouseId`, `label`) |
 | `Pagination` · `UnsavedChangesDialog` | "إجمالي: N", 20 / 50 / 100, "صفحة X من Y", السابق / التالي · the question of `useUnsavedChanges` (red "تجاهل التغييرات" / "البقاء في الصفحة") |
@@ -477,6 +491,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 1 | `doc/week1/` | Branches, Inventories, Categories, Item Units, Customers, Suppliers, Products, Product Stock, Employees, Users | ✅ |
 | 2 | `doc/week2/` | Week 1 changes, Currencies, Product units, Stock movements + Item card, Purchase quotations / invoices / returns; closing refactor (shared document pieces, lazy pages) | ✅ |
 | 3 | `doc/week3/` | Old screens + movement types, Sales quotations / invoices / returns, Stock transfers, Stock counts; week-end test (403 tests green) + closing review | ✅ |
-| 4 | `doc/week4/` | Week 4 prep (old screens: branch cash box, balances, delete rules, credit limit, invoice payment labels, product delete), Chart of accounts, Journal entries (list + details + "عرض القيد" + manual form), Receipt / payment vouchers (+ تحصيل / سداد links) … | 🔄 |
+| 4 | `doc/week4/` | Week 4 prep (old screens: branch cash box, balances, delete rules, credit limit, invoice payment labels, product delete), Chart of accounts, Journal entries (list + details + "عرض القيد" + manual form), Receipt / payment vouchers (+ تحصيل / سداد links), Statements (customer / supplier / account ledger + links) … | 🔄 |
 
 Update this table when a page is finished.

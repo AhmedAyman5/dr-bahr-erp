@@ -20,7 +20,16 @@ function InvoiceInfo({ invoice, customer, isDefaultCurrency, defaultSymbol }) {
           <StackedCell main={invoice.customer?.name ?? "-"} sub={invoice.customer?.code} />
         </InfoItem>
         <InfoItem label="رصيد العميل الآن">
-          {customer ? <BalanceCell value={customer.balance} party="customer" /> : "-"}
+          {customer ? (
+            <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
+              <BalanceCell value={customer.balance} party="customer" />
+              <Link to={`/customers/${customer.id}/statement`} className="rounded text-xs font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40">
+                كشف الحساب
+              </Link>
+            </div>
+          ) : (
+            "-"
+          )}
         </InfoItem>
         <InfoItem label="تاريخ الفاتورة">{formatDay(invoice.invoiceDate)}</InfoItem>
         <InfoItem label="الفرع">{invoice.branch?.name ?? "-"}</InfoItem>

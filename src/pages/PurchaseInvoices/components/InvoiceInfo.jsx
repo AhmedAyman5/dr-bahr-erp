@@ -23,7 +23,16 @@ function InvoiceInfo({ invoice, supplier, isDefaultCurrency, defaultSymbol }) {
           {invoice.supplierInvoiceNumber ? <bdi>{invoice.supplierInvoiceNumber}</bdi> : "—"}
         </InfoItem>
         <InfoItem label="رصيد المورد الآن">
-          {supplier ? <BalanceCell value={supplier.balance} party="supplier" /> : "-"}
+          {supplier ? (
+            <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
+              <BalanceCell value={supplier.balance} party="supplier" />
+              <Link to={`/suppliers/${supplier.id}/statement`} className="rounded text-xs font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40">
+                كشف الحساب
+              </Link>
+            </div>
+          ) : (
+            "-"
+          )}
         </InfoItem>
         <InfoItem label="تاريخ الفاتورة">{formatDay(invoice.invoiceDate)}</InfoItem>
         <InfoItem label="الفرع">{invoice.branch?.name ?? "-"}</InfoItem>
