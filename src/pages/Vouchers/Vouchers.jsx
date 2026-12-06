@@ -23,6 +23,7 @@ import useDebouncedCallback from "../../hooks/useDebouncedCallback";
 import useLoadData from "../../hooks/useLoadData";
 import usePaginatedData from "../../hooks/usePaginatedData";
 import useRouteMessage from "../../hooks/useRouteMessage";
+import { accountLabel } from "../../utils/accounts";
 import { getErrorMessage } from "../../utils/errors";
 import { DOCUMENT_STATUSES, VOUCHER_PARTY_TYPES } from "../../utils/labels";
 import { getVoucherType } from "./voucherTypes";
@@ -82,7 +83,7 @@ function Vouchers({ type }) {
     refresh();
   }
 
-  const cashOptions = cashAccounts.map((account) => ({ value: account.id, label: `${account.code} — ${account.name}` }));
+  const cashOptions = cashAccounts.map((account) => ({ value: account.id, label: accountLabel(account) }));
 
   function renderFilters() {
     return (

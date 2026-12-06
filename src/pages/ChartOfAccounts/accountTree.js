@@ -3,25 +3,18 @@
 //
 // The tree = GET /accounts: 5 roots, each node { ...account, children: [...] }, by code.
 // The page keeps a Set of COLLAPSED group ids (empty = everything expanded, also for groups added later).
+import { accountLabel, branchCashId } from "../../utils/accounts";
 import { ACCOUNT_TYPES, getLabel } from "../../utils/labels";
 import { matchesAllWords } from "../../utils/search";
 
-// A branch's cashAccountId null = this account (الخزنة الرئيسية, a fixed id of the default chart).
-export const MAIN_CASH_ACCOUNT_ID = "acc-1101";
-
 // A 404 on edit / delete (missing or deleted meanwhile).
 export const ACCOUNT_NOT_FOUND = "الحساب غير موجود أو محذوف";
-
-// "1102 — البنك"
-export function accountLabel(account) {
-  return `${account.code} — ${account.name}`;
-}
 
 // The branch cash boxes: Map(account id → [branch names]). cashAccountId null = the main cash box.
 export function getBranchCashNames(branches) {
   const names = new Map();
   for (const branch of branches) {
-    const accountId = branch.cashAccountId ?? MAIN_CASH_ACCOUNT_ID;
+    const accountId = branchCashId(branch);
     names.set(accountId, [...(names.get(accountId) ?? []), branch.name]);
   }
   return names;

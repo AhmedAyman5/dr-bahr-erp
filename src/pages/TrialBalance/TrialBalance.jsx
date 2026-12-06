@@ -9,6 +9,7 @@ import ClearFiltersButton from "../../components/ui/ClearFiltersButton";
 import DateInput from "../../components/ui/DateInput";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
+import FiltersStatusRow from "../../components/ui/FiltersStatusRow";
 import LoadingState from "../../components/ui/LoadingState";
 import useLoadData from "../../hooks/useLoadData";
 import { formatMoney } from "../../utils/format";
@@ -120,12 +121,7 @@ function TrialBalance() {
             إظهار الحسابات بدون حركة
           </label>
         </div>
-        {(filtersSet || loading) && (
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            {filtersSet && <ClearFiltersButton onClick={clearFilters} />}
-            {loading && <span className="text-sm text-slate-500">جارٍ التحديث...</span>}
-          </div>
-        )}
+        <FiltersStatusRow filtersSet={filtersSet} onClear={clearFilters} loading={loading} />
       </div>
 
       <div className={loading ? "opacity-60" : ""}>{renderContent()}</div>

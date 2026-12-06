@@ -13,9 +13,10 @@ import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import Modal from "../../../components/ui/Modal";
 import Select from "../../../components/ui/Select";
+import { accountLabel, branchCashId } from "../../../utils/accounts";
 import { getErrorMessage } from "../../../utils/errors";
 import { createBranch, updateBranch } from "../branchesApi";
-import { branchCashAccountText, cashAccountLabel, startingCashAccountId } from "../cashAccounts";
+import { branchCashAccountText } from "../cashAccounts";
 
 const FORM_ID = "branch-form";
 
@@ -36,7 +37,7 @@ function BranchFormModal({ branch, cashAccounts, onClose, onSaved, onRefreshList
   const initialForm = {
     name: branch?.name ?? "",
     address: branch?.address ?? "",
-    cashAccountId: isEdit ? startingCashAccountId(branch) : "",
+    cashAccountId: isEdit ? branchCashId(branch) : "",
   };
   // No cash list (empty / failed to load) → the field is read only and never sent.
   const canChooseCash = isEdit && cashAccounts?.length > 0;
@@ -135,7 +136,7 @@ function BranchFormModal({ branch, cashAccounts, onClose, onSaved, onRefreshList
                 name="cashAccountId"
                 value={form.cashAccountId}
                 onChange={handleChange}
-                options={cashAccounts.map((account) => ({ value: account.id, label: cashAccountLabel(account) }))}
+                options={cashAccounts.map((account) => ({ value: account.id, label: accountLabel(account) }))}
                 error={fieldErrors.cashAccountId}
               />
             ) : (

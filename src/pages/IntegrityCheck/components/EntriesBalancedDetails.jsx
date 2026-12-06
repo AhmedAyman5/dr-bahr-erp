@@ -1,16 +1,13 @@
 // ENTRIES_BALANCED: "عدد القيود غير المتوازنة: N" + (N > 0) the entries the server listed (at most 50):
 // رقم القيد (→ the entry) · إجمالي المدين · إجمالي الدائن (the header) · مدين السطور · دائن السطور (the lines' sums).
 import { Link } from "react-router-dom";
+import AmountCell from "../../../components/ui/AmountCell";
 import DataTable from "../../../components/ui/DataTable";
-import { formatMoney, formatNumber } from "../../../utils/format";
+import { formatNumber } from "../../../utils/format";
 import { DetailRows } from "./DetailRows";
 
 function money(key) {
-  return (row) => (
-    <span dir="ltr" className="whitespace-nowrap">
-      {formatMoney(row[key])}
-    </span>
-  );
+  return (row) => <AmountCell value={row[key]} />;
 }
 
 const COLUMNS = [

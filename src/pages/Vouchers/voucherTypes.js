@@ -5,7 +5,7 @@
 // partySign = how the voucher moves a customer's / supplier's balance (the app's signed balance, getBalanceSide):
 //   receipt: the party is CREDITED → a customer's balance goes down (−), a supplier's goes up (+)
 //   payment: the party is DEBITED  → a customer's balance goes up (+), a supplier's goes down (−)
-export const VOUCHER_TYPES = {
+const VOUCHER_TYPES = {
   RECEIPT: {
     type: "RECEIPT",
     apiPath: "/receipt-vouchers",

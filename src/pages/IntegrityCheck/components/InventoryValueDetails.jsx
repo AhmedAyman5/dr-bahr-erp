@@ -5,9 +5,10 @@
 // scroll; none → a green "كل المخازن مطابقة ✓". A ghost button switches to every warehouse (server order) in a
 // max-height scroll box (there can be over a thousand): it never widens the page.
 import { useState } from "react";
+import AmountCell from "../../../components/ui/AmountCell";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
-import { formatMoney, formatNumber } from "../../../utils/format";
+import { formatNumber } from "../../../utils/format";
 
 // "0.00" / "-0.00" / "0" → zero (compared as text).
 function isZeroAmount(value) {
@@ -29,12 +30,7 @@ function compareAbsDesc(a, b) {
 
 // The "كل المخازن مطابقة" row has no amounts.
 function renderMoney(key) {
-  return (row) =>
-    row.rowType === "allMatch" ? null : (
-      <span dir="ltr" className={`whitespace-nowrap ${row.rowType === "total" ? "font-bold" : ""}`}>
-        {formatMoney(row[key])}
-      </span>
-    );
+  return (row) => (row.rowType === "allMatch" ? null : <AmountCell value={row[key]} total={row.rowType === "total"} />);
 }
 
 function renderName(row) {

@@ -14,8 +14,8 @@ import ConfirmDialog from "../../../components/ui/ConfirmDialog";
 import DataTable from "../../../components/ui/DataTable";
 import Input from "../../../components/ui/Input";
 import SearchSelect from "../../../components/ui/SearchSelect";
+import { accountOption } from "../../../utils/accounts";
 import { toPartyOptions } from "../../../utils/documents";
-import { ACCOUNT_TYPES, getLabel } from "../../../utils/labels";
 import { LINE_DESCRIPTION_MAX, isEmptyEntryLine, needsCustomer, needsSupplier, newEntryLine } from "../entryForm";
 
 const AMOUNT_INPUT = { inputMode: "decimal", dir: "ltr", autoComplete: "off" };
@@ -27,15 +27,6 @@ function requiredLabel(text) {
       <span className="ms-0.5 text-red-600">*</span>
     </>
   );
-}
-
-function accountOption(account) {
-  return {
-    value: account.id,
-    label: `${account.code} — ${account.name}`,
-    sub: getLabel(ACCOUNT_TYPES, account.type),
-    keywords: account.code,
-  };
 }
 
 // A typed amount that makes the line this side: not empty and not zero.

@@ -8,17 +8,17 @@
 //   { voucherDate, branchId, cashAccountId, partyType, customerId, supplierId, accountId, amount, reference, notes,
 //     cashPicked }   // cashPicked (screen only, never sent): the user chose the cash box → a branch change keeps it
 // All three party ids stay in the form; only the one of partyType is sent (PARTY_FIELD).
+import { CUSTOMERS_ACCOUNT_ID, INVENTORY_ACCOUNT_ID, SUPPLIERS_ACCOUNT_ID, branchCashId } from "../../utils/accounts";
 import { toDay, todayDay } from "../../utils/dates";
 import { getErrorMessage } from "../../utils/errors";
 import { validateMoney } from "../../utils/money";
 
 export const REFERENCE_MAX = 100;
 export const NOTES_MAX = 500;
-export const MAIN_CASH_ACCOUNT_ID = "acc-1101";
 
 // Fixed accounts the server refuses as an ACCOUNT party (vouchers.txt "accountId"): customers / suppliers go
 // through their own party type, the stock account never takes a voucher. Hidden from the "الحساب" list.
-const REFUSED_PARTY_ACCOUNTS = ["acc-1103", "acc-2101", "acc-1104"];
+const REFUSED_PARTY_ACCOUNTS = [CUSTOMERS_ACCOUNT_ID, SUPPLIERS_ACCOUNT_ID, INVENTORY_ACCOUNT_ID];
 
 // partyType → the ONE id it needs.
 export const PARTY_FIELD = { CUSTOMER: "customerId", SUPPLIER: "supplierId", ACCOUNT: "accountId" };
@@ -44,7 +44,7 @@ const DIRTY_FIELDS = [
 // account is in the cash list (else "": the user chooses).
 export function branchCashAccountId(branch, cashAccounts) {
   if (!branch) return "";
-  const id = branch.cashAccountId ?? MAIN_CASH_ACCOUNT_ID;
+  const id = branchCashId(branch);
   return cashAccounts.some((account) => account.id === id) ? id : "";
 }
 
@@ -106,7 +106,7 @@ export function getPartyAccounts(accounts, cashAccountId) {
 }
 
 // "" when the amount is valid: > 0, at most 2 decimals.
-export function validateAmount(text) {
+function validateAmount(text) {
   const value = String(text ?? "").trim();
   if (!value) return "المبلغ مطلوب";
   if (validateMoney(value) || Number(value) <= 0) return AMOUNT_ERROR;

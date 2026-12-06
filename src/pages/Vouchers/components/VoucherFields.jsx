@@ -8,8 +8,9 @@ import Input from "../../../components/ui/Input";
 import RadioCards from "../../../components/ui/RadioCards";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import Select from "../../../components/ui/Select";
+import { accountLabel, accountOption } from "../../../utils/accounts";
 import { toPartyOptions, withMissing } from "../../../utils/documents";
-import { ACCOUNT_TYPES, VOUCHER_PARTY_TYPES, getLabel } from "../../../utils/labels";
+import { VOUCHER_PARTY_TYPES } from "../../../utils/labels";
 import { NOTES_MAX, REFERENCE_MAX, branchCashAccountId, getPartyAccounts } from "../voucherFormHelpers";
 import PartyBalancePreview from "./PartyBalancePreview";
 
@@ -37,20 +38,15 @@ function VoucherFields({
     voucher?.branch?.name,
   );
   const cashOptions = withMissing(
-    lists.cashAccounts.map((account) => ({ value: account.id, label: `${account.code} — ${account.name}` })),
+    lists.cashAccounts.map((account) => ({ value: account.id, label: accountLabel(account) })),
     form.cashAccountId,
-    voucher?.cashAccount ? `${voucher.cashAccount.code} — ${voucher.cashAccount.name}` : "",
+    voucher?.cashAccount ? accountLabel(voucher.cashAccount) : "",
   );
   const branch = lists.branches.find((item) => item.id === form.branchId);
   const isBranchCash = Boolean(form.cashAccountId) && form.cashAccountId === branchCashAccountId(branch, lists.cashAccounts);
 
   const partyTypeOptions = VOUCHER_PARTY_TYPES.map((option) => ({ ...option, hint: config.partyHints[option.value] }));
-  const accountOptions = getPartyAccounts(lists.accounts, form.cashAccountId).map((account) => ({
-    value: account.id,
-    label: `${account.code} — ${account.name}`,
-    sub: getLabel(ACCOUNT_TYPES, account.type),
-    keywords: account.code,
-  }));
+  const accountOptions = getPartyAccounts(lists.accounts, form.cashAccountId).map(accountOption);
 
   function renderParty() {
     if (form.partyType === "CUSTOMER") {
@@ -99,7 +95,7 @@ function VoucherFields({
         onChange={(accountId) => onChange({ accountId })}
         options={accountOptions}
         placeholder="ابحث برقم الحساب أو اسمه"
-        missingLabel={voucher?.account ? `${voucher.account.code} — ${voucher.account.name} (محذوف)` : "(محذوف)"}
+        missingLabel={voucher?.account ? `${accountLabel(voucher.account)} (محذوف)` : "(محذوف)"}
         error={errors.accountId}
         disabled={disabled}
       />

@@ -6,25 +6,19 @@
 //   - last row "الإجمالي": totalDebit · totalCredit · closingBalance.
 // Usage: <StatementTable config={config} statement={statement} showOpening={Boolean(dateFrom)} />
 import { Link } from "react-router-dom";
+import AmountCell from "../../../components/ui/AmountCell";
 import BalanceCell from "../../../components/ui/BalanceCell";
 import DataTable from "../../../components/ui/DataTable";
 import SourceDocumentLink from "../../../components/ui/SourceDocumentLink";
 import StackedCell from "../../../components/ui/StackedCell";
-import { formatDay, formatMoney } from "../../../utils/format";
+import { formatDay } from "../../../utils/format";
 import { getBalanceProps } from "../statementKinds";
 
 // مدين / دائن of a row (key = "debit" | "credit"): 0 → empty; the total row always shows it (bold); the opening row
 // has none.
 function renderAmount(row, key) {
   if (row.rowType === "opening") return null;
-  const value = row[key];
-  const isTotal = row.rowType === "total";
-  if (!isTotal && Number(value) === 0) return null;
-  return (
-    <span dir="ltr" className={`whitespace-nowrap ${isTotal ? "font-bold" : ""}`}>
-      {formatMoney(value)}
-    </span>
-  );
+  return <AmountCell value={row[key]} blankZero total={row.rowType === "total"} />;
 }
 
 function renderDocument(row) {

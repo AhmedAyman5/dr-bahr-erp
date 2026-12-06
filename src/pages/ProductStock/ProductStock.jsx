@@ -1,15 +1,14 @@
 // Product Stock (أرصدة المخزون) — the products of ONE warehouse with their quantity and average cost.
 // Same structure as pages/Branches, plus a warehouse Select at the top.
 // The selected warehouse lives in the URL (?inventory=<id>), so a refresh keeps it.
-// No totals / stock value here: calculations belong to the backend.
+// No totals / stock value here: calculations belong to the backend. The table: components/StockTable.
 import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ClipboardList, Plus, SlidersHorizontal, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
-import DataTable from "../../components/ui/DataTable";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
@@ -18,43 +17,9 @@ import Select from "../../components/ui/Select";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
 import { getErrorMessage } from "../../utils/errors";
-import { formatMoney } from "../../utils/format";
 import { getBranches, getInventories, getProducts, getStock, removeStock } from "./productStockApi";
 import StockFormModal from "./components/StockFormModal";
-
-// Quantity and cost are Decimal(18,4): at least 2, at most 4 decimals.
-function renderNumber(value) {
-  return <span dir="ltr">{formatMoney(value, { maxDecimals: 4 })}</span>;
-}
-
-// Low stock: the product has a reorder limit (> 0) and the quantity is at or below it.
-function isLowStock(record) {
-  const reorderLimit = Number(record.product?.reorderLimit);
-  return reorderLimit > 0 && Number(record.quantity) <= reorderLimit;
-}
-
-function renderQuantity(record) {
-  return (
-    <div className="flex items-center gap-2">
-      {renderNumber(record.quantity)}
-      {isLowStock(record) && (
-        <span className="rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-xs font-medium text-amber-700">
-          أقل من حد الطلب
-        </span>
-      )}
-    </div>
-  );
-}
-
-const COLUMNS = [
-  { key: "productCode", label: "كود الصنف", render: (row) => row.product?.code ?? "-" },
-  { key: "productName", label: "الصنف", render: (row) => row.product?.name ?? "-" },
-  { key: "category", label: "التصنيف", render: (row) => row.product?.category?.name ?? "-" },
-  { key: "unit", label: "الوحدة", render: (row) => row.product?.primaryItemUnit?.name ?? "-" },
-  { key: "quantity", label: "الكمية", render: renderQuantity },
-  // Week 2: the weighted average cost of one unit (purchases change it, stock out does not).
-  { key: "costPrice", label: "متوسط التكلفة", render: (row) => renderNumber(row.costPrice) },
-];
+import StockTable from "./components/StockTable";
 
 // Case-insensitive search in the product name, code and barcode.
 function matchesSearch(record, search) {
@@ -221,41 +186,11 @@ function ProductStock() {
         {filteredStock.length === 0 ? (
           <EmptyState message="لا توجد نتائج مطابقة للبحث" />
         ) : (
-          <DataTable
-            columns={COLUMNS}
+          <StockTable
             rows={filteredStock}
-            renderActions={(record) => (
-              <>
-                {/* Every movement of this product in this warehouse (pages/ItemCard). */}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  to={`/item-card?product=${record.productId}&inventory=${activeId}`}
-                  title="كارت الصنف"
-                  aria-label={`كارت الصنف: ${record.product?.name}`}
-                >
-                  <ClipboardList size={16} />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  title="تسوية الرصيد"
-                  aria-label={`تسوية رصيد ${record.product?.name}`}
-                  onClick={() => openEdit(record)}
-                >
-                  <SlidersHorizontal size={16} />
-                </Button>
-                <Button
-                  variant="danger-ghost"
-                  size="icon"
-                  title="إزالة من المخزن"
-                  aria-label={`إزالة ${record.product?.name}`}
-                  onClick={() => setRecordToRemove(record)}
-                >
-                  <Trash2 size={16} />
-                </Button>
-              </>
-            )}
+            inventoryId={activeId}
+            onAdjust={openEdit}
+            onRemove={setRecordToRemove}
           />
         )}
       </>

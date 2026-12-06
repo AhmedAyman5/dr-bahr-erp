@@ -14,10 +14,10 @@ import LoadingState from "../../components/ui/LoadingState";
 import SearchInput from "../../components/ui/SearchInput";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
+import { accountLabel } from "../../utils/accounts";
 import { getErrorMessage } from "../../utils/errors";
 import {
   ACCOUNT_NOT_FOUND,
-  accountLabel,
   getBranchCashNames,
   getGroupIds,
   getPathIds,

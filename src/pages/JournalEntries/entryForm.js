@@ -10,17 +10,12 @@
 //     accountId, customerId, supplierId,    // "" = not chosen; customer only on 1103, supplier only on 2101
 //     description, debit, credit,           // a line is a debit OR a credit (typing one clears the other)
 //     savedAccountName, savedCustomerName, savedSupplierName } // edit: names from the entry ("(محذوف)")
+import { CUSTOMERS_ACCOUNT_ID, SUPPLIERS_ACCOUNT_ID, accountLabel } from "../../utils/accounts";
 import { toDay, todayDay } from "../../utils/dates";
 import { validateMoney } from "../../utils/money";
 
 export const DESCRIPTION_MAX = 500;
 export const LINE_DESCRIPTION_MAX = 250;
-
-// Fixed account ids (week4flow §1.1): the lines that need a customer / supplier, and the stock account that a
-// manual entry can never use (hidden from the account list).
-export const CUSTOMERS_ACCOUNT_ID = "acc-1103";
-export const SUPPLIERS_ACCOUNT_ID = "acc-2101";
-export const INVENTORY_ACCOUNT_ID = "acc-1104";
 
 // Server errors → the form (EntryEditor's handleSaveError):
 // a server line field ("lines.N.<field>") → the key of the row's errors (a whole line "lines.N" → "line");
@@ -73,7 +68,7 @@ function lineFromServer(line) {
     description: line.description ?? "",
     debit: Number(line.debit) > 0 ? String(line.debit) : "",
     credit: Number(line.credit) > 0 ? String(line.credit) : "",
-    savedAccountName: line.account ? `${line.account.code} — ${line.account.name}` : "",
+    savedAccountName: line.account ? accountLabel(line.account) : "",
     savedCustomerName: line.customer?.name ?? "",
     savedSupplierName: line.supplier?.name ?? "",
   };

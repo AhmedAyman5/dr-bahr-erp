@@ -15,9 +15,10 @@ import Input from "../../../components/ui/Input";
 import Modal from "../../../components/ui/Modal";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import useLoadData from "../../../hooks/useLoadData";
+import { accountLabel } from "../../../utils/accounts";
 import { getErrorMessage } from "../../../utils/errors";
 import { ACCOUNT_TYPES, getLabel } from "../../../utils/labels";
-import { ACCOUNT_NOT_FOUND, accountLabel, getCashBlock, getParentOptions } from "../accountTree";
+import { ACCOUNT_NOT_FOUND, getCashBlock, getParentOptions } from "../accountTree";
 import { createAccount, getAccountsFlat, updateAccount } from "../accountsApi";
 
 const FORM_ID = "account-form";

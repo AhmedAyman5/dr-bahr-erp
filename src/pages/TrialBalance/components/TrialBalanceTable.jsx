@@ -3,19 +3,13 @@
 //   (0 → empty) + a last row "الإجمالي" with the server's 4 totals (always shown, bold).
 // Usage: <TrialBalanceTable trialBalance={data} />
 import { Link } from "react-router-dom";
+import AmountCell from "../../../components/ui/AmountCell";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
-import { formatMoney } from "../../../utils/format";
 import { ACCOUNT_TYPES, getLabel } from "../../../utils/labels";
 
 function renderAmount(row, key) {
-  const isTotal = row.rowType === "total";
-  if (!isTotal && Number(row[key]) === 0) return null;
-  return (
-    <span dir="ltr" className={`whitespace-nowrap ${isTotal ? "font-bold" : ""}`}>
-      {formatMoney(row[key])}
-    </span>
-  );
+  return <AmountCell value={row[key]} blankZero total={row.rowType === "total"} />;
 }
 
 function renderAccount(row) {

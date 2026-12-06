@@ -1,5 +1,5 @@
 // The document number of a stock movement or a journal entry (رقم المستند), e.g. in كارت الصنف, حركات المخزون and
-// القيود اليومية (an entry has the same sourceType / sourceId / sourceCode; RV / PV become links with the vouchers).
+// القيود اليومية, كشوف الحساب and فحص السلامة (an entry has the same sourceType / sourceId / sourceCode).
 //   sourceType "PI" (purchase invoice) → a link to /purchase-invoices/:sourceId
 //   sourceType "PR" (purchase return)  → a link to /purchase-returns/:sourceId
 //   sourceType "SI" (sales invoice)    → a link to /sales-invoices/:sourceId
@@ -8,7 +8,7 @@
 //   sourceType "SC" (stock count)      → a link to /stock-counts/:sourceId (an ADJUSTMENT «تسوية جرد»)
 //   sourceType "RV" (receipt voucher)  → a link to /receipt-vouchers/:sourceId (journal entries only)
 //   sourceType "PV" (payment voucher)  → a link to /payment-vouchers/:sourceId (journal entries only)
-//   another document type (no page yet) → the number as plain text
+//   another document type (no details page) → the number as plain text
 //   no document (OPENING / ADJUSTMENT) → "-"
 // Usage: <SourceDocumentLink movement={row} />   (row: sourceType, sourceId, sourceCode)
 import { Link } from "react-router-dom";

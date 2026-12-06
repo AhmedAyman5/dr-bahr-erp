@@ -11,7 +11,7 @@
 //   matchesAllWords(anything, "")                          → true (no words = no filter)
 
 // For searching: lower case, Western digits, one form per Arabic letter, no diacritics / tatweel.
-export function normalizeSearchText(text) {
+function normalizeSearchText(text) {
   return String(text ?? "")
     .toLowerCase()
     .replace(/[٠-٩]/g, (digit) => String(digit.charCodeAt(0) - 0x0660))

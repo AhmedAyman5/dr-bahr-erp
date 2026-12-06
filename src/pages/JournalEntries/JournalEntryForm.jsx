@@ -13,9 +13,9 @@ import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
+import { INVENTORY_ACCOUNT_ID } from "../../utils/accounts";
 import { isNotFoundError } from "../../utils/errors";
 import { DOCUMENT_STATUSES, getLabel } from "../../utils/labels";
-import { INVENTORY_ACCOUNT_ID } from "./entryForm";
 import { getBranches, getCustomers, getEntry, getLeafAccounts, getSuppliers } from "./journalEntriesApi";
 import EntryEditor from "./components/EntryEditor";
 

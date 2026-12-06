@@ -231,7 +231,7 @@ export async function deleteByTag(request, token, path, tag) {
 // Cleanup: sets the stock of a test product to 0 in every warehouse (DELETE /product-inventory/:id = an ADJUSTMENT
 // to 0 "حذف الصنف من المخزن" + a soft delete). Since Week 4 DELETE /products/:id is refused while the product has
 // quantity > 0 in any warehouse.
-export async function clearProductStock(request, token, productId) {
+async function clearProductStock(request, token, productId) {
   const headers = { Authorization: `Bearer ${token}` };
   const response = await request.get(`${API_URL}/products/${productId}`, { headers });
   if (!response.ok()) return; // already deleted

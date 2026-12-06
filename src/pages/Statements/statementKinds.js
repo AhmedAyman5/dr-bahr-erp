@@ -2,7 +2,7 @@
 // The routes pass kind="customer" | "supplier" | "account"; the page reads getStatementKind(kind).
 // Docs: ../backend/doc/week4/statements.txt — the 3 answers have the same shape, only the record key differs
 // (data.customer / data.supplier / data.account) and the ledger has one more filter (branchId).
-export const STATEMENT_KINDS = {
+const STATEMENT_KINDS = {
   customer: {
     kind: "customer",
     // GET <apiPath>/:id/<apiAction>

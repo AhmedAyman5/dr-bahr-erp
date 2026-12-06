@@ -26,6 +26,7 @@ import useDebouncedCallback from "../../hooks/useDebouncedCallback";
 import useLoadData from "../../hooks/useLoadData";
 import usePaginatedData from "../../hooks/usePaginatedData";
 import useRouteMessage from "../../hooks/useRouteMessage";
+import { accountLabel } from "../../utils/accounts";
 import { DOCUMENT_STATUSES, JOURNAL_SOURCES } from "../../utils/labels";
 import { getEntries, getLeafAccounts } from "./journalEntriesApi";
 import EntriesTable from "./components/EntriesTable";
@@ -87,7 +88,7 @@ function JournalEntries() {
     changeFilters(NO_FILTERS);
   }
 
-  const accountOptions = accounts.map((account) => ({ value: account.id, label: `${account.code} — ${account.name}` }));
+  const accountOptions = accounts.map((account) => ({ value: account.id, label: accountLabel(account) }));
 
   // "قيود المستند SI-2026-000003" + ✕ (removes the document filter: its type and number).
   function renderDocumentChip() {

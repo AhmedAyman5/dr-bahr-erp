@@ -1,28 +1,26 @@
 // Users (المستخدمين) — the accounts that can log in. Same structure as pages/Branches.
 // The API returns only employeeId / branchId, so names come from the employees and branches
 // lists (loaded together with the users).
-// The logged-in user is marked "(أنت)" and cannot delete their own account.
+// The logged-in user is marked "(أنت)" and cannot delete their own account. The table: components/UsersTable.
 import { useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Plus } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
-import DataTable from "../../components/ui/DataTable";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
 import SearchInput from "../../components/ui/SearchInput";
 import Select from "../../components/ui/Select";
-import StackedCell from "../../components/ui/StackedCell";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
 import { getUser, updateSessionUser } from "../../services/session";
 import { getErrorMessage } from "../../utils/errors";
-import { formatDateTime } from "../../utils/format";
-import { getLabel, ROLES } from "../../utils/labels";
+import { ROLES } from "../../utils/labels";
 import { deleteUser, getBranches, getEmployees, getUsers } from "./usersApi";
 import UserFormModal from "./components/UserFormModal";
+import UsersTable from "./components/UsersTable";
 
 // The users, employees and branches (for names, filters and the form), loaded together.
 async function loadPageData() {
@@ -118,68 +116,6 @@ function Users() {
     );
   }
 
-  const columns = [
-    // The email is stacked under the username (StackedCell) so the table fits without scrolling.
-    {
-      key: "username",
-      label: "اسم المستخدم",
-      render: (row) => (
-        <StackedCell
-          main={
-            <span className="flex items-center gap-2">
-              <span dir="ltr">{row.username}</span>
-              {row.id === currentUserId && (
-                <span className="rounded-full bg-primary-soft px-2 py-0.5 text-xs font-medium text-primary">
-                  (أنت)
-                </span>
-              )}
-            </span>
-          }
-          sub={row.email && <span dir="ltr">{row.email}</span>}
-        />
-      ),
-    },
-    {
-      key: "role",
-      label: "الصلاحية",
-      render: (row) => (
-        <span
-          className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-            row.role === "SUPERADMIN" ? "bg-primary-soft text-primary" : "bg-slate-100 text-slate-700"
-          }`}
-        >
-          {getLabel(ROLES, row.role)}
-        </span>
-      ),
-    },
-    {
-      key: "employeeId",
-      label: "الموظف",
-      render: (row) => {
-        if (!row.employeeId) return "-";
-        return findEmployeeName(row.employeeId) ?? <span className="text-slate-400">موظف محذوف</span>;
-      },
-    },
-    {
-      key: "branchId",
-      label: "الفرع",
-      render: (row) => {
-        if (!row.branchId) return "-";
-        return findBranchName(row.branchId) ?? <span className="text-slate-400">فرع محذوف</span>;
-      },
-    },
-    {
-      key: "lastLoginDate",
-      label: "آخر دخول",
-      render: (row) =>
-        row.lastLoginDate ? (
-          formatDateTime(row.lastLoginDate)
-        ) : (
-          <span className="text-slate-400">لم يسجل الدخول بعد</span>
-        ),
-    },
-  ];
-
   const branchOptions = branches.map((branch) => ({ value: branch.id, label: branch.name }));
 
   // Role filter, branch filter and search work together.
@@ -197,33 +133,6 @@ function Users() {
         <Plus size={18} />
         إضافة مستخدم
       </Button>
-    );
-  }
-
-  function renderActions(user) {
-    const isSelf = user.id === currentUserId;
-    return (
-      <>
-        <Button
-          variant="ghost"
-          size="icon"
-          title="تعديل"
-          aria-label={`تعديل ${user.username}`}
-          onClick={() => openEdit(user)}
-        >
-          <Pencil size={16} />
-        </Button>
-        <Button
-          variant="danger-ghost"
-          size="icon"
-          title={isSelf ? "لا يمكنك حذف حسابك" : "حذف"}
-          aria-label={`حذف ${user.username}`}
-          disabled={isSelf}
-          onClick={() => setUserToDelete(user)}
-        >
-          <Trash2 size={16} />
-        </Button>
-      </>
     );
   }
 
@@ -264,7 +173,14 @@ function Users() {
         {filteredUsers.length === 0 ? (
           <EmptyState message="لا توجد نتائج مطابقة" />
         ) : (
-          <DataTable columns={columns} rows={filteredUsers} renderActions={renderActions} />
+          <UsersTable
+            rows={filteredUsers}
+            currentUserId={currentUserId}
+            findEmployeeName={findEmployeeName}
+            findBranchName={findBranchName}
+            onEdit={openEdit}
+            onDelete={setUserToDelete}
+          />
         )}
       </>
     );

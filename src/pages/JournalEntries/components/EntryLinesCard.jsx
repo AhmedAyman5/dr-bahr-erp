@@ -5,9 +5,9 @@
 // errorLineIndex: the row of a failed post ("lines.N" = the N-th saved line = lineNo N + 1), tinted red.
 import { Link } from "react-router-dom";
 import SectionCard from "../../../components/documents/SectionCard";
+import AmountCell from "../../../components/ui/AmountCell";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
-import { formatMoney } from "../../../utils/format";
 
 // The last row of the table (not a line): rendered by the same columns, told apart by isTotal.
 const TOTAL_ROW_ID = "total";
@@ -18,16 +18,6 @@ function getLineParty(line) {
   if (line.supplier) return `المورد: ${line.supplier.name}`;
   if (line.warehouse) return `المخزن: ${line.warehouse.name}`;
   return null;
-}
-
-// An amount of a line: 0 → empty; the total row is always shown (bold).
-function renderAmount(value, isTotal) {
-  if (!isTotal && Number(value) === 0) return null;
-  return (
-    <span dir="ltr" className={`whitespace-nowrap ${isTotal ? "font-bold" : ""}`}>
-      {formatMoney(value)}
-    </span>
-  );
 }
 
 const COLUMNS = [
@@ -66,8 +56,8 @@ const COLUMNS = [
     render: (row) =>
       row.isTotal ? null : <span className="block max-w-72 whitespace-normal">{row.description || "-"}</span>,
   },
-  { key: "debit", label: "مدين", render: (row) => renderAmount(row.debit, row.isTotal) },
-  { key: "credit", label: "دائن", render: (row) => renderAmount(row.credit, row.isTotal) },
+  { key: "debit", label: "مدين", render: (row) => <AmountCell value={row.debit} blankZero total={row.isTotal} /> },
+  { key: "credit", label: "دائن", render: (row) => <AmountCell value={row.credit} blankZero total={row.isTotal} /> },
 ];
 
 function EntryLinesCard({ entry, errorLineIndex }) {

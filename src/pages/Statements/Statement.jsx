@@ -9,10 +9,10 @@ import { useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
-import ClearFiltersButton from "../../components/ui/ClearFiltersButton";
 import DateRangeInputs from "../../components/ui/DateRangeInputs";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
+import FiltersStatusRow from "../../components/ui/FiltersStatusRow";
 import LoadingState from "../../components/ui/LoadingState";
 import Select from "../../components/ui/Select";
 import useDateRangeFilter from "../../hooks/useDateRangeFilter";
@@ -158,12 +158,7 @@ function Statement({ kind }) {
             />
           )}
         </div>
-        {(filtersSet || loading) && (
-          <div className="mt-4 flex flex-wrap items-center gap-3">
-            {filtersSet && <ClearFiltersButton onClick={clearFilters} />}
-            {loading && <span className="text-sm text-slate-500">جارٍ التحديث...</span>}
-          </div>
-        )}
+        <FiltersStatusRow filtersSet={filtersSet} onClear={clearFilters} loading={loading} />
       </div>
 
       <div className={loading ? "opacity-60" : ""}>{renderLines()}</div>
