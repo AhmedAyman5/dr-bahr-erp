@@ -22,6 +22,8 @@ import {
   Package,
   ReceiptText,
   Ruler,
+  Scale,
+  ShieldCheck,
   Tags,
   Truck,
   Undo2,
@@ -85,6 +87,8 @@ const NAV_GROUPS = [
       { label: "القيود اليومية", path: "/journal-entries", icon: BookOpenText },
       { label: "سندات القبض", path: "/receipt-vouchers", icon: BanknoteArrowDown },
       { label: "سندات الصرف", path: "/payment-vouchers", icon: BanknoteArrowUp },
+      { label: "ميزان المراجعة", path: "/trial-balance", icon: Scale },
+      { label: "فحص السلامة", path: "/integrity-check", icon: ShieldCheck },
     ],
   },
   {

@@ -141,7 +141,7 @@ src/
                          #   SalesQuotations, SalesInvoices, SalesReturns, StockTransfers, StockCounts (list + modal + sheet),
                          #   ChartOfAccounts (tree table + modal), JournalEntries (list + details + manual form),
                          #   Vouchers (receipt + payment: ONE component, two screens), Statements (كشوف الحساب: ONE
-                         #   component, three routes)
+                         #   component, three routes), TrialBalance, IntegrityCheck
 ```
 
 Do not add new top-level folders without asking.
@@ -280,6 +280,20 @@ component, three routes keyed by kind (`statementKinds.js`): `/customers/:id/sta
   (`showMeaning={false}`); a "رصيد أول المدة" row ONLY with a من تاريخ; a "الإجمالي" row.
 - Links in: "كشف حساب" (FileText) on the customers / suppliers / accounts rows (every account, groups too); the voucher
   party + cash box; "كشف الحساب" next to the invoices' party balance; a journal line's account name.
+
+**Trial balance + integrity check — `pages/TrialBalance`, `pages/IntegrityCheck`** (statements.txt §4–5, week4flow
+W4-22 / W4-24): read only, server numbers only, Sidebar "الحسابات" (last two).
+- `/trial-balance`: `GET /accounts/trial-balance` (`dateTo` only when set, `includeZero` only when true). Filters حتى
+  تاريخ (the typed value kept apart from the applied one: a half-typed date sends nothing) + "إظهار الحسابات بدون
+  حركة"; a change dims the last table (like the statements). Alert balanced (green, the two balance totals) / not
+  (red + "فتح فحص السلامة"). `TrialBalanceTable`: الحساب (→ its ledger, type under it) + 4 amounts (0 = empty) +
+  "الإجمالي" (the server's totals).
+- `/integrity-check`: `GET /accounts/integrity`; "إعادة الفحص" = `reload()` with the last result dimmed. A banner + one
+  `CheckCard` per check in the server's order (texts in `integrityChecks.js`; an unknown name → its name + the badge).
+  Problem lists scroll inside the card (`max-h-96`); a document problem's English `problem` text is shown as a small
+  ltr technical detail, never parsed. INVENTORY_VALUE shows only the warehouses with a difference (the server's string
+  ≠ zero, largest first; none → "كل المخازن مطابقة ✓") + "عرض كل المخازن (N)" (all, in a `max-h-96` box); the
+  "الإجمالي" row always.
 
 ### Adding a new page — checklist
 
@@ -491,6 +505,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 1 | `doc/week1/` | Branches, Inventories, Categories, Item Units, Customers, Suppliers, Products, Product Stock, Employees, Users | ✅ |
 | 2 | `doc/week2/` | Week 1 changes, Currencies, Product units, Stock movements + Item card, Purchase quotations / invoices / returns; closing refactor (shared document pieces, lazy pages) | ✅ |
 | 3 | `doc/week3/` | Old screens + movement types, Sales quotations / invoices / returns, Stock transfers, Stock counts; week-end test (403 tests green) + closing review | ✅ |
-| 4 | `doc/week4/` | Week 4 prep (old screens: branch cash box, balances, delete rules, credit limit, invoice payment labels, product delete), Chart of accounts, Journal entries (list + details + "عرض القيد" + manual form), Receipt / payment vouchers (+ تحصيل / سداد links), Statements (customer / supplier / account ledger + links) … | 🔄 |
+| 4 | `doc/week4/` | Week 4 prep (old screens: branch cash box, balances, delete rules, credit limit, invoice payment labels, product delete), Chart of accounts, Journal entries (list + details + "عرض القيد" + manual form), Receipt / payment vouchers (+ تحصيل / سداد links), Statements (customer / supplier / account ledger + links), Trial balance, Integrity check … | 🔄 |
 
 Update this table when a page is finished.
