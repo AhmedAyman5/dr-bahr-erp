@@ -172,3 +172,11 @@ export function getBalanceSide(value, party, accountType) {
   const sides = party === "account" ? getAccountSides(accountType) : BALANCE_SIDES[party];
   return number > 0 ? sides.positive : sides.negative;
 }
+
+// Week 4: the party of a receipt / payment voucher (نوع الطرف, vouchers.txt). Decides the ONE party id that is sent:
+// CUSTOMER → customerId (1103 العملاء), SUPPLIER → supplierId (2101 الموردين), ACCOUNT → accountId (any other leaf).
+export const VOUCHER_PARTY_TYPES = [
+  { value: "CUSTOMER", label: "عميل" },
+  { value: "SUPPLIER", label: "مورد" },
+  { value: "ACCOUNT", label: "حساب آخر" },
+];

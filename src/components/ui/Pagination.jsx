@@ -36,7 +36,7 @@ function Pagination({ meta, onPageChange, onPageSizeChange }) {
       </div>
 
       <div className="flex items-center gap-2">
-        <Button variant="secondary" className="px-3" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
+        <Button variant="secondary" size="sm" disabled={page <= 1} onClick={() => onPageChange(page - 1)}>
           <ChevronRight size={16} />
           السابق
         </Button>
@@ -45,7 +45,7 @@ function Pagination({ meta, onPageChange, onPageSizeChange }) {
         </span>
         <Button
           variant="secondary"
-          className="px-3"
+          size="sm"
           disabled={page >= totalPages}
           onClick={() => onPageChange(page + 1)}
         >

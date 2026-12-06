@@ -1,6 +1,6 @@
 // Customers (العملاء) — list + add / edit / delete. Same structure as pages/Branches.
 import { useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { HandCoins, Pencil, Plus, Trash2 } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import BalanceCell from "../../components/ui/BalanceCell";
@@ -164,9 +164,19 @@ function Customers() {
             rows={filteredCustomers}
             renderActions={(customer) => (
               <>
+                {/* A new receipt voucher (سند قبض) with this customer chosen. */}
                 <Button
                   variant="ghost"
-                  className="px-2"
+                  size="icon"
+                  to={`/receipt-vouchers/new?customer=${customer.id}`}
+                  title="سند قبض"
+                  aria-label={`سند قبض من ${customer.name}`}
+                >
+                  <HandCoins size={16} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
                   title="تعديل"
                   aria-label={`تعديل ${customer.name}`}
                   onClick={() => openEdit(customer)}
@@ -175,7 +185,7 @@ function Customers() {
                 </Button>
                 <Button
                   variant="danger-ghost"
-                  className="px-2"
+                  size="icon"
                   title="حذف"
                   aria-label={`حذف ${customer.name}`}
                   onClick={() => setCustomerToDelete(customer)}

@@ -1,6 +1,6 @@
 // Suppliers (الموردين) — list + add / edit / delete. Same structure as pages/Branches.
 import { useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Banknote, Pencil, Plus, Trash2 } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import BalanceCell from "../../components/ui/BalanceCell";
@@ -35,7 +35,14 @@ function renderContact(row) {
 
 const COLUMNS = [
   { key: "code", label: "الكود" },
-  { key: "name", label: "الاسم", render: (row) => <StackedCell main={row.name} sub={row.contactPerson} /> },
+  // A long name wraps: with the e-mail column the table must still fit 1280px.
+  {
+    key: "name",
+    label: "الاسم",
+    render: (row) => (
+      <StackedCell main={<span className="block max-w-48 whitespace-normal">{row.name}</span>} sub={row.contactPerson} />
+    ),
+  },
   { key: "contact", label: "الهاتف / البريد", render: renderContact },
   {
     key: "openingBalance",
@@ -170,9 +177,19 @@ function Suppliers() {
             rows={filteredSuppliers}
             renderActions={(supplier) => (
               <>
+                {/* A new payment voucher (سند صرف) with this supplier chosen. */}
                 <Button
                   variant="ghost"
-                  className="px-2"
+                  size="icon"
+                  to={`/payment-vouchers/new?supplier=${supplier.id}`}
+                  title="سند صرف"
+                  aria-label={`سند صرف إلى ${supplier.name}`}
+                >
+                  <Banknote size={16} />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon"
                   title="تعديل"
                   aria-label={`تعديل ${supplier.name}`}
                   onClick={() => openEdit(supplier)}
@@ -181,7 +198,7 @@ function Suppliers() {
                 </Button>
                 <Button
                   variant="danger-ghost"
-                  className="px-2"
+                  size="icon"
                   title="حذف"
                   aria-label={`حذف ${supplier.name}`}
                   onClick={() => setSupplierToDelete(supplier)}

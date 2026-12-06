@@ -11,7 +11,7 @@ function ItemCardButton({ productId, warehouseId, label }) {
   return (
     <Button
       variant="ghost"
-      className="px-2"
+      size="icon"
       to={`/item-card?product=${productId}&inventory=${warehouseId}`}
       title="كارت الصنف"
       aria-label={label}

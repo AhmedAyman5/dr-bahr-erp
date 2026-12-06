@@ -55,12 +55,12 @@ function ProductUnitsList({ units, primaryName, loading, error, onRetry, onAdd, 
     const name = row.itemUnit?.name ?? "";
     return (
       <>
-        <Button variant="ghost" className="px-2" title="تعديل" aria-label={`تعديل وحدة ${name}`} onClick={() => onEdit(row)}>
+        <Button variant="ghost" size="icon" title="تعديل" aria-label={`تعديل وحدة ${name}`} onClick={() => onEdit(row)}>
           <Pencil size={16} />
         </Button>
         <Button
           variant="danger-ghost"
-          className="px-2"
+          size="icon"
           title="حذف"
           aria-label={`حذف وحدة ${name}`}
           onClick={() => onDelete(row)}

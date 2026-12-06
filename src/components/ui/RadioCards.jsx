@@ -10,15 +10,27 @@
 //     error={errors.paymentType}
 //     disabled={saving}
 //     className="lg:col-span-2"                        // the fieldset's place in the form grid
+//     columnsClassName="sm:grid-cols-3"                // optional: 3 options side by side (default 2 columns)
 //   />
-function RadioCards({ legend, name, options, value, onChange, required = false, error, disabled = false, className }) {
+function RadioCards({
+  legend,
+  name,
+  options,
+  value,
+  onChange,
+  required = false,
+  error,
+  disabled = false,
+  className,
+  columnsClassName = "sm:grid-cols-2",
+}) {
   return (
     <fieldset className={className}>
       <legend className="mb-1 block text-sm font-medium text-slate-700">
         {legend}
         {required && <span className="ms-1 text-red-600">*</span>}
       </legend>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className={`grid grid-cols-1 gap-3 ${columnsClassName}`}>
         {options.map((option) => {
           const checked = value === option.value;
           return (

@@ -163,7 +163,7 @@ function Inventories() {
               <>
                 <Button
                   variant="ghost"
-                  className="px-2"
+                  size="icon"
                   title="تعديل"
                   aria-label={`تعديل ${inventory.name}`}
                   onClick={() => openEdit(inventory)}
@@ -172,7 +172,7 @@ function Inventories() {
                 </Button>
                 <Button
                   variant="danger-ghost"
-                  className="px-2"
+                  size="icon"
                   title="حذف"
                   aria-label={`حذف ${inventory.name}`}
                   onClick={() => setInventoryToDelete(inventory)}

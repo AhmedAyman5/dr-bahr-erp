@@ -32,6 +32,9 @@ const ItemUnits = lazy(() => import("../pages/ItemUnits/ItemUnits"));
 const JournalEntries = lazy(() => import("../pages/JournalEntries/JournalEntries"));
 const JournalEntryDetails = lazy(() => import("../pages/JournalEntries/JournalEntryDetails"));
 const JournalEntryForm = lazy(() => import("../pages/JournalEntries/JournalEntryForm"));
+const Vouchers = lazy(() => import("../pages/Vouchers/Vouchers"));
+const VoucherDetails = lazy(() => import("../pages/Vouchers/VoucherDetails"));
+const VoucherForm = lazy(() => import("../pages/Vouchers/VoucherForm"));
 const ProductStock = lazy(() => import("../pages/ProductStock/ProductStock"));
 const Products = lazy(() => import("../pages/Products/Products"));
 const PurchaseInvoiceDetails = lazy(() => import("../pages/PurchaseInvoices/PurchaseInvoiceDetails"));
@@ -134,6 +137,15 @@ const router = createBrowserRouter(
           <Route path="journal-entries/new" element={<JournalEntryForm key="new" />} />
           <Route path="journal-entries/:id" element={<JournalEntryDetails />} />
           <Route path="journal-entries/:id/edit" element={<JournalEntryForm key="edit" />} />
+          {/* Receipt / payment vouchers: ONE component per view, the type from the route (keyed: switching resets). */}
+          <Route path="receipt-vouchers" element={<Vouchers key="RECEIPT" type="RECEIPT" />} />
+          <Route path="receipt-vouchers/new" element={<VoucherForm key="new-RECEIPT" type="RECEIPT" />} />
+          <Route path="receipt-vouchers/:id" element={<VoucherDetails key="RECEIPT" type="RECEIPT" />} />
+          <Route path="receipt-vouchers/:id/edit" element={<VoucherForm key="edit-RECEIPT" type="RECEIPT" />} />
+          <Route path="payment-vouchers" element={<Vouchers key="PAYMENT" type="PAYMENT" />} />
+          <Route path="payment-vouchers/new" element={<VoucherForm key="new-PAYMENT" type="PAYMENT" />} />
+          <Route path="payment-vouchers/:id" element={<VoucherDetails key="PAYMENT" type="PAYMENT" />} />
+          <Route path="payment-vouchers/:id/edit" element={<VoucherForm key="edit-PAYMENT" type="PAYMENT" />} />
           <Route path="customers" element={<Customers />} />
           <Route path="suppliers" element={<Suppliers />} />
           <Route path="employees" element={<Employees />} />

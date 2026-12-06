@@ -207,7 +207,7 @@ function EntryLinesEditor({ lines, onChange, lists, errors = [], highlightIndex 
           lines.length > 1 && (
             <Button
               variant="danger-ghost"
-              className="mt-0.5 px-2"
+              size="icon" className="mt-0.5"
               title="حذف السطر"
               aria-label="حذف السطر"
               onClick={() => askRemove(index)}

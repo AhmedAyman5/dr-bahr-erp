@@ -144,7 +144,7 @@ function ItemUnits() {
               <>
                 <Button
                   variant="ghost"
-                  className="px-2"
+                  size="icon"
                   title="تعديل"
                   aria-label={`تعديل ${itemUnit.name}`}
                   onClick={() => openEdit(itemUnit)}
@@ -153,7 +153,7 @@ function ItemUnits() {
                 </Button>
                 <Button
                   variant="danger-ghost"
-                  className="px-2"
+                  size="icon"
                   title="حذف"
                   aria-label={`حذف ${itemUnit.name}`}
                   onClick={() => setUnitToDelete(itemUnit)}

@@ -189,7 +189,7 @@ function Currencies() {
               <>
                 <Button
                   variant="ghost"
-                  className="px-2"
+                  size="icon"
                   title="تعديل"
                   aria-label={`تعديل ${currency.name}`}
                   onClick={() => openEdit(currency)}
@@ -201,7 +201,6 @@ function Currencies() {
                   <>
                     <Button
                       variant="ghost"
-                      className="px-2"
                       title="اجعلها أساسية"
                       aria-label={`اجعلها أساسية ${currency.name}`}
                       onClick={() => setCurrencyToMakeDefault(currency)}
@@ -211,7 +210,7 @@ function Currencies() {
                     </Button>
                     <Button
                       variant="danger-ghost"
-                      className="px-2"
+                      size="icon"
                       title="حذف"
                       aria-label={`حذف ${currency.name}`}
                       onClick={() => setCurrencyToDelete(currency)}

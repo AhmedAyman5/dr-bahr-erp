@@ -1,0 +1,182 @@
+// Plain functions of the voucher form (VoucherForm / components/VoucherEditor): starting values (+ the ?customer= /
+// ?supplier= / ?source= prefill), the unsaved-changes check, the client validation, the cash box default, the party
+// lists, the balance preview and the server errors. No React, no API calls (the body is built in vouchersApi.js).
+// NOT named voucherForm.js: on Windows (case-insensitive, .js before .jsx) the lazy import of VoucherForm would load it.
+// Docs: ../backend/doc/week4/vouchers.txt ("The rules") + FRONTEND_WEEK4_READ_FIRST.txt PART 7.
+//
+// The form object (the amount is the typed TEXT, like every money input):
+//   { voucherDate, branchId, cashAccountId, partyType, customerId, supplierId, accountId, amount, reference, notes,
+//     cashPicked }   // cashPicked (screen only, never sent): the user chose the cash box → a branch change keeps it
+// All three party ids stay in the form; only the one of partyType is sent (PARTY_FIELD).
+import { toDay, todayDay } from "../../utils/dates";
+import { getErrorMessage } from "../../utils/errors";
+import { validateMoney } from "../../utils/money";
+
+export const REFERENCE_MAX = 100;
+export const NOTES_MAX = 500;
+export const MAIN_CASH_ACCOUNT_ID = "acc-1101";
+
+// Fixed accounts the server refuses as an ACCOUNT party (vouchers.txt "accountId"): customers / suppliers go
+// through their own party type, the stock account never takes a voucher. Hidden from the "الحساب" list.
+const REFUSED_PARTY_ACCOUNTS = ["acc-1103", "acc-2101", "acc-1104"];
+
+// partyType → the ONE id it needs.
+export const PARTY_FIELD = { CUSTOMER: "customerId", SUPPLIER: "supplierId", ACCOUNT: "accountId" };
+
+const AMOUNT_ERROR = "المبلغ يجب أن يكون أكبر من صفر برقمين عشريين بحد أقصى";
+const PICK_PARTY = { customerId: "اختر العميل", supplierId: "اختر المورد", accountId: "اختر الحساب" };
+
+// The form fields the unsaved-changes check compares (cashPicked is screen state).
+const DIRTY_FIELDS = [
+  "voucherDate",
+  "branchId",
+  "cashAccountId",
+  "partyType",
+  "customerId",
+  "supplierId",
+  "accountId",
+  "amount",
+  "reference",
+  "notes",
+];
+
+// The cash box a branch suggests: its own cashAccountId, or 1101 الخزنة الرئيسية when it has none — only when that
+// account is in the cash list (else "": the user chooses).
+export function branchCashAccountId(branch, cashAccounts) {
+  if (!branch) return "";
+  const id = branch.cashAccountId ?? MAIN_CASH_ACCOUNT_ID;
+  return cashAccounts.some((account) => account.id === id) ? id : "";
+}
+
+// Starting values.
+//   edit:  the saved voucher (the cash box counts as chosen by hand: a branch change keeps it).
+//   new:   today, the branch when there is exactly one (+ its cash box), the type's party type, and the prefill of
+//          a link (prefill = { customer, supplier, source } from the query string): ?customer=<id> / ?supplier=<id>
+//          choose that party (an id not in the list is ignored), ?source=<code> writes the notes. Never the amount
+//          (a voucher is not linked to an invoice, decision 9).
+export function getInitialForm(config, lists, voucher, prefill = {}) {
+  if (voucher) {
+    return {
+      voucherDate: toDay(voucher.voucherDate),
+      branchId: voucher.branchId,
+      cashAccountId: voucher.cashAccountId,
+      partyType: voucher.partyType,
+      customerId: voucher.customerId ?? "",
+      supplierId: voucher.supplierId ?? "",
+      accountId: voucher.accountId ?? "",
+      amount: String(Number(voucher.amount)),
+      reference: voucher.reference ?? "",
+      notes: voucher.notes ?? "",
+      cashPicked: true,
+    };
+  }
+
+  const onlyBranch = lists.branches.length === 1 ? lists.branches[0] : null;
+  const form = {
+    voucherDate: todayDay(),
+    branchId: onlyBranch?.id ?? "",
+    cashAccountId: branchCashAccountId(onlyBranch, lists.cashAccounts),
+    partyType: config.defaultPartyType,
+    customerId: "",
+    supplierId: "",
+    accountId: "",
+    amount: "",
+    reference: "",
+    notes: prefill.source ? config.sourceNotes(prefill.source) : "",
+    cashPicked: false,
+  };
+  if (prefill.customer && lists.customers.some((customer) => customer.id === prefill.customer)) {
+    form.partyType = "CUSTOMER";
+    form.customerId = prefill.customer;
+  } else if (prefill.supplier && lists.suppliers.some((supplier) => supplier.id === prefill.supplier)) {
+    form.partyType = "SUPPLIER";
+    form.supplierId = prefill.supplier;
+  }
+  return form;
+}
+
+export function isFormDirty(form, initialForm) {
+  return DIRTY_FIELDS.some((field) => form[field] !== initialForm[field]);
+}
+
+// The leaf accounts an ACCOUNT party may use: not 1103 / 2101 / 1104 and not the chosen cash box (another cash box
+// or bank stays: a payment from the cash box to the bank = a bank deposit).
+export function getPartyAccounts(accounts, cashAccountId) {
+  return accounts.filter((account) => !REFUSED_PARTY_ACCOUNTS.includes(account.id) && account.id !== cashAccountId);
+}
+
+// "" when the amount is valid: > 0, at most 2 decimals.
+export function validateAmount(text) {
+  const value = String(text ?? "").trim();
+  if (!value) return "المبلغ مطلوب";
+  if (validateMoney(value) || Number(value) <= 0) return AMOUNT_ERROR;
+  return "";
+}
+
+// The balance preview under a customer / supplier: the current balance and the balance after this voucher, in
+// integer cents (no float drift). sign = config.partySign[partyType]. → { before, after } (after null while the
+// amount is not valid). The FINAL balance is the server's, after posting.
+export function getBalancePreview(balance, amountText, sign) {
+  const beforeCents = Math.round(Number(balance) * 100);
+  if (validateAmount(amountText)) return { before: balance, after: null };
+  const afterCents = beforeCents + sign * Math.round(Number(amountText) * 100);
+  return { before: balance, after: (afterCents / 100).toFixed(2) };
+}
+
+// Client validation. invalidDate = DateInput's flag (half typed / impossible date). → { ok, errors }
+export function validateForm(form, invalidDate) {
+  const errors = {};
+  if (invalidDate) errors.voucherDate = "تاريخ غير صحيح";
+  else if (!form.voucherDate) errors.voucherDate = "تاريخ السند مطلوب";
+  if (!form.branchId) errors.branchId = "اختر الفرع";
+  if (!form.cashAccountId) errors.cashAccountId = "اختر الخزنة أو البنك";
+  const partyField = PARTY_FIELD[form.partyType];
+  if (!form[partyField]) errors[partyField] = PICK_PARTY[partyField];
+  const amountError = validateAmount(form.amount);
+  if (amountError) errors.amount = amountError;
+  if (form.reference.trim().length > REFERENCE_MAX) errors.reference = `الحد الأقصى ${REFERENCE_MAX} حرف`;
+  if (form.notes.trim().length > NOTES_MAX) errors.notes = `الحد الأقصى ${NOTES_MAX} حرف`;
+  return { ok: Object.keys(errors).length === 0, errors };
+}
+
+// ---- Server errors (texts of THIS page: the same code + field means other things on other pages) ----
+
+// The form fields a server error can point at (the same names as the body).
+export const FORM_FIELDS = [
+  "voucherDate",
+  "branchId",
+  "cashAccountId",
+  "partyType",
+  "customerId",
+  "supplierId",
+  "accountId",
+  "amount",
+  "reference",
+  "notes",
+];
+
+// A choice that no longer exists (DOES_NOT_EXIST): what to clear (the lists are then loaded again).
+export const CLEAR_ON_MISSING = {
+  branchId: { branchId: "" },
+  cashAccountId: { cashAccountId: "", cashPicked: false },
+  customerId: { customerId: "" },
+  supplierId: { supplierId: "" },
+  accountId: { accountId: "" },
+};
+
+const VOUCHER_ERRORS = {
+  "BAD_REQUEST:cashAccountId": "اختر خزنة أو بنكًا (حسابًا فرعيًا من نوع خزنة / بنك)",
+  "BAD_REQUEST:accountId":
+    "لا يمكن استخدام هذا الحساب في السند: حساب رئيسي، أو نفس الخزنة، أو حساب العملاء / الموردين (اختر نوع الطرف عميل / مورد)، أو حساب المخزون",
+  "VALIDATION_FAILED:customerId": PICK_PARTY.customerId,
+  "VALIDATION_FAILED:supplierId": PICK_PARTY.supplierId,
+  "VALIDATION_FAILED:accountId": PICK_PARTY.accountId,
+  "VALIDATION_FAILED:amount": AMOUNT_ERROR,
+};
+
+// The Arabic message of a voucher save / post error: this page's texts first, else the general one
+// (DOES_NOT_EXIST → "<field> غير موجود أو محذوف", INVALID_STATUS, no connection, …).
+export function getVoucherErrorMessage(err) {
+  const { code, field } = err?.response?.data || {};
+  return VOUCHER_ERRORS[`${code}:${field}`] ?? getErrorMessage(err);
+}

@@ -15,13 +15,13 @@ import Button from "../ui/Button";
 function DocumentRowActions({ basePath, row, canEdit, blockedTitle }) {
   return (
     <>
-      <Button variant="ghost" className="px-2" to={`${basePath}/${row.id}`} title="عرض" aria-label={`عرض ${row.code}`}>
+      <Button variant="ghost" size="icon" to={`${basePath}/${row.id}`} title="عرض" aria-label={`عرض ${row.code}`}>
         <Eye size={16} />
       </Button>
       {canEdit ? (
         <Button
           variant="ghost"
-          className="px-2"
+          size="icon"
           to={`${basePath}/${row.id}/edit`}
           title="تعديل"
           aria-label={`تعديل ${row.code}`}
@@ -31,7 +31,7 @@ function DocumentRowActions({ basePath, row, canEdit, blockedTitle }) {
       ) : (
         // A disabled button shows no tooltip in every browser: the title sits on a wrapper.
         <span title={blockedTitle}>
-          <Button variant="ghost" className="px-2" disabled aria-label={`تعديل ${row.code}`}>
+          <Button variant="ghost" size="icon" disabled aria-label={`تعديل ${row.code}`}>
             <Pencil size={16} />
           </Button>
         </span>

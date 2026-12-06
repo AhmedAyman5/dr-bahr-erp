@@ -7,7 +7,9 @@
 //   <DataTable
 //     columns={columns}
 //     rows={branches}
-//     renderActions={(row) => <Button variant="ghost" onClick={() => edit(row)}><Pencil size={16} /></Button>}
+//     renderActions={(row) => (
+//       <Button variant="ghost" size="icon" title="تعديل" aria-label="تعديل" onClick={() => edit(row)}><Pencil size={16} /></Button>
+//     )}
 //   />
 // Each row needs a unique "id" (or pass rowKey="otherField").
 // column.render(row, index) and renderActions(row, index) also get the row's index (e.g. a "#" column).

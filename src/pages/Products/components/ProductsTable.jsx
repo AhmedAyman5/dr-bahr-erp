@@ -64,7 +64,7 @@ function ProductsTable({ products, onUnits, onEdit, onDelete }) {
           {/* SERVICE products have no packing units (no stock). */}
           <Button
             variant="ghost"
-            className="px-2"
+            size="icon"
             title={product.itemType === "SERVICE" ? "الخدمات ليس لها وحدات تعبئة" : "الوحدات"}
             aria-label={`وحدات ${product.name}`}
             disabled={product.itemType === "SERVICE"}
@@ -74,7 +74,7 @@ function ProductsTable({ products, onUnits, onEdit, onDelete }) {
           </Button>
           <Button
             variant="ghost"
-            className="px-2"
+            size="icon"
             title="تعديل"
             aria-label={`تعديل ${product.name}`}
             onClick={() => onEdit(product)}
@@ -83,7 +83,7 @@ function ProductsTable({ products, onUnits, onEdit, onDelete }) {
           </Button>
           <Button
             variant="danger-ghost"
-            className="px-2"
+            size="icon"
             title="حذف"
             aria-label={`حذف ${product.name}`}
             onClick={() => onDelete(product)}

@@ -69,14 +69,14 @@ function RowAction({ blockedTitle, title, ariaLabel, variant = "ghost", onClick,
   if (blockedTitle) {
     return (
       <span title={blockedTitle}>
-        <Button variant={variant} className="px-2" disabled aria-label={ariaLabel}>
+        <Button variant={variant} size="icon" disabled aria-label={ariaLabel}>
           {children}
         </Button>
       </span>
     );
   }
   return (
-    <Button variant={variant} className="px-2" title={title} aria-label={ariaLabel} onClick={onClick}>
+    <Button variant={variant} size="icon" title={title} aria-label={ariaLabel} onClick={onClick}>
       {children}
     </Button>
   );

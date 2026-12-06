@@ -7,8 +7,11 @@
 // buttons and the stock warning follow the real state.
 // A DRAFT warns before posting: STOCK lines that need more pieces than the warehouse has now, or the customer's
 // credit limit exceeded (Week 4) — ترحيل disabled. Every status shows the customer's current balance.
+// A POSTED invoice with a remaining amount: "تحصيل" → a new receipt voucher for its customer (the amount is NOT
+// prefilled: a voucher is not linked to an invoice, decision 9).
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { HandCoins } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import DocumentActions from "../../components/documents/DocumentActions";
 import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
@@ -252,6 +255,16 @@ function SalesInvoiceDetails() {
             <>
               <DocumentActions key={invoice.status} actions={actions} />
               <DocumentEntriesButton sourceType="SI" document={invoice} />
+              {invoice.status === "POSTED" && Number(invoice.remainingAmount) > 0 && (
+                <Button
+                  variant="secondary"
+                  to={`/receipt-vouchers/new?${new URLSearchParams({ customer: invoice.customerId, source: invoice.code })}`}
+                  title="سند قبض جديد من عميل الفاتورة"
+                >
+                  <HandCoins size={16} />
+                  تحصيل
+                </Button>
+              )}
             </>
           )
         }

@@ -141,7 +141,7 @@ function Branches() {
               <>
                 <Button
                   variant="ghost"
-                  className="px-2"
+                  size="icon"
                   title="تعديل"
                   aria-label={`تعديل ${branch.name}`}
                   onClick={() => openEdit(branch)}
@@ -150,7 +150,7 @@ function Branches() {
                 </Button>
                 <Button
                   variant="danger-ghost"
-                  className="px-2"
+                  size="icon"
                   title="حذف"
                   aria-label={`حذف ${branch.name}`}
                   onClick={() => setBranchToDelete(branch)}

@@ -133,7 +133,7 @@ function Categories() {
               <>
                 <Button
                   variant="ghost"
-                  className="px-2"
+                  size="icon"
                   title="تعديل"
                   aria-label={`تعديل ${category.name}`}
                   onClick={() => openEdit(category)}
@@ -142,7 +142,7 @@ function Categories() {
                 </Button>
                 <Button
                   variant="danger-ghost"
-                  className="px-2"
+                  size="icon"
                   title="حذف"
                   aria-label={`حذف ${category.name}`}
                   onClick={() => setCategoryToDelete(category)}

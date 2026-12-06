@@ -6,6 +6,8 @@
 //   sourceType "SR" (sales return)     → a link to /sales-returns/:sourceId
 //   sourceType "ST" (stock transfer)   → a link to /stock-transfers/:sourceId
 //   sourceType "SC" (stock count)      → a link to /stock-counts/:sourceId (an ADJUSTMENT «تسوية جرد»)
+//   sourceType "RV" (receipt voucher)  → a link to /receipt-vouchers/:sourceId (journal entries only)
+//   sourceType "PV" (payment voucher)  → a link to /payment-vouchers/:sourceId (journal entries only)
 //   another document type (no page yet) → the number as plain text
 //   no document (OPENING / ADJUSTMENT) → "-"
 // Usage: <SourceDocumentLink movement={row} />   (row: sourceType, sourceId, sourceCode)
@@ -20,6 +22,8 @@ const DOCUMENT_PAGES = {
   SR: "/sales-returns",
   ST: "/stock-transfers",
   SC: "/stock-counts",
+  RV: "/receipt-vouchers",
+  PV: "/payment-vouchers",
 };
 
 function SourceDocumentLink({ movement }) {

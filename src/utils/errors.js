@@ -121,6 +121,12 @@ const FIELD_AR = {
   accountId: "الحساب",
   debit: "مدين",
   credit: "دائن",
+  // Receipt / payment vouchers (vouchers.txt): DOES_NOT_EXIST → "الخزنة / البنك غير موجود أو محذوف".
+  voucherDate: "تاريخ السند",
+  cashAccountId: "الخزنة / البنك",
+  partyType: "نوع الطرف",
+  amount: "المبلغ",
+  reference: "رقم الإيصال / التحويل",
   // Query string of the paginated lists.
   page: "رقم الصفحة",
   pageSize: "عدد الصفوف في الصفحة",

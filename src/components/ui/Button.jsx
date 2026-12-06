@@ -2,11 +2,16 @@
 //   <Button onClick={save}>حفظ</Button>
 //   <Button variant="secondary" onClick={close}>إلغاء</Button>
 //   <Button variant="danger" loading={deleting}>حذف الفرع</Button>
-//   <Button variant="danger-ghost" title="حذف" aria-label="حذف"><Trash2 size={16} /></Button>
 //   <Button type="submit"><Plus size={18} /> إضافة</Button>
-//   <Button to="/item-card?product=p1&inventory=w1" variant="ghost" title="كارت الصنف" aria-label="كارت الصنف">
+//   An icon-only button: ALWAYS size="icon" + an Arabic title and aria-label:
+//   <Button variant="danger-ghost" size="icon" title="حذف" aria-label="حذف الفرع"><Trash2 size={16} /></Button>
+//   <Button to="/item-card?product=p1&inventory=w1" variant="ghost" size="icon" title="كارت الصنف" aria-label="كارت الصنف">
 //     <ClipboardList size={16} />
 //   </Button>
+// size (the padding — it comes ONLY from here, never override it with className px-* / py-*):
+//   md   (default) px-4 py-2 → a normal button with text
+//   sm   px-3 py-2           → a compact text button (Pagination's السابق / التالي)
+//   icon p-2                 → a square button whose only child is an icon (32 × 32 with a 16 px icon)
 // to: opens another page → a real link (react-router Link) that looks like a button
 //     (middle-click / new tab work). A link has no disabled / loading state.
 // variants:
@@ -27,9 +32,18 @@ const VARIANT_CLASSES = {
   ghost: "text-slate-600 hover:bg-slate-100 focus-visible:ring-primary/40",
 };
 
+// The padding of each size. Not in the base classes: a className can't fight it (Tailwind's CSS order, not the
+// order in the class string, decides which of two px-* classes wins).
+const SIZE_CLASSES = {
+  md: "px-4 py-2",
+  sm: "px-3 py-2",
+  icon: "p-2",
+};
+
 function Button({
   children,
   variant = "primary",
+  size = "md",
   type = "button",
   loading = false,
   disabled = false,
@@ -37,7 +51,7 @@ function Button({
   to,
   ...rest
 }) {
-  const classes = `inline-flex items-center justify-center gap-2 rounded-lg px-4 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-60 ${VARIANT_CLASSES[variant]} ${className}`;
+  const classes = `inline-flex items-center justify-center gap-2 rounded-lg ${SIZE_CLASSES[size]} text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-offset-1 disabled:opacity-60 ${VARIANT_CLASSES[variant]} ${className}`;
 
   if (to) {
     return (

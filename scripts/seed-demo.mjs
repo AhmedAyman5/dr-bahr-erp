@@ -30,6 +30,12 @@
 // 100,000 / 3101 رأس المال credit 100,000), dated one day before the earliest demo document, POSTED. Found again with
 // GET /journal-entries?sourceType=MANUAL&search=<description> (exact description); a DRAFT left half way is posted.
 //
+// Week 4 vouchers (after the capital, found by their reference with ?search=): "DEMO-RV-1" a receipt of 1,000 from the
+// first demo customer whose balance is a debit ≥ 1,000; "DEMO-PV-1" a payment of 1,000 to the first demo supplier
+// whose balance is a credit ≥ 1,000; "DEMO-PV-2" a payment of 250 on 5201 مصروفات عامة with notes "كهرباء". All POSTED,
+// branch فرع القاهرة - مدينة نصر, cash = that branch's cash box (its cashAccountId, else 1101), dated 1–2 days ago.
+// No party with enough balance → "skipped". A DRAFT left half way is posted.
+//
 // Needs the backend running (../backend: docker compose up -d). The API URL comes from
 // VITE_API_URL in .env.local (fallback http://localhost:3000).
 import { readFileSync } from "node:fs";
@@ -603,6 +609,16 @@ const CAPITAL_ENTRY = {
     { accountId: "acc-3101", credit: 100000 },
   ],
 };
+
+// Receipt / payment vouchers (Week 4): found again by `reference`. party "customer" / "supplier" = the first demo
+// party (CUSTOMERS / SUPPLIERS order) whose balance covers the amount on its normal side (a customer's debit = +, a
+// supplier's credit = +); party "account" = accountId.
+const VOUCHER_BRANCH = "فرع القاهرة - مدينة نصر";
+const VOUCHERS = [
+  { path: "/receipt-vouchers", reference: "DEMO-RV-1", date: -2, party: "customer", amount: 1000, notes: "دفعة من الحساب" },
+  { path: "/payment-vouchers", reference: "DEMO-PV-1", date: -2, party: "supplier", amount: 1000, notes: "سداد دفعة للمورد" },
+  { path: "/payment-vouchers", reference: "DEMO-PV-2", date: -1, party: "account", accountId: "acc-5201", amount: 250, notes: "كهرباء" },
+];
 
 // ---------------------------------------------------------------------------
 // API helpers
@@ -1523,6 +1539,59 @@ async function seedCapitalEntry() {
   if (entry.status === "DRAFT") await post(`/journal-entries/${entry.id}/post`);
 }
 
+// The vouchers: found by the exact reference (?search= looks in code / reference / notes); created (DRAFT) only when
+// missing, then posted. A POSTED / CANCELLED one is left as it is. The party is chosen only when creating.
+async function seedVouchers(branches) {
+  const branch = branches.get(VOUCHER_BRANCH);
+  if (!branch) {
+    for (const voucher of VOUCHERS) count("vouchers", "skipped", `${voucher.reference}: no branch "${VOUCHER_BRANCH}"`);
+    return;
+  }
+  const customers = await get("/customer");
+  const suppliers = await get("/supplier");
+  // The first demo party (in the order of the demo list) whose balance is at least `amount`.
+  const pick = (records, names, amount) =>
+    names.map((name) => records.find((record) => record.name === name)).find((record) => record && Number(record.balance) >= amount);
+
+  for (const voucher of VOUCHERS) {
+    const query = new URLSearchParams({ search: voucher.reference, pageSize: "100" });
+    const { items } = await get(`${voucher.path}?${query}`);
+    let saved = items.find((item) => item.reference === voucher.reference);
+    if (saved) {
+      count("vouchers", "existed");
+    } else {
+      const body = {
+        voucherDate: localDay(voucher.date),
+        branchId: branch.id,
+        cashAccountId: branch.cashAccountId ?? "acc-1101",
+        amount: voucher.amount,
+        reference: voucher.reference,
+        notes: voucher.notes,
+      };
+      if (voucher.party === "customer") {
+        const customer = pick(customers, CUSTOMERS.map((item) => item.name), voucher.amount);
+        if (!customer) {
+          count("vouchers", "skipped", `${voucher.reference}: no demo customer with a debit balance ≥ ${voucher.amount}`);
+          continue;
+        }
+        Object.assign(body, { partyType: "CUSTOMER", customerId: customer.id });
+      } else if (voucher.party === "supplier") {
+        const supplier = pick(suppliers, SUPPLIERS.map((item) => item.name), voucher.amount);
+        if (!supplier) {
+          count("vouchers", "skipped", `${voucher.reference}: no demo supplier with a credit balance ≥ ${voucher.amount}`);
+          continue;
+        }
+        Object.assign(body, { partyType: "SUPPLIER", supplierId: supplier.id });
+      } else {
+        Object.assign(body, { partyType: "ACCOUNT", accountId: voucher.accountId });
+      }
+      saved = await post(voucher.path, body);
+      count("vouchers", "created");
+    }
+    if (saved.status === "DRAFT") await post(`${voucher.path}/${saved.id}/post`);
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 const MODULE_AR = {
@@ -1548,6 +1617,7 @@ const MODULE_AR = {
   "stock counts": "الجرد",
   accounts: "دليل الحسابات",
   "journal entries": "القيود اليومية",
+  vouchers: "سندات القبض والصرف",
 };
 
 function printSummary() {
@@ -1637,6 +1707,8 @@ async function main() {
   await seedAccounts();
   // Week 4 capital: a POSTED manual entry (1101 debit / 3101 credit), dated before every demo document.
   await seedCapitalEntry();
+  // Week 4 vouchers: after the capital (the cash box has money) and every document (the balances they leave).
+  await seedVouchers(branches);
 
   printSummary();
 }

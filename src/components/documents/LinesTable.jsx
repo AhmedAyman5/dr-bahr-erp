@@ -138,7 +138,7 @@ function LinesTable({
         renderActions={(line, index) => (
           <Button
             variant="danger-ghost"
-            className="mt-0.5 px-2"
+            size="icon" className="mt-0.5"
             title="حذف البند"
             aria-label={`حذف البند رقم ${index + 1}`}
             onClick={() => askRemove(index)}

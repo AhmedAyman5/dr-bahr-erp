@@ -7,8 +7,10 @@
 // A DRAFT warns before posting: lines without a required expiry date (ترحيل disabled), a duplicate supplier bill.
 // Week 4: posting is refused while another POSTED invoice of the supplier has the same bill number (the error +
 // a silent refresh: the duplicate warning names it). Every status shows the supplier's current balance.
+// A POSTED invoice with a remaining amount: "سداد" → a new payment voucher for its supplier (no amount prefilled).
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
+import { HandCoins } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import DocumentActions from "../../components/documents/DocumentActions";
 import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
@@ -253,6 +255,16 @@ function PurchaseInvoiceDetails() {
             <>
               <DocumentActions key={invoice.status} actions={actions} />
               <DocumentEntriesButton sourceType="PI" document={invoice} />
+              {invoice.status === "POSTED" && Number(invoice.remainingAmount) > 0 && (
+                <Button
+                  variant="secondary"
+                  to={`/payment-vouchers/new?${new URLSearchParams({ supplier: invoice.supplierId, source: invoice.code })}`}
+                  title="سند صرف جديد لمورد الفاتورة"
+                >
+                  <HandCoins size={16} />
+                  سداد
+                </Button>
+              )}
             </>
           )
         }

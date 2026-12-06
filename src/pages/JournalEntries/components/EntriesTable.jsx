@@ -81,7 +81,7 @@ const COLUMNS = [
 
 function renderActions(row) {
   return (
-    <Button variant="ghost" className="px-2" to={`/journal-entries/${row.id}`} title="عرض" aria-label={`عرض ${row.code}`}>
+    <Button variant="ghost" size="icon" to={`/journal-entries/${row.id}`} title="عرض" aria-label={`عرض ${row.code}`}>
       <Eye size={16} />
     </Button>
   );

@@ -206,7 +206,7 @@ function Users() {
       <>
         <Button
           variant="ghost"
-          className="px-2"
+          size="icon"
           title="تعديل"
           aria-label={`تعديل ${user.username}`}
           onClick={() => openEdit(user)}
@@ -215,7 +215,7 @@ function Users() {
         </Button>
         <Button
           variant="danger-ghost"
-          className="px-2"
+          size="icon"
           title={isSelf ? "لا يمكنك حذف حسابك" : "حذف"}
           aria-label={`حذف ${user.username}`}
           disabled={isSelf}

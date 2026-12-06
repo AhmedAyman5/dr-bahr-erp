@@ -6,6 +6,8 @@
 import { NavLink } from "react-router-dom";
 import {
   ArrowLeftRight,
+  BanknoteArrowDown,
+  BanknoteArrowUp,
   BookOpenText,
   Boxes,
   Building2,
@@ -81,6 +83,8 @@ const NAV_GROUPS = [
     items: [
       { label: "دليل الحسابات", path: "/accounts", icon: ListTree },
       { label: "القيود اليومية", path: "/journal-entries", icon: BookOpenText },
+      { label: "سندات القبض", path: "/receipt-vouchers", icon: BanknoteArrowDown },
+      { label: "سندات الصرف", path: "/payment-vouchers", icon: BanknoteArrowUp },
     ],
   },
   {

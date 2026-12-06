@@ -176,7 +176,7 @@ function Employees() {
               <>
                 <Button
                   variant="ghost"
-                  className="px-2"
+                  size="icon"
                   title="تعديل"
                   aria-label={`تعديل ${employee.fullName}`}
                   onClick={() => openEdit(employee)}
@@ -185,7 +185,7 @@ function Employees() {
                 </Button>
                 <Button
                   variant="danger-ghost"
-                  className="px-2"
+                  size="icon"
                   title="حذف"
                   aria-label={`حذف ${employee.fullName}`}
                   onClick={() => setEmployeeToDelete(employee)}

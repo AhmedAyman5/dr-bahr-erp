@@ -229,7 +229,7 @@ function ProductStock() {
                 {/* Every movement of this product in this warehouse (pages/ItemCard). */}
                 <Button
                   variant="ghost"
-                  className="px-2"
+                  size="icon"
                   to={`/item-card?product=${record.productId}&inventory=${activeId}`}
                   title="كارت الصنف"
                   aria-label={`كارت الصنف: ${record.product?.name}`}
@@ -238,7 +238,7 @@ function ProductStock() {
                 </Button>
                 <Button
                   variant="ghost"
-                  className="px-2"
+                  size="icon"
                   title="تسوية الرصيد"
                   aria-label={`تسوية رصيد ${record.product?.name}`}
                   onClick={() => openEdit(record)}
@@ -247,7 +247,7 @@ function ProductStock() {
                 </Button>
                 <Button
                   variant="danger-ghost"
-                  className="px-2"
+                  size="icon"
                   title="إزالة من المخزن"
                   aria-label={`إزالة ${record.product?.name}`}
                   onClick={() => setRecordToRemove(record)}

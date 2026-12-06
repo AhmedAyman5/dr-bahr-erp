@@ -73,7 +73,7 @@ function FontSizeMenu() {
       <Button
         ref={buttonRef}
         variant="ghost"
-        className="px-2"
+        size="icon"
         title="حجم الخط"
         aria-label="حجم الخط"
         aria-haspopup="menu"
