@@ -1,6 +1,6 @@
 // Pages per role (src/routes/rolePages.js → ROLE_PAGES). No backend needed: fake sessions.
 // Until Week 5 only SUPERADMIN has pages; every other role only gets the home page.
-import { test, expect, setFakeSession, FAKE_USER, API_URL } from "./helpers";
+import { test, expect, setFakeSession, FAKE_USER, API_URL, WEEK4_PAGES } from "./helpers";
 
 const NO_PERMISSION = "ليس لديك صلاحية لعرض هذه الصفحة";
 
@@ -40,6 +40,21 @@ test("a USER sees only الرئيسية in the Sidebar and the no-permission sta
     await page.goto(path);
     await expect(page.getByRole("heading", { name: NO_PERMISSION })).toBeVisible();
   }
+  expect(apiRequests).toEqual([]);
+
+  // The Week 4 pages (accounting) + a statement and a details URL: no permission, no API call.
+  for (const path of [
+    ...WEEK4_PAGES.map((item) => item.path),
+    "/customers/x1/statement",
+    "/suppliers/x1/statement",
+    "/journal-entries/x1",
+    "/receipt-vouchers/x1/edit",
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("heading", { name: NO_PERMISSION }), path).toBeVisible();
+    await expect(nav.getByRole("link")).toHaveText(["الرئيسية"]);
+  }
+  await expect(nav.getByText("الحسابات", { exact: true })).toHaveCount(0);
   expect(apiRequests).toEqual([]);
 
   await page.getByRole("link", { name: "العودة إلى الرئيسية" }).click();
@@ -83,9 +98,35 @@ test("a SUPERADMIN sees every link and can open /branches", async ({ page }) => 
     "عروض أسعار البيع",
     "فواتير البيع",
     "مرتجعات البيع",
+    // Week 4: the group "الحسابات" (6 links).
+    "دليل الحسابات",
+    "القيود اليومية",
+    "سندات القبض",
+    "سندات الصرف",
+    "ميزان المراجعة",
+    "فحص السلامة",
     "العملاء",
     "الموردين",
     "الموظفين",
     "المستخدمين",
   ]);
+});
+
+test("a SUPERADMIN sees the group «الحسابات» with its 6 links, each opens its page", async ({ page }) => {
+  await setFakeSession(page, FAKE_USER);
+  // Only the Sidebar is checked (the home page calls no API).
+  await page.goto("/");
+  const nav = page.getByRole("navigation");
+  await expect(nav.getByText("الحسابات", { exact: true })).toBeVisible();
+  const links = [
+    ["دليل الحسابات", "/accounts"],
+    ["القيود اليومية", "/journal-entries"],
+    ["سندات القبض", "/receipt-vouchers"],
+    ["سندات الصرف", "/payment-vouchers"],
+    ["ميزان المراجعة", "/trial-balance"],
+    ["فحص السلامة", "/integrity-check"],
+  ];
+  for (const [name, href] of links) {
+    await expect(nav.getByRole("link", { name, exact: true })).toHaveAttribute("href", href);
+  }
 });

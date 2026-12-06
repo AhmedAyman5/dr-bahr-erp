@@ -23,6 +23,7 @@ import {
   expectStackedCell,
   API_URL,
   API_DOWN_MESSAGE,
+  allowConsoleErrorOnce,
 } from "./helpers";
 
 // Column order in the table. Stacked (StackedCell, so the table fits without scrolling):
@@ -740,6 +741,34 @@ test.describe("with backend", () => {
 
     // The API agrees: the product is gone.
     expect((await getProductFromApi(request, product.id)).status()).toBe(404);
+  });
+
+  test("delete a product that has stock (Week 4) → «له رصيد» message, the row stays; stock cleared → deleted", async ({
+    page,
+    request,
+  }) => {
+    const product = await createProduct(request, { name: `صنف برصيد ${tag}` });
+    await putInWarehouseByApi(request, product.id);
+    await page.goto("/products");
+    const dialog = page.getByRole("dialog", { name: "حذف الصنف" });
+    await page.getByRole("button", { name: `حذف ${product.name}` }).click();
+    await expect(dialog).toContainText("سيتم حذف وحداته (مثل الكرتونة) معه.");
+    allowConsoleErrorOnce(page, /status of 400/);
+    await dialog.getByRole("button", { name: "حذف الصنف" }).click();
+    await expect(
+      page.getByRole("alert").filter({
+        hasText: "لا يمكن حذف الصنف لأن له رصيدًا في مخزن أو أكثر. انقل الرصيد أو اجعله صفرًا أولًا (من أرصدة المخزون)",
+      }),
+    ).toBeVisible();
+    await expect(rowWith(page, product.name)).toHaveCount(1);
+    expect((await getProductFromApi(request, product.id)).status()).toBe(200);
+
+    // The stock goes to 0 (an adjustment) → the delete works.
+    await deleteTaggedStock(request);
+    await page.getByRole("button", { name: `حذف ${product.name}` }).click();
+    await dialog.getByRole("button", { name: "حذف الصنف" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "تم حذف الصنف بنجاح" })).toBeVisible();
+    await expect(rowWith(page, product.name)).toHaveCount(0);
   });
 
   test("unsaved changes: closing a changed form asks first", async ({ page }) => {

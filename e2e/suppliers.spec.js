@@ -484,4 +484,65 @@ test.describe("mocked API", () => {
     await empty.getByRole("button", { name: "إضافة مورد" }).click();
     await expect(page.getByRole("dialog", { name: "إضافة مورد" })).toBeVisible();
   });
+  test.describe("Week 4: الرصيد + delete refused", () => {
+    test.use({ allowedConsoleErrors: [/status of 400/] });
+    const headers = { "Access-Control-Allow-Origin": "*" };
+
+    test("the الرصيد column (BalanceCell); purchase invoice / return / voucher / balance refusals", async ({ page }) => {
+      await setFakeSession(page);
+      await mockSuppliers(page, 200, {
+        message: "ok",
+        data: [
+          {
+            id: "s1",
+            code: "SUP-000001",
+            name: "النيل",
+            taxNumber: null,
+            contactPerson: null,
+            phone: null,
+            email: null,
+            openingBalance: "0",
+            balance: "-200",
+            createdAt: "2026-11-21T10:00:00.000Z",
+            updatedAt: "2026-11-21T10:00:00.000Z",
+            deletedAt: null,
+          },
+        ],
+      });
+      const answers = [
+        { message: "Supplier is used by 1 purchase invoice(s) and cannot be deleted", field: null },
+        { message: "Supplier is used by 2 purchase return(s) and cannot be deleted", field: null },
+        { message: "Supplier is used by 1 voucher(s) and cannot be deleted", field: null },
+        { message: "Supplier balance is -200.00: settle it before deleting", field: "id" },
+      ];
+      let calls = 0;
+      await page.route(
+        (url) => url.pathname === "/supplier/s1",
+        (route) => {
+          const { message, field } = answers[calls++];
+          return route.fulfill({
+            status: 400,
+            headers,
+            json: { statusCode: 400, message, error: "Bad Request", code: "BAD_REQUEST", field },
+          });
+        },
+      );
+      await page.goto("/suppliers");
+      await expect(page.getByRole("columnheader", { name: "الرصيد", exact: true })).toBeVisible();
+      await expectBalanceCell(rowWith(page, "النيل").getByRole("cell").nth(4), "200.00", "مدين", "لنا عند المورد");
+
+      const texts = [
+        "لا يمكن حذف المورد لأن عليه فواتير شراء",
+        "لا يمكن حذف المورد لأن عليه مرتجعات شراء",
+        "لا يمكن حذف المورد لأن عليه سندات قبض / صرف",
+        "لا يمكن حذف المورد لأن رصيده 200.00 مدين وليس صفرًا، سوِّ الرصيد أولًا",
+      ];
+      for (const text of texts) {
+        await page.getByRole("button", { name: "حذف النيل" }).click();
+        await page.getByRole("dialog", { name: "حذف المورد" }).getByRole("button", { name: "حذف المورد" }).click();
+        await expect(page.getByRole("alert").filter({ hasText: text })).toBeVisible();
+        await expect(rowWith(page, "النيل")).toHaveCount(1);
+      }
+    });
+  });
 });

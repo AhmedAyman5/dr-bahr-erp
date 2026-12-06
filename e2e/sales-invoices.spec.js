@@ -216,6 +216,17 @@ test.describe("with backend", () => {
     const heading = page.getByRole("heading", { level: 1 });
     await expect(heading).toContainText("مُرحّل");
     await expect(page.getByRole("alert").filter({ hasText: "تم ترحيل الفاتورة وإخراج الكميات من المخزن" })).toBeVisible();
+    // Week 4: paid / remaining AT POSTING (a cash invoice: everything paid with it), the customer's balance + statement.
+    const totals = page.getByRole("group", { name: "الإجماليات" });
+    await expect(totals).toContainText("المدفوع مع الفاتورة");
+    await expect(totals).toContainText("المتبقي وقت الترحيل");
+    await expect(totals).not.toContainText("المتبقي على العميل");
+    const customerBalance = page.locator("dl > div", { has: page.locator("dt", { hasText: "رصيد العميل الآن" }) }).locator("dd");
+    await expect(customerBalance.locator("span[dir=ltr]").first()).toHaveText(/^[\d,]+\.\d{2}$/);
+    await expect(customerBalance.getByRole("link", { name: "كشف الحساب" })).toHaveAttribute(
+      "href",
+      `/customers/${customer.id}/statement`,
+    );
     // The cost the 3 pieces left with: 3 × 10 = 30; profit = 54 − 30 = 24 (green).
     const symbol = defaultCurrency.symbol || defaultCurrency.code;
     await expect(bodyRows(page).first()).toContainText(`تكلفة القطعة: 10.00 ${symbol}`);
@@ -476,8 +487,93 @@ test.describe("with backend", () => {
     await expect(page.getByRole("combobox", { name: "العميل" })).toHaveValue("كل العملاء");
   });
 
+  test("credit limit: a CREDIT DRAFT above the customer's limit → the amber alert with the numbers, ترحيل disabled with the reason", async ({
+    page,
+    request,
+  }) => {
+    // A tagged customer (balance 0) with a limit of 100; the DRAFT leaves 150 to pay (3 × 50). Never posted: deleted
+    // in afterEach, then the customer.
+    const limited = await createByApi(request, token, "/customer", { name: `عميل حد ائتماني ${tag}`, creditLimit: 100 });
+    const invoice = await createByApi(request, token, "/sales-invoices", {
+      invoiceDate: TEST_DOC_DATE,
+      paymentType: "CREDIT",
+      customerId: limited.id,
+      branchId: branch.id,
+      warehouseId: warehouse.id,
+      currencyId: defaultCurrency.id,
+      discountPercent: 0,
+      discountValue: 0,
+      taxPercent: 0,
+      notes: `${tagText()} حد ائتماني`,
+      lines: [{ productId: soap.id, itemUnitId: piece.id, quantity: 3, unitPrice: 50 }],
+    });
+
+    await page.goto(`/sales-invoices/${invoice.id}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("مسودة");
+    const alert = page.getByRole("alert").filter({ hasText: "تجاوز الحد الائتماني للعميل" });
+    await expect(alert).toContainText(`«${limited.name}»`);
+    await expect(alert).toContainText("رصيده الآن 0.00 + المتبقي من هذه الفاتورة 150.00 = 150.00");
+    await expect(alert).toContainText("أكبر من الحد الائتماني 100.00");
+    await expect(alert).toHaveClass(/amber/);
+    await expect(alert.getByRole("link", { name: "تعديل الفاتورة" })).toHaveAttribute("href", `/sales-invoices/${invoice.id}/edit`);
+    const post = page.getByRole("button", { name: "ترحيل", exact: true });
+    await expect(post).toBeDisabled();
+    await expect(post.locator("xpath=..")).toHaveAttribute("title", "تجاوز الحد الائتماني للعميل — لا يمكن الترحيل الآن");
+    // DRAFT labels (not "at posting").
+    const totals = page.getByRole("group", { name: "الإجماليات" });
+    await expect(totals).toContainText("المتبقي على العميل");
+    await expect(totals).not.toContainText("المتبقي وقت الترحيل");
+    // "رصيد العميل الآن" + its statement link.
+    const customerBalance = page.locator("dl > div", { has: page.locator("dt", { hasText: "رصيد العميل الآن" }) }).locator("dd");
+    await expect(customerBalance).toContainText("0.00");
+    await customerBalance.getByRole("link", { name: "كشف الحساب" }).click();
+    await expect(page).toHaveURL(new RegExp(`/customers/${limited.id}/statement$`));
+    await expect(page.getByRole("heading", { name: `كشف حساب عميل: ${limited.name}` })).toBeVisible();
+  });
+
   test.describe("expected API errors", () => {
     test.use({ allowedConsoleErrors: [/status of 400/] });
+
+    test("post refused by the server's credit limit (CREDIT_LIMIT_EXCEEDED, mocked answer) → the Arabic text, still DRAFT", async ({
+      page,
+      request,
+    }) => {
+      const invoice = await createByApi(request, token, "/sales-invoices", {
+        invoiceDate: TEST_DOC_DATE,
+        paymentType: "CREDIT",
+        customerId: customer.id,
+        branchId: branch.id,
+        warehouseId: warehouse.id,
+        currencyId: defaultCurrency.id,
+        discountPercent: 0,
+        discountValue: 0,
+        taxPercent: 0,
+        notes: `${tagText()} رفض الحد`,
+        lines: [{ productId: soap.id, itemUnitId: piece.id, quantity: 1, unitPrice: 50 }],
+      });
+      // Only the post is mocked (nothing posts); the details stay real.
+      await page.route(`${API_URL}/sales-invoices/${invoice.id}/post`, (route) =>
+        route.fulfill({
+          status: 400,
+          headers: { "Access-Control-Allow-Origin": "*" },
+          json: {
+            statusCode: 400,
+            message: "Credit limit exceeded: balance 79.76 + this invoice 974.70 = 1054.46 > limit 1000.00",
+            error: "Bad Request",
+            code: "CREDIT_LIMIT_EXCEEDED",
+            field: "customerId",
+          },
+        }),
+      );
+      await page.goto(`/sales-invoices/${invoice.id}`);
+      await page.getByRole("button", { name: "ترحيل", exact: true }).click();
+      await page.getByRole("dialog", { name: "ترحيل الفاتورة" }).getByRole("button", { name: "ترحيل الفاتورة" }).click();
+      await expect(
+        page.getByRole("alert").filter({ hasText: "تم تجاوز الحد الائتماني للعميل، راجع رصيد العميل والمتبقي من الفاتورة" }),
+      ).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("مسودة");
+      expect((await callApi(request, "GET", `/sales-invoices/${invoice.id}`)).status).toBe("DRAFT");
+    });
 
     test("post refused: the stock left after the draft was saved → INSUFFICIENT_STOCK, line red, then ترحيل disabled", async ({
       page,

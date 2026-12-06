@@ -39,11 +39,18 @@
 //
 // Week 4 (accounting): customers / suppliers carry "balance". A pre-existing party reported "modified" because its
 // balance changed means a test left a posted document or an opening balance on it: a real problem, it stays reported.
-// Journal entries, vouchers and /accounts are NOT snapshotted (yet): every post / cancel / opening balance / stock
-// change writes automatic entries that can never be deleted, and account balances move with each of them (the Week 4
-// lists are decided in the week-end test). Instead, after the comparison, GET /accounts/integrity must be ok: every
-// test post / cancel writes entries, and the books must stay balanced (entries, ledger, documents ↔ entries, party
-// lines, stock value). A failed check fails the run with its name + details.
+// The Week 4 lists (week-end test):
+//   - /receipt-vouchers, /payment-vouchers (paginated): allowed NEW = POSTED / CANCELLED with "e2e-" in the notes or
+//     the reference (whatever a test posts it cancels; a DRAFT left behind is a leftover).
+//   - /journal-entries (paginated; reading every page takes ~1.3 s on the local DB): allowed NEW = an automatic entry
+//     (sourceType ≠ MANUAL: written by the server for test documents / vouchers / openings, never deletable), a
+//     reversal (isReversal) and a MANUAL entry POSTED / CANCELLED with "e2e-" in its description. A NEW MANUAL DRAFT is
+//     a leftover; a pre-existing entry that changed (e.g. cancelled) is reported.
+//   - /accounts?flat=true: "balance" is ignored for this list only (balances move with every test post / cancel). A
+//     new / changed / deleted account is a leftover: the specs MOCK every account write (codes are never reused).
+// After the comparison, GET /accounts/integrity must be ok: every test post / cancel writes entries, and the books must
+// stay balanced (entries, ledger, documents ↔ entries, party lines, stock value). A failed check fails the run with
+// its name + details.
 //
 // When the API is down the check is skipped (the backend tests skip themselves too).
 import { API_URL, E2E_CUSTOMER_NAME, E2E_SUPPLIER_NAME } from "./helpers.js";
@@ -59,6 +66,8 @@ const LISTS = [
   "/supplier",
   "/employees",
   "/users",
+  // Week 4: the flat chart of accounts ("balance" ignored, see LIST_IGNORED_FIELDS).
+  "/accounts?flat=true",
 ];
 
 // Week 2 document lists: data = { items, meta }.
@@ -71,9 +80,15 @@ const PAGINATED_LISTS = [
   "/sales-returns",
   "/stock-transfers",
   "/stock-counts",
+  // Week 4.
+  "/receipt-vouchers",
+  "/payment-vouchers",
+  "/journal-entries",
 ];
 
 const IGNORED_FIELDS = new Set(["updatedAt", "lastLoginDate", "isExpired"]);
+// Fields ignored on ONE list only: account balances move with every test post / cancel.
+const LIST_IGNORED_FIELDS = { "/accounts?flat=true": ["balance"] };
 
 // The allowed leftovers (see the top of this file): a NEW test document that can never be deleted.
 function isAllowedLeftover(path, record) {
@@ -93,12 +108,21 @@ function isAllowedLeftover(path, record) {
   if (undeletable.includes(path)) {
     return isTestDocument && ["POSTED", "CANCELLED"].includes(record.status);
   }
+  const postedOrCancelled = ["POSTED", "CANCELLED"].includes(record.status);
+  if (["/receipt-vouchers", "/payment-vouchers"].includes(path)) {
+    const isTestVoucher = isTestDocument || String(record.reference ?? "").includes("e2e-");
+    return isTestVoucher && postedOrCancelled;
+  }
+  if (path === "/journal-entries") {
+    if (record.sourceType !== "MANUAL" || record.isReversal) return true;
+    return String(record.description ?? "").includes("e2e-") && postedOrCancelled;
+  }
   return false;
 }
 
 // A stable text of a record without the ignored fields (also inside nested objects).
-function fingerprint(value) {
-  return JSON.stringify(value, (key, field) => (IGNORED_FIELDS.has(key) ? undefined : field));
+function fingerprint(value, extraIgnored = []) {
+  return JSON.stringify(value, (key, field) => (IGNORED_FIELDS.has(key) || extraIgnored.includes(key) ? undefined : field));
 }
 
 async function login() {
@@ -134,7 +158,8 @@ async function takeSnapshot(warehouseIds, productIds) {
   const snapshot = {};
   for (const path of LISTS) {
     const records = await getList(token, path);
-    snapshot[path] = new Map(records.map((record) => [record.id, fingerprint(record)]));
+    const ignored = LIST_IGNORED_FIELDS[path] ?? [];
+    snapshot[path] = new Map(records.map((record) => [record.id, fingerprint(record, ignored)]));
   }
   for (const path of PAGINATED_LISTS) {
     const records = await getAllPages(token, path);

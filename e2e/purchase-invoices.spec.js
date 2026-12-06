@@ -1247,6 +1247,30 @@ test.describe("mocked API", () => {
       ).toBeVisible();
       await expect(bodyRows(page).first()).toHaveClass(/bg-red-50/);
     });
+
+    test("post 400 BAD_REQUEST supplierInvoiceNumber (a POSTED duplicate bill, Week 4) → the Arabic text + refresh", async ({
+      page,
+    }) => {
+      let detailsLoads = 0;
+      await page.route(`${API_URL}/purchase-invoices/i1`, (route) => {
+        detailsLoads += 1;
+        return route.fulfill(ok(invoiceItem(1)));
+      });
+      await page.route(`${API_URL}/purchase-invoices/i1/post`, (route) =>
+        route.fulfill(fail(400, "BAD_REQUEST", "supplierInvoiceNumber")),
+      );
+      await page.goto("/purchase-invoices/i1");
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("مسودة");
+      const loadsBefore = detailsLoads;
+      await page.getByRole("button", { name: "ترحيل", exact: true }).click();
+      await page.getByRole("dialog", { name: "ترحيل الفاتورة" }).getByRole("button", { name: "ترحيل الفاتورة" }).click();
+      await expect(
+        page.getByRole("alert").filter({ hasText: "رقم فاتورة المورد مسجل على فاتورة مرحّلة أخرى لنفس المورد" }),
+      ).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("مسودة");
+      // The details load again (the duplicate warning follows the real data).
+      await expect.poll(() => detailsLoads).toBeGreaterThan(loadsBefore);
+    });
   });
 
   test.describe("font كبير at 1280×720", () => {

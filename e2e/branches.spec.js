@@ -470,4 +470,90 @@ test.describe("mocked API", () => {
       ]);
     });
   });
+  test.describe("خزنة الفرع (Week 4)", () => {
+    const headers = { "Access-Control-Allow-Origin": "*" };
+    const DATES = { createdAt: "2026-11-21T10:00:00.000Z", updatedAt: "2026-11-21T10:00:00.000Z", deletedAt: null };
+    const MAIN = { id: "acc-1101", code: "1101", name: "الخزنة الرئيسية", isCash: true, isGroup: false };
+    const BANK = { id: "cash2", code: "110201", name: "بنك مصر", isCash: true, isGroup: false };
+    test.use({ allowedConsoleErrors: [/status of 400/] });
+
+    // GET /branch + GET /accounts/cash; PATCH /branch/:id answered by `answerPatch(n)` (the sent bodies are returned).
+    async function mockCashPage(page, answerPatch) {
+      const sent = [];
+      const branches = [
+        { id: "b1", code: "branch-000001", name: "فرع المعادي", address: null, cashAccountId: null, ...DATES },
+        { id: "b2", code: "branch-000002", name: "فرع سموحة", address: "الإسكندرية", cashAccountId: BANK.id, ...DATES },
+      ];
+      await setFakeSession(page);
+      await page.route(
+        (url) => url.pathname === "/accounts/cash",
+        (route) => route.fulfill({ headers, json: { message: "ok", data: [MAIN, BANK] } }),
+      );
+      await page.route(
+        (url) => url.origin === API_URL && url.pathname.startsWith("/branch"),
+        (route) => {
+          if (route.request().method() === "GET") return route.fulfill({ headers, json: { message: "ok", data: branches } });
+          sent.push(route.request().postDataJSON());
+          return route.fulfill(answerPatch(sent.length));
+        },
+      );
+      return sent;
+    }
+
+    function fail(code) {
+      return {
+        status: 400,
+        headers,
+        json: { statusCode: 400, message: "English text", error: "Bad Request", code, field: "cashAccountId" },
+      };
+    }
+
+    test("the column; the edit Select sends cashAccountId ONLY when changed, 1101 as null", async ({ page }) => {
+      const sent = await mockCashPage(page, () => ({ status: 200, headers, json: { message: "ok", data: {} } }));
+      await page.goto("/branches");
+      await expect(page.getByRole("columnheader", { name: "خزنة الفرع" })).toBeVisible();
+      await expect(rowWith(page, "فرع المعادي").getByRole("cell").nth(3)).toHaveText("الخزنة الرئيسية");
+      await expect(rowWith(page, "فرع سموحة").getByRole("cell").nth(3)).toHaveText("110201 — بنك مصر");
+
+      // The add form has no cash box (POST /branch refuses it).
+      await page.getByRole("button", { name: "إضافة فرع" }).first().click();
+      await expect(page.getByRole("dialog", { name: "إضافة فرع" }).getByLabel("خزنة الفرع")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+
+      // Only the name changed → no cashAccountId in the body.
+      await page.getByRole("button", { name: "تعديل فرع المعادي" }).click();
+      const dialog = page.getByRole("dialog", { name: "تعديل الفرع" });
+      await expect(dialog.getByLabel("خزنة الفرع")).toHaveValue("acc-1101");
+      await dialog.getByLabel("الاسم").fill("فرع المعادي الجديد");
+      await dialog.getByRole("button", { name: "حفظ" }).click();
+      await expect(dialog).toBeHidden();
+      expect(sent[0]).not.toHaveProperty("cashAccountId");
+      expect(sent[0].name).toBe("فرع المعادي الجديد");
+
+      // Back to the main cash box → null.
+      await page.getByRole("button", { name: "تعديل فرع سموحة" }).click();
+      await expect(dialog.getByLabel("خزنة الفرع")).toHaveValue("cash2");
+      await dialog.getByLabel("خزنة الفرع").selectOption("acc-1101");
+      await dialog.getByRole("button", { name: "حفظ" }).click();
+      await expect(dialog).toBeHidden();
+      expect(sent[1]).toMatchObject({ cashAccountId: null });
+    });
+
+    test("BAD_REQUEST / DOES_NOT_EXIST cashAccountId → the text under the field", async ({ page }) => {
+      const sent = await mockCashPage(page, (n) => fail(n === 1 ? "BAD_REQUEST" : "DOES_NOT_EXIST"));
+      await page.goto("/branches");
+      await page.getByRole("button", { name: "تعديل فرع المعادي" }).click();
+      const dialog = page.getByRole("dialog", { name: "تعديل الفرع" });
+      await dialog.getByLabel("خزنة الفرع").selectOption("cash2");
+      await dialog.getByRole("button", { name: "حفظ" }).click();
+      await expect(dialog.getByText("خزنة الفرع يجب أن تكون حسابًا فرعيًا من نوع خزنة / بنك")).toBeVisible();
+      expect(sent[0]).toMatchObject({ cashAccountId: "cash2" });
+
+      await dialog.getByRole("button", { name: "حفظ" }).click();
+      await expect(dialog.getByText("الحساب المختار غير موجود أو محذوف")).toBeVisible();
+      // The choice goes back to the saved one; the form stays open.
+      await expect(dialog.getByLabel("خزنة الفرع")).toHaveValue("acc-1101");
+      await expect(dialog).toBeVisible();
+    });
+  });
 });

@@ -1276,6 +1276,40 @@ test.describe("mocked API", () => {
       await expect(bodyRows(page).first()).toHaveClass(/bg-red-50/);
       await expect(page.getByRole("heading", { level: 1 })).toContainText("مسودة");
     });
+
+    test("Week 4: 400 BAD_REQUEST returnDate (before the invoice) → under تاريخ المرتجع on save, in the action alert on post", async ({
+      page,
+    }) => {
+      const text = "يجب أن يكون تاريخ المرتجع في يوم الفاتورة أو بعده";
+      const patches = [];
+      await mockFormLists(page);
+      await page.route(`${API_URL}/purchase-invoices/i1`, (route) => route.fulfill(ok(invoiceDetail())));
+      await page.route(`${API_URL}/purchase-invoices/i1/returnable`, (route) => route.fulfill(ok(returnableOf(2))));
+      await page.route(`${API_URL}/purchase-returns/pr1`, (route) => {
+        if (route.request().method() === "GET") return route.fulfill(ok(returnDetail()));
+        patches.push(route.request().postDataJSON());
+        return route.fulfill(fail(400, "BAD_REQUEST", "returnDate"));
+      });
+      await page.route(`${API_URL}/purchase-returns/pr1/post`, (route) => route.fulfill(fail(400, "BAD_REQUEST", "returnDate")));
+
+      // Save (edit): the server's message under the date field; the form stays.
+      await page.goto("/purchase-returns/pr1/edit");
+      await expect(page.getByLabel("كمية المرتجع — البند 1")).toHaveValue("2");
+      await page.getByRole("button", { name: "حفظ" }).click();
+      const dateField = page.locator("div", { has: page.getByLabel("تاريخ المرتجع") }).filter({ hasText: text });
+      await expect(dateField.first()).toBeVisible();
+      expect(patches).toHaveLength(1);
+      expect(patches[0].returnDate).toBe("2026-11-25");
+      await expect(page).toHaveURL(/\/purchase-returns\/pr1\/edit$/);
+
+      // Post (details): the same text in the action alert.
+      page.once("dialog", (browserDialog) => browserDialog.accept());
+      await page.goto("/purchase-returns/pr1");
+      await page.getByRole("button", { name: "ترحيل", exact: true }).click();
+      await page.getByRole("dialog", { name: "ترحيل المرتجع" }).getByRole("button", { name: "ترحيل المرتجع" }).click();
+      await expect(page.getByRole("alert").filter({ hasText: text })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("مسودة");
+    });
   });
 
   test.describe("font كبير at 1280×720", () => {

@@ -15,6 +15,7 @@ import {
   apiLogin,
   createByApi,
   deletePartiesByTag,
+  getE2eCustomer,
   expectBalanceCell,
   randomTag,
   API_URL,
@@ -407,6 +408,39 @@ test.describe("with backend", () => {
 
     await expect(discard).toHaveCount(0);
   });
+  test.describe("Week 4: the locked opening balance", () => {
+    test.use({ allowedConsoleErrors: [/status of 400/] });
+
+    test("the permanent e2e customer (posted documents): another opening balance → the text under the field, nothing saved", async ({
+      page,
+      request,
+    }) => {
+      const customer = await getE2eCustomer(request, token);
+      const headers = { Authorization: `Bearer ${token}` };
+      const statement = await (await request.get(`${API_URL}/customer/${customer.id}/statement`, { headers })).json();
+      test.skip(statement.data.lines.length === 0, "the permanent customer has no posted document yet");
+      const before = (await (await request.get(`${API_URL}/customer/${customer.id}`, { headers })).json()).data;
+
+      try {
+        await page.goto("/customers");
+        await page.getByRole("button", { name: `تعديل ${customer.name}` }).click();
+        const dialog = page.getByRole("dialog", { name: "تعديل العميل" });
+        await dialog.getByLabel("الرصيد الافتتاحي").fill(String(Number(before.openingBalance) + 1));
+        await dialog.getByRole("button", { name: "حفظ" }).click();
+        await expect(
+          dialog.getByText("لا يمكن تعديل الرصيد الافتتاحي بعد ترحيل مستندات أو سندات لهذا العميل"),
+        ).toBeVisible();
+        await expect(dialog).toBeVisible();
+      } finally {
+        // Nothing saved (if the server ever accepted it, put the value back so the leftover check stays clean).
+        const after = (await (await request.get(`${API_URL}/customer/${customer.id}`, { headers })).json()).data;
+        if (after.openingBalance !== before.openingBalance) {
+          await request.patch(`${API_URL}/customer/${customer.id}`, { headers, data: { openingBalance: Number(before.openingBalance) } });
+        }
+        expect(after.openingBalance).toBe(before.openingBalance);
+      }
+    });
+  });
 });
 
 test.describe("mocked API", () => {
@@ -523,5 +557,67 @@ test.describe("mocked API", () => {
     await expect(empty).toBeVisible();
     await empty.getByRole("button", { name: "إضافة عميل" }).click();
     await expect(page.getByRole("dialog", { name: "إضافة عميل" })).toBeVisible();
+  });
+  test.describe("Week 4: الرصيد + delete refused", () => {
+    test.use({ allowedConsoleErrors: [/status of 400/] });
+    const headers = { "Access-Control-Allow-Origin": "*" };
+
+    function customerRecord(overrides) {
+      return {
+        id: "c1",
+        code: "CUS-000001",
+        name: "صيدلية الشفاء",
+        taxNumber: null,
+        commercialRecord: null,
+        phone: null,
+        address: null,
+        creditLimit: "1000",
+        openingBalance: "0",
+        balance: "150.5",
+        createdAt: "2026-11-21T10:00:00.000Z",
+        updatedAt: "2026-11-21T10:00:00.000Z",
+        deletedAt: null,
+        ...overrides,
+      };
+    }
+
+    test("the الرصيد column (BalanceCell); each delete refusal has its Arabic text, the row stays", async ({ page }) => {
+      await setFakeSession(page);
+      await mockCustomers(page, 200, {
+        message: "ok",
+        data: [customerRecord(), customerRecord({ id: "c2", code: "CUS-000002", name: "صيدلية النور", balance: "-80" })],
+      });
+      const answers = [
+        { message: "Customer is used by 1 voucher(s) and cannot be deleted", field: null },
+        { message: "Customer balance is 150.50: settle it before deleting", field: "id" },
+      ];
+      let calls = 0;
+      await page.route(
+        (url) => url.pathname === "/customer/c1",
+        (route) => {
+          const { message, field } = answers[calls++];
+          return route.fulfill({
+            status: 400,
+            headers,
+            json: { statusCode: 400, message, error: "Bad Request", code: "BAD_REQUEST", field },
+          });
+        },
+      );
+      await page.goto("/customers");
+      await expect(page.getByRole("columnheader", { name: "الرصيد", exact: true })).toBeVisible();
+      await expectBalanceCell(rowWith(page, "صيدلية الشفاء").getByRole("cell").nth(5), "150.50", "مدين", "على العميل لنا");
+      await expectBalanceCell(rowWith(page, "صيدلية النور").getByRole("cell").nth(5), "80.00", "دائن", "للعميل علينا");
+
+      const texts = [
+        "لا يمكن حذف العميل لأن عليه سندات قبض / صرف",
+        "لا يمكن حذف العميل لأن رصيده 150.50 مدين وليس صفرًا، سوِّ الرصيد أولًا",
+      ];
+      for (const text of texts) {
+        await page.getByRole("button", { name: "حذف صيدلية الشفاء" }).click();
+        await page.getByRole("dialog", { name: "حذف العميل" }).getByRole("button", { name: "حذف العميل" }).click();
+        await expect(page.getByRole("alert").filter({ hasText: text })).toBeVisible();
+        await expect(rowWith(page, "صيدلية الشفاء")).toHaveCount(1);
+      }
+    });
   });
 });

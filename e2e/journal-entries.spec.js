@@ -6,7 +6,11 @@
 // dated 2001 (TEST_DOC_DATE: JE-2001-… numbers, at the END of the list) and its description contains "e2e-<tag>".
 // Whatever a test posts it cancels (the reversing entry makes the net 0 on every account and on the PERMANENT test
 // customer, whose balance the leftover check compares). afterEach: POSTED → cancelled, DRAFT → deleted.
-// Journal entries themselves are not snapshotted by the leftover check (by design).
+// The leftover check allows a NEW MANUAL entry only POSTED / CANCELLED with "e2e-" in its description.
+//
+// "automatic entries": a purchase invoice with ONE SERVICE line (no stock moves) on the PERMANENT supplier and an
+// EXISTING warehouse (read only, never a new branch), dated 2001, posted then cancelled (its entry + the reversal net
+// 0 on the supplier). Its own category / unit / product are tagged and deleted.
 import {
   test,
   expect,
@@ -15,6 +19,10 @@ import {
   apiLogin,
   createByApi,
   getE2eCustomer,
+  getE2eSupplier,
+  getOldestRecord,
+  deleteByTag,
+  deleteProductsByTag,
   randomTag,
   API_URL,
   API_DOWN_MESSAGE,
@@ -293,5 +301,198 @@ test.describe("with backend", () => {
     await page.getByRole("dialog", { name: "حذف القيد" }).getByRole("button", { name: "حذف القيد" }).click();
     await expect(page).toHaveURL(/\/journal-entries$/);
     await expect(page.getByRole("alert").filter({ hasText: `تم حذف القيد ${entry.code}` })).toBeVisible();
+  });
+});
+
+test.describe("with backend: the list filters + automatic entries", () => {
+  let token;
+  let tag;
+  let request;
+
+  const headers = () => ({ Authorization: `Bearer ${token}` });
+  const tagText = () => `e2e-${tag}`;
+
+  async function callApi(method, path, data) {
+    const response = await request.fetch(`${API_URL}${path}`, { method, headers: headers(), data });
+    const details = response.ok() ? "" : ` (${response.status()} ${await response.text()})`;
+    expect(response.ok(), `${method} ${path} failed${details}`).toBeTruthy();
+    return method === "DELETE" ? null : (await response.json()).data;
+  }
+
+  test.beforeEach(async ({ page, request: apiRequest }) => {
+    test.skip(!(await isApiUp(apiRequest)), API_DOWN_MESSAGE);
+    request = apiRequest;
+    tag = randomTag();
+    const session = await apiLogin(apiRequest);
+    token = session.access_token;
+    await setSession(page, session.access_token, session.user);
+  });
+
+  test.afterEach(async () => {
+    if (!token || !tag) return;
+    const entries = await callApi("GET", `/journal-entries?sourceType=MANUAL&search=${encodeURIComponent(tagText())}&pageSize=100`);
+    for (const entry of entries.items) {
+      if (entry.status === "POSTED" && !entry.isReversal) await callApi("POST", `/journal-entries/${entry.id}/cancel`);
+      if (entry.status === "DRAFT") await callApi("DELETE", `/journal-entries/${entry.id}`);
+    }
+    const invoices = await callApi("GET", `/purchase-invoices?search=${encodeURIComponent(tagText())}&pageSize=100`);
+    for (const invoice of invoices.items) {
+      if (invoice.status === "POSTED") await callApi("POST", `/purchase-invoices/${invoice.id}/cancel`);
+      if (invoice.status === "DRAFT") await callApi("DELETE", `/purchase-invoices/${invoice.id}`);
+    }
+    await deleteProductsByTag(request, token, tag);
+    await deleteByTag(request, token, "/categories", tag);
+    await deleteByTag(request, token, "/item-unit", tag);
+    tag = undefined;
+  });
+
+  test("filters on the spec's own entries: search, المصدر, الحالة, الحساب, dates (plain days) + مسح الفلاتر", async ({ page }) => {
+    const draft = await createByApi(request, token, "/journal-entries", {
+      entryDate: TEST_DOC_DATE,
+      description: `مسودة فلاتر ${tagText()}`,
+      lines: [
+        { accountId: "acc-5201", debit: 10 },
+        { accountId: "acc-1101", credit: 10 },
+      ],
+    });
+    const posted = await createByApi(request, token, "/journal-entries", {
+      entryDate: "2001-01-20",
+      description: `مرحل فلاتر ${tagText()}`,
+      lines: [
+        { accountId: "acc-1101", debit: 20 },
+        { accountId: "acc-3101", credit: 20 },
+      ],
+    });
+    await callApi("POST", `/journal-entries/${posted.id}/post`);
+
+    await page.goto("/journal-entries");
+    await page.getByPlaceholder("ابحث برقم القيد أو البيان").fill(tagText());
+    await expect(bodyRows(page)).toHaveCount(2);
+    // Newest entryDate first.
+    await expect(bodyRows(page).nth(0)).toContainText(posted.code);
+    await expect(bodyRows(page).nth(0)).toContainText("مُرحّل");
+    await expect(bodyRows(page).nth(1)).toContainText(draft.code);
+    await expect(bodyRows(page).nth(1)).toContainText("قيد يدوي");
+    await expect(bodyRows(page).nth(1)).toContainText("عدد السطور: 2");
+
+    // الحالة.
+    await page.getByLabel("الحالة").selectOption("DRAFT");
+    await expect(bodyRows(page)).toHaveCount(1);
+    await expect(bodyRows(page).first()).toContainText(draft.code);
+    await page.getByLabel("الحالة").selectOption("");
+    await expect(bodyRows(page)).toHaveCount(2);
+
+    // المصدر: يدوي keeps both, فاتورة بيع none.
+    await page.getByLabel("المصدر").selectOption("MANUAL");
+    await expect(bodyRows(page)).toHaveCount(2);
+    await page.getByLabel("المصدر").selectOption("SI");
+    await expect(page.getByText("لا توجد قيود مطابقة")).toBeVisible();
+    await page.getByLabel("المصدر").selectOption("");
+    await expect(bodyRows(page)).toHaveCount(2);
+
+    // الحساب: only the entry with a line on 3101.
+    const accountFilter = page.getByRole("combobox", { name: "الحساب" });
+    await accountFilter.fill("3101");
+    await page.getByRole("listbox").getByRole("option", { name: /^3101 — / }).click();
+    await expect(bodyRows(page)).toHaveCount(1);
+    await expect(bodyRows(page).first()).toContainText(posted.code);
+    await accountFilter.fill("5201");
+    await page.getByRole("listbox").getByRole("option", { name: /^5201 — / }).click();
+    await expect(bodyRows(page)).toHaveCount(1);
+    await expect(bodyRows(page).first()).toContainText(draft.code);
+
+    // مسح الفلاتر: everything (search too) goes.
+    await page.getByRole("button", { name: "مسح الفلاتر" }).first().click();
+    await expect(page.getByPlaceholder("ابحث برقم القيد أو البيان")).toHaveValue("");
+    await expect(accountFilter).toHaveValue("كل الحسابات"); // the SearchSelect's empty label
+
+    // Dates (a date-only column: the plain day): 20/01/2001 → only the posted one.
+    const sent = page.waitForRequest((req) => req.url().includes("dateFrom=2001-01-20") && req.url().includes("dateTo=2001-01-20"));
+    await page.getByPlaceholder("ابحث برقم القيد أو البيان").fill(tagText());
+    await page.getByLabel("من تاريخ").fill(typedDate("2001-01-20"));
+    await page.getByLabel("إلى تاريخ").fill(typedDate("2001-01-20"));
+    await sent;
+    await expect(bodyRows(page)).toHaveCount(1);
+    await expect(bodyRows(page).first()).toContainText(posted.code);
+  });
+
+  test("عرض القيد of a purchase invoice: the chip + its entry; after the cancel عرض القيود = the entry + the reversal; an automatic entry is read only", async ({
+    page,
+  }) => {
+    const supplier = await getE2eSupplier(request, token);
+    // The OLDEST warehouse (read only): a newer one may be another spec's, deleted in the middle of this test.
+    const warehouse = await getOldestRecord(request, token, "/inventory", (item) => item.branchId);
+    expect(warehouse, "no warehouse in the database: this test needs one (read only)").toBeTruthy();
+    const currency = (await callApi("GET", "/currency")).find((item) => item.isDefault);
+    const unit = await createByApi(request, token, "/item-unit", { name: `خدمة ${tag}` });
+    const category = await createByApi(request, token, "/categories", { name: `تصنيف قيود ${tag}` });
+    const service = await createByApi(request, token, "/products", {
+      name: `خدمة نقل ${tag}`,
+      itemType: "SERVICE",
+      categoryId: category.id,
+      primaryItemUnitId: unit.id,
+      retailPrice: 0,
+      wholesalePrice: 0,
+      bulkWholesalePrice: 0,
+    });
+    const invoice = await createByApi(request, token, "/purchase-invoices", {
+      invoiceDate: TEST_DOC_DATE,
+      paymentType: "CREDIT",
+      supplierId: supplier.id,
+      branchId: warehouse.branchId,
+      warehouseId: warehouse.id,
+      currencyId: currency.id,
+      discountPercent: 0,
+      discountValue: 0,
+      taxPercent: 0,
+      notes: `قيود ${tagText()}`,
+      lines: [{ productId: service.id, itemUnitId: unit.id, quantity: 1, unitCost: 75 }],
+    });
+
+    // A DRAFT has no entry: no button.
+    await page.goto(`/purchase-invoices/${invoice.id}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("مسودة");
+    await expect(page.getByRole("link", { name: /عرض القيد/ })).toHaveCount(0);
+    await page.getByRole("button", { name: "ترحيل", exact: true }).click();
+    await page.getByRole("dialog", { name: "ترحيل الفاتورة" }).getByRole("button", { name: "ترحيل الفاتورة" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("مُرحّل");
+
+    await page.getByRole("link", { name: "عرض القيد" }).click();
+    await expect(page).toHaveURL(new RegExp(`/journal-entries\\?sourceType=PI&sourceCode=${invoice.code}$`));
+    await expect(page.locator("main bdi", { hasText: invoice.code })).toBeVisible();
+    await expect(page.getByText(`قيود المستند ${invoice.code}`)).toBeVisible();
+    await expect(bodyRows(page)).toHaveCount(1);
+    await expect(bodyRows(page).first()).toContainText("فاتورة شراء");
+    await expect(bodyRows(page).first()).toContainText("مُرحّل");
+    await expect(bodyRows(page).first()).toContainText("75.00");
+
+    // The automatic entry: the gray note, no actions, the source links back to the invoice.
+    await bodyRows(page).first().getByRole("link", { name: /^JE-2001-\d{6}$/ }).click();
+    await expect(page.getByText(`قيد آلي من فاتورة شراء ${invoice.code} — للقراءة فقط. لإلغائه ألغِ المستند نفسه.`)).toBeVisible();
+    for (const name of ["ترحيل", "إلغاء القيد", "حذف"]) {
+      await expect(page.getByRole("button", { name, exact: true })).toHaveCount(0);
+    }
+    await expect(page.getByRole("link", { name: "تعديل" })).toHaveCount(0);
+    // 5201 (a SERVICE purchase) Dr 75 / 2101 the supplier Cr 75.
+    await expect(bodyRows(page).filter({ hasText: "5201" }).locator("td").nth(3)).toContainText("75.00");
+    await expect(bodyRows(page).filter({ hasText: "2101" })).toContainText(supplier.name);
+    const sourceLink = page.locator("dl > div", { has: page.locator("dt", { hasText: "المصدر" }) }).getByRole("link", { name: invoice.code });
+    await expect(sourceLink).toHaveAttribute("href", `/purchase-invoices/${invoice.id}`);
+    await sourceLink.click();
+
+    // Cancel the invoice → عرض القيود: the original (CANCELLED) + the reversing entry.
+    await page.getByRole("button", { name: "إلغاء الفاتورة" }).click();
+    await page.getByRole("dialog", { name: "إلغاء الفاتورة" }).getByRole("button", { name: "إلغاء الفاتورة" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("ملغي");
+    await page.getByRole("link", { name: "عرض القيود" }).click();
+    await expect(page.getByText(`قيود المستند ${invoice.code}`)).toBeVisible();
+    await expect(bodyRows(page)).toHaveCount(2);
+    await expect(bodyRows(page).filter({ hasText: "عكسي" })).toContainText("مُرحّل");
+    await expect(bodyRows(page).filter({ hasNotText: "عكسي" })).toContainText("ملغي");
+
+    // ✕ on the chip drops the document filter.
+    await page.getByRole("button", { name: "إزالة فلتر المستند" }).click();
+    await expect(page).toHaveURL(/\/journal-entries$/);
+    await expect(page.getByText(`قيود المستند ${invoice.code}`)).toHaveCount(0);
   });
 });

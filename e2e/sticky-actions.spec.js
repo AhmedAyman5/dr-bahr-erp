@@ -118,6 +118,39 @@ test.describe("with backend", () => {
   });
 });
 
+// Week 4 lists at كبير: the row actions stay on screen and clickable (sticky when the table is wider than the box).
+test.describe("with backend: Week 4 lists", () => {
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test.beforeEach(async ({ request }) => {
+    test.skip(!(await isApiUp(request)), API_DOWN_MESSAGE);
+  });
+
+  test("accounts, journal entries, receipt / payment vouchers: the first row's actions are clickable", async ({
+    page,
+    request,
+  }) => {
+    await openAt(page, request, "large", "/accounts");
+    const cashRow = page.locator("main table tbody tr").filter({ hasText: "الخزنة الرئيسية" }).first();
+    await expectClickable(cashRow.getByRole("link", { name: "كشف حساب الخزنة الرئيسية" }));
+    await expectClickable(cashRow.getByRole("button", { name: "تعديل الخزنة الرئيسية" }));
+    await scrollTable(page, "end");
+    await expectClickable(cashRow.getByRole("button", { name: "تعديل الخزنة الرئيسية" }));
+
+    for (const path of ["/journal-entries", "/receipt-vouchers", "/payment-vouchers"]) {
+      await page.goto(path);
+      const firstRow = page.locator("main table tbody tr").first();
+      await expect(firstRow, path).toBeVisible();
+      const view = firstRow.getByRole("link", { name: /^عرض / });
+      await expectClickable(view);
+      await scrollTable(page, "end");
+      await expectClickable(view);
+    }
+    await page.locator("main table tbody tr").first().getByRole("link", { name: /^عرض / }).click();
+    await expect(page).toHaveURL(/\/payment-vouchers\/[^/]+$/);
+  });
+});
+
 // Mocked list (fixed data): other tests running in parallel add products with long names, so the
 // real Products table may grow a few px wider than the screen at any moment.
 test.describe("mocked API", () => {

@@ -1,7 +1,17 @@
 // Font size setting (حجم الخط) in the Header — utils/fontSize.js + components/layout/FontSizeMenu.jsx.
 // It sets the ROOT font size on <html> (14 / 16 / 18px with the browser's normal 16px default),
 // saved on the device in localStorage ("ui.fontSize"). No backend needed: fake session + mocked login.
-import { test, expect, setFakeSession, FAKE_USER } from "./helpers";
+import {
+  test,
+  expect,
+  setFakeSession,
+  setSession,
+  isApiUp,
+  apiLogin,
+  FAKE_USER,
+  API_DOWN_MESSAGE,
+  WEEK4_PAGES,
+} from "./helpers";
 
 const STORAGE_KEY = "ui.fontSize";
 
@@ -197,4 +207,24 @@ test("a click outside closes the menu without changing the size", async ({ page 
   await expect(page.getByRole("menu")).toBeVisible();
   await menuButton(page).click();
   await expect(page.getByRole("menu")).toBeHidden();
+});
+
+test.describe("Week 4 pages at كبير, 1280×720 (real API)", () => {
+  test.use({ viewport: { width: 1280, height: 720 } });
+
+  test("every Week 4 page: 18px, the heading on screen, the page itself never scrolls sideways", async ({ page, request }) => {
+    test.skip(!(await isApiUp(request)), API_DOWN_MESSAGE);
+    const session = await apiLogin(request);
+    await setSession(page, session.access_token, session.user);
+    await page.evaluate((key) => localStorage.setItem(key, "large"), STORAGE_KEY);
+    for (const { path, heading } of WEEK4_PAGES) {
+      await page.goto(path);
+      await expect(page.getByRole("heading", { level: 1, name: heading }), path).toBeVisible();
+      await expect(page.locator("main").getByText(/^جارٍ/), path).toHaveCount(0);
+      expect(await rootFontSize(page)).toBe("18px");
+      // A wide table scrolls inside its own box (DataTable): the document never gets a sideways scroll.
+      const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      expect(overflow, `${path} scrolls sideways at كبير`).toBeLessThanOrEqual(1);
+    }
+  });
 });

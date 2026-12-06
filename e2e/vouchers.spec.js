@@ -5,7 +5,8 @@
 // dated 2001 (TEST_DOC_DATE: RV-2001-… / PV-2001-…) and its notes contain "e2e-<tag>"; it uses the PERMANENT test
 // customer and an EXISTING branch (read only), cash box 1101. Whatever a test posts it cancels (the reversal makes
 // the net 0 on every account and on the customer's balance, which the leftover check compares).
-// afterEach: POSTED → cancelled, DRAFT → deleted (found with ?search=<tag>). Vouchers are not snapshotted.
+// afterEach: POSTED → cancelled, DRAFT → deleted (found with ?search=<tag>). The leftover check allows a NEW voucher
+// only POSTED / CANCELLED with "e2e-" in its notes or reference (a DRAFT left behind is reported).
 import {
   test,
   expect,
@@ -14,6 +15,8 @@ import {
   apiLogin,
   createByApi,
   getE2eCustomer,
+  getE2eSupplier,
+  getOldestRecord,
   randomTag,
   API_URL,
   API_DOWN_MESSAGE,
@@ -83,7 +86,8 @@ test.describe("with backend", () => {
     const session = await apiLogin(apiRequest);
     token = session.access_token;
     // An EXISTING branch, read only (never created / deleted here).
-    branch = (await apiGet("/branch"))[0];
+    // The OLDEST branch: [0] could be another spec's tagged branch, deleted in the middle of this test.
+    branch = await getOldestRecord(apiRequest, token, "/branch");
     expect(branch, "no branch in the database: the voucher tests need one").toBeTruthy();
     await setSession(page, session.access_token, session.user);
   });
@@ -220,16 +224,20 @@ test.describe("with backend", () => {
     await page.getByLabel("الفرع").selectOption(branch.id);
     await page.getByLabel("الخزنة / البنك").selectOption(MAIN_CASH);
 
-    // 1103 / 2101 / 1104 and the chosen cash box are not offered; another cash box (1102 البنك) is.
+    // 1103 / 2101 / 1104 and the chosen cash box are not offered; another cash box (a cash LEAF: 1102 البنك, or the
+    // demo بنك مصر 110201 once 1102 became a group) is.
     const accountBox = page.getByRole("combobox", { name: /الحساب/ });
     for (const hidden of ["1103", "2101", "1104", "1101"]) {
       await accountBox.fill(hidden);
       await expect(page.getByRole("listbox").getByRole("option", { name: new RegExp(`^${hidden} — `) })).toHaveCount(0);
     }
-    await chooseOption(page, accountBox, "1102 — ");
-    // The cash box becomes the chosen account → the account is cleared.
-    await page.getByLabel("الخزنة / البنك").selectOption("acc-1102");
-    await expect(accountBox).toHaveValue("");
+    const otherCash = (await apiGet("/accounts/cash")).find((account) => account.id !== MAIN_CASH);
+    if (otherCash) {
+      await chooseOption(page, accountBox, `${otherCash.code} — `);
+      // The cash box becomes the chosen account → the account is cleared.
+      await page.getByLabel("الخزنة / البنك").selectOption(otherCash.id);
+      await expect(accountBox).toHaveValue("");
+    }
     await page.getByLabel("الخزنة / البنك").selectOption(MAIN_CASH);
     await chooseOption(page, accountBox, "5201 — ");
 
@@ -305,5 +313,166 @@ test.describe("with backend", () => {
     await expect(page.getByLabel("البيان")).toHaveValue("تحصيل فاتورة SI-TEST");
     await expect(page.getByLabel("المبلغ")).toHaveValue("");
     await expect(page.getByTestId("party-balance-preview")).toContainText("الرصيد الحالي");
+  });
+  test("list filters on the spec's own vouchers: search (notes / reference), الحالة, نوع الطرف, الخزنة / البنك, dates", async ({
+    page,
+  }) => {
+    const customer = await getE2eCustomer(request, token);
+    // Another cash account (a leaf with isCash, e.g. the demo بنك مصر) for the الخزنة / البنك filter, if there is one.
+    const otherCash = (await apiGet("/accounts/cash")).find((account) => account.id !== MAIN_CASH);
+    const base = { branchId: branch.id, cashAccountId: MAIN_CASH, amount: 10 };
+    const fromCustomer = await createByApi(request, token, "/receipt-vouchers", {
+      ...base,
+      voucherDate: TEST_DOC_DATE,
+      partyType: "CUSTOMER",
+      customerId: customer.id,
+      reference: `REF-${tag}`,
+      notes: `مسودة عميل ${tagText()}`,
+    });
+    const onAccount = await createByApi(request, token, "/receipt-vouchers", {
+      ...base,
+      voucherDate: "2001-01-20",
+      cashAccountId: otherCash?.id ?? MAIN_CASH,
+      partyType: "ACCOUNT",
+      accountId: "acc-4101",
+      notes: `مسودة حساب ${tagText()}`,
+    });
+    // Posted, then cancelled: a CANCELLED row (net 0 on the customer).
+    const cancelled = await createByApi(request, token, "/receipt-vouchers", {
+      ...base,
+      voucherDate: TEST_DOC_DATE,
+      partyType: "CUSTOMER",
+      customerId: customer.id,
+      notes: `ملغي ${tagText()}`,
+    });
+    for (const action of ["post", "cancel"]) {
+      const response = await request.post(`${API_URL}/receipt-vouchers/${cancelled.id}/${action}`, { headers: headers() });
+      expect(response.ok(), `${action} the test voucher`).toBeTruthy();
+    }
+
+    await page.goto("/receipt-vouchers");
+    const search = page.getByPlaceholder("ابحث برقم السند أو رقم الإيصال أو البيان");
+    await search.fill(tagText());
+    const rows = page.locator("main table tbody tr");
+    await expect(rows).toHaveCount(3);
+    // Newest voucherDate first; a DRAFT can be edited / deleted, a CANCELLED one can't.
+    await expect(rows.first()).toContainText(onAccount.code);
+    await expect(rows.first()).toContainText("حساب 4101");
+    const cancelledRow = rows.filter({ hasText: cancelled.code });
+    await expect(cancelledRow).toContainText("ملغي");
+    await expect(cancelledRow.getByRole("button", { name: `حذف ${cancelled.code}` })).toBeDisabled();
+
+    // The reference is searched too.
+    await search.fill(`REF-${tag}`);
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText(fromCustomer.code);
+    await search.fill(tagText());
+    await expect(rows).toHaveCount(3);
+
+    await page.getByLabel("الحالة").selectOption("DRAFT");
+    await expect(rows).toHaveCount(2);
+    await page.getByLabel("الحالة").selectOption("CANCELLED");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText(cancelled.code);
+    await page.getByLabel("الحالة").selectOption("");
+
+    await page.getByLabel("نوع الطرف").selectOption("ACCOUNT");
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText(onAccount.code);
+    await page.getByLabel("نوع الطرف").selectOption("CUSTOMER");
+    await expect(rows).toHaveCount(2);
+    await page.getByLabel("نوع الطرف").selectOption("");
+
+    if (otherCash) {
+      await page.getByLabel("الخزنة / البنك").selectOption(otherCash.id);
+      await expect(rows).toHaveCount(1);
+      await expect(rows.first()).toContainText(onAccount.code);
+      await page.getByLabel("الخزنة / البنك").selectOption(MAIN_CASH);
+      await expect(rows).toHaveCount(2);
+      await page.getByLabel("الخزنة / البنك").selectOption("");
+    }
+
+    // Dates: a date-only column → the plain day.
+    const sent = page.waitForRequest((req) => req.url().includes("dateFrom=2001-01-20") && req.url().includes("dateTo=2001-01-20"));
+    await page.getByLabel("من تاريخ").fill(typedDate("2001-01-20"));
+    await page.getByLabel("إلى تاريخ").fill(typedDate("2001-01-20"));
+    await sent;
+    await expect(rows).toHaveCount(1);
+    await expect(rows.first()).toContainText(onAccount.code);
+
+    await page.getByRole("button", { name: "مسح الفلاتر" }).first().click();
+    await expect(search).toHaveValue("");
+    await expect(page.getByLabel("من تاريخ")).toHaveValue("");
+  });
+
+  test("the customers row «سند قبض» opens a new receipt with the customer chosen", async ({ page }) => {
+    const customer = await getE2eCustomer(request, token);
+    await page.goto("/customers");
+    await page.getByRole("link", { name: `سند قبض من ${customer.name}` }).click();
+    await expect(page).toHaveURL(new RegExp(`/receipt-vouchers/new\\?customer=${customer.id}$`));
+    await expect(page.getByRole("heading", { name: "سند قبض جديد" })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /عميل/ })).toBeChecked();
+    await expect(page.getByRole("combobox", { name: /العميل/ })).toHaveValue(customer.name);
+    await expect(page.getByLabel("المبلغ")).toHaveValue("");
+    await expect(page.getByTestId("party-balance-preview")).toContainText("الرصيد الحالي");
+  });
+
+  test("payment to the permanent supplier (from the suppliers row): post → 2101 Dr with the supplier / 1101 Cr → cancel, the balance back", async ({
+    page,
+  }) => {
+    const supplier = await getE2eSupplier(request, token);
+    const supplierBalance = async () => toCents((await apiGet(`/supplier/${supplier.id}`)).balance);
+    const beforeCents = await supplierBalance();
+
+    await page.goto("/suppliers");
+    await page.getByRole("link", { name: `سند صرف إلى ${supplier.name}` }).click();
+    await expect(page.getByRole("heading", { name: "سند صرف جديد" })).toBeVisible();
+    await expect(page.getByRole("radio", { name: /مورد/ })).toBeChecked();
+    await expect(page.getByRole("combobox", { name: /المورد/ })).toHaveValue(supplier.name);
+
+    await page.getByLabel("تاريخ السند").fill(typedDate(TEST_DOC_DATE));
+    await page.getByLabel("الفرع").selectOption(branch.id);
+    await page.getByLabel("الخزنة / البنك").selectOption(MAIN_CASH);
+    await page.getByLabel("المبلغ").fill("120.50");
+    // A payment lowers what we owe the supplier.
+    await expect(page.getByTestId("party-balance-preview")).toContainText(money(beforeCents - 12050));
+    await page.getByLabel("البيان").fill(`سداد اختبار ${tagText()}`);
+    const sent = page.waitForRequest((req) => req.url() === `${API_URL}/payment-vouchers` && req.method() === "POST");
+    await page.getByRole("button", { name: "حفظ" }).click();
+    const body = (await sent).postDataJSON();
+    expect(body).toEqual({
+      voucherDate: TEST_DOC_DATE,
+      branchId: branch.id,
+      cashAccountId: MAIN_CASH,
+      partyType: "SUPPLIER",
+      supplierId: supplier.id,
+      amount: 120.5,
+      notes: `سداد اختبار ${tagText()}`,
+    });
+    const code = await headingCode(page, /PV-2001-\d{6}/);
+
+    await page.getByRole("button", { name: "ترحيل" }).click();
+    const postDialog = page.getByRole("dialog", { name: "ترحيل سند صرف" });
+    await expect(postDialog).toContainText("سيخرج 120.50 من «الخزنة الرئيسية»");
+    await postDialog.getByRole("button", { name: "ترحيل سند صرف" }).click();
+    await expect(page.getByText(`تم ترحيل سند صرف ${code}`)).toBeVisible();
+    await expect.poll(supplierBalance).toBe(beforeCents - 12050);
+    await expect(infoValue(page, "رصيد المورد الآن")).toContainText(money(beforeCents - 12050));
+
+    const voucher = await apiGet(`/payment-vouchers/${page.url().split("/").pop()}`);
+    const entry = await apiGet(`/journal-entries/${voucher.journalEntry.id}`);
+    expect(entry.sourceType).toBe("PV");
+    expect(entry.sourceCode).toBe(code);
+    expect(
+      entry.lines.map((line) => [line.accountId, Number(line.debit), Number(line.credit), line.supplierId ?? null]),
+    ).toEqual([
+      ["acc-2101", 120.5, 0, supplier.id],
+      [MAIN_CASH, 0, 120.5, null],
+    ]);
+
+    await page.getByRole("button", { name: "إلغاء سند صرف" }).click();
+    await page.getByRole("dialog", { name: "إلغاء سند صرف" }).getByRole("button", { name: "إلغاء سند صرف" }).click();
+    await expect(page.getByRole("heading", { level: 1 })).toContainText("ملغي");
+    await expect.poll(supplierBalance).toBe(beforeCents);
   });
 });

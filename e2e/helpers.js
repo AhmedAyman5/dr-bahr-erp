@@ -266,6 +266,14 @@ export async function deletePartiesByTag(request, token, path, tag) {
   await deleteByTag(request, token, path, tag);
 }
 
+// The OLDEST record of a list (e.g. "/branch"): a real / demo record, never the tagged one another spec running at
+// the same moment created (and may delete in the middle of this test). For read-only use (a voucher's branch …).
+export async function getOldestRecord(request, token, path, filter = () => true) {
+  const response = await request.get(`${API_URL}${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  const records = ((await response.json()).data ?? []).filter(filter);
+  return records.sort((a, b) => String(a.createdAt).localeCompare(String(b.createdAt)))[0];
+}
+
 // A short random text, so every test works with its own data.
 export function randomTag() {
   return Math.random().toString(36).slice(2, 8);
@@ -334,6 +342,21 @@ export async function expectStackedCell(cell, main, sub) {
     await expect(lines.nth(1)).toHaveClass(/text-slate-500/);
   }
 }
+
+// Every Week 4 screen (accounting) with its page heading: the cross-page specs (console errors, font size, roles,
+// sticky actions) loop over them. A statement / ledger route stands for the 3 statement screens (ONE component).
+export const WEEK4_PAGES = [
+  { path: "/accounts", heading: "دليل الحسابات" },
+  { path: "/journal-entries", heading: "القيود اليومية" },
+  { path: "/journal-entries/new", heading: "قيد يدوي جديد" },
+  { path: "/receipt-vouchers", heading: "سندات القبض" },
+  { path: "/receipt-vouchers/new", heading: "سند قبض جديد" },
+  { path: "/payment-vouchers", heading: "سندات الصرف" },
+  { path: "/payment-vouchers/new", heading: "سند صرف جديد" },
+  { path: "/trial-balance", heading: "ميزان المراجعة" },
+  { path: "/integrity-check", heading: "فحص السلامة" },
+  { path: "/accounts/acc-1101/ledger", heading: "كشف حساب: الخزنة الرئيسية" },
+];
 
 export async function getStoredToken(page) {
   return page.evaluate((tokenKey) => localStorage.getItem(tokenKey), TOKEN_KEY);
