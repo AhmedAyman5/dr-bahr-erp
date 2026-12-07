@@ -66,6 +66,8 @@ const IntegrityCheck = lazy(() => import("../pages/IntegrityCheck/IntegrityCheck
 const StockMovements = lazy(() => import("../pages/StockMovements/StockMovements"));
 const Suppliers = lazy(() => import("../pages/Suppliers/Suppliers"));
 const Users = lazy(() => import("../pages/Users/Users"));
+const Roles = lazy(() => import("../pages/Roles/Roles"));
+const AuditLogs = lazy(() => import("../pages/AuditLogs/AuditLogs"));
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -158,6 +160,8 @@ const router = createBrowserRouter(
           <Route path="suppliers/:id/statement" element={<Statement key="supplier" kind="supplier" />} />
           <Route path="employees" element={<Employees />} />
           <Route path="users" element={<Users />} />
+          <Route path="roles" element={<Roles />} />
+          <Route path="audit-logs" element={<AuditLogs />} />
         </Route>
       </Route>
 

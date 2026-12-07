@@ -1,8 +1,9 @@
 // Add + edit form for a user account (مستخدم), in one modal.
 // Usage (render it only while open, so the form starts fresh every time):
 //   {formOpen && (
-//     <UserFormModal user={userToEdit} users={users} employees={employees} branches={branches}
-//       currentUserId={currentUser?.id} onClose={closeForm} onSaved={handleSaved} onRefreshLists={refresh} />
+//     <UserFormModal user={userToEdit} users={users} roles={roles} employees={employees} branches={branches}
+//       currentUserId={sessionUser?.id} canGiveSuperAdmin={sessionUser?.role?.isSuperAdmin === true}
+//       onClose={closeForm} onSaved={handleSaved} onRefreshLists={refresh} />
 //   )}
 //   user = null → add mode, user = object → edit mode.
 //   onSaved(message, savedUser) runs after a successful save.
@@ -13,15 +14,23 @@
 // - Choosing an employee sets the branch to the employee's branch and locks the branch Select.
 // - The employee Select lists only employees without an active user (+ this user's own employee).
 // - The logged-in user cannot change their own role.
+// - الدور = GET /roles; a non system administrator does not see the system administrator's role (userRules.js).
+// - A role without "branches.all" (not the system administrator) needs a branch: الفرع* + a client error when there is
+//   neither a branch nor an employee. Server errors on roleId / branchId go under their field, others in the Alert.
 import { useState } from "react";
 import Alert from "../../../components/ui/Alert";
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import Modal from "../../../components/ui/Modal";
 import Select from "../../../components/ui/Select";
-import { getErrorMessage } from "../../../utils/errors";
-import { ROLES } from "../../../utils/labels";
 import { createUser, updateUser } from "../usersApi";
+import {
+  BRANCH_REQUIRED_TEXT,
+  ROLE_REQUIRED_TEXT,
+  getRoleOptions,
+  getUserSaveError,
+  roleNeedsBranch,
+} from "../userRules";
 import PasswordInput from "./PasswordInput";
 
 const FORM_ID = "user-form";
@@ -33,7 +42,18 @@ const USERNAME_PATTERN = /^[A-Za-z0-9._-]{3,30}$/;
 // Simple shape check (something@something.something); the backend checks it fully.
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function UserFormModal({ user, users, employees, branches, currentUserId, onClose, onSaved, onRefreshLists }) {
+function UserFormModal({
+  user,
+  users,
+  roles,
+  employees,
+  branches,
+  currentUserId,
+  canGiveSuperAdmin,
+  onClose,
+  onSaved,
+  onRefreshLists,
+}) {
   const isEdit = Boolean(user);
   const isSelf = isEdit && user.id === currentUserId;
 
@@ -43,7 +63,7 @@ function UserFormModal({ user, users, employees, branches, currentUserId, onClos
     username: user?.username ?? "",
     password: "",
     confirmPassword: "",
-    role: user?.role ?? "",
+    roleId: user?.roleId ?? "",
     email: user?.email ?? "",
     employeeId: user?.employeeId ?? "",
     branchId: savedEmployee ? savedEmployee.branchId : (user?.branchId ?? ""),
@@ -67,6 +87,12 @@ function UserFormModal({ user, users, employees, branches, currentUserId, onClos
   if (form.employeeId && !employeeOptions.some((option) => option.value === form.employeeId)) {
     employeeOptions.push({ value: form.employeeId, label: "موظف محذوف" });
   }
+  // The saved role (deleted since → "<name> (محذوف)"), only while it is still the chosen one.
+  const savedRole = user?.role && form.roleId === user.roleId ? user.role : null;
+  const roleOptions = getRoleOptions(roles, { canGiveSuperAdmin, savedRole });
+  const roleDeleted = Boolean(form.roleId) && !roles.some((role) => role.id === form.roleId);
+  const branchRequired = roleNeedsBranch(roles.find((role) => role.id === form.roleId));
+
   const branchOptions = branches.map((branch) => ({ value: branch.id, label: branch.name }));
   if (form.branchId && !branchOptions.some((option) => option.value === form.branchId)) {
     branchOptions.push({ value: form.branchId, label: "فرع محذوف" });
@@ -81,7 +107,8 @@ function UserFormModal({ user, users, employees, branches, currentUserId, onClos
   function handleChange(event) {
     const { name, value } = event.target;
     setForm({ ...form, [name]: value });
-    setFieldErrors({ ...fieldErrors, [name]: "" });
+    // Another role may not need a branch: its old error goes too.
+    setFieldErrors({ ...fieldErrors, [name]: "", ...(name === "roleId" && { branchId: "" }) });
   }
 
   // With an employee: the branch becomes the employee's branch.
@@ -90,6 +117,7 @@ function UserFormModal({ user, users, employees, branches, currentUserId, onClos
     const employeeId = event.target.value;
     const employee = employees.find((item) => item.id === employeeId);
     setForm({ ...form, employeeId, branchId: employee ? employee.branchId : form.branchId });
+    setFieldErrors({ ...fieldErrors, employeeId: "", branchId: "" });
   }
 
   function validate() {
@@ -112,7 +140,9 @@ function UserFormModal({ user, users, employees, branches, currentUserId, onClos
       errors.confirmPassword = "كلمتا المرور غير متطابقتين";
     }
 
-    if (!form.role) errors.role = "الصلاحية مطلوبة";
+    if (!form.roleId) errors.roleId = ROLE_REQUIRED_TEXT;
+    // With an employee the server copies the employee's branch.
+    if (branchRequired && !form.branchId && !form.employeeId) errors.branchId = BRANCH_REQUIRED_TEXT;
 
     const email = form.email.trim();
     if (email && !EMAIL_PATTERN.test(email)) errors.email = "البريد الإلكتروني غير صحيح";
@@ -131,12 +161,17 @@ function UserFormModal({ user, users, employees, branches, currentUserId, onClos
       const savedUser = isEdit ? await updateUser(user.id, form, initialForm) : await createUser(form);
       onSaved(isEdit ? "تم تعديل المستخدم بنجاح" : "تمت إضافة المستخدم بنجاح", savedUser);
     } catch (err) {
-      // Keep the typed data so the user can fix it and try again.
-      setError(getErrorMessage(err));
-      // The chosen employee / branch was deleted meanwhile: clear that choice ("بدون موظف" /
-      // "بدون فرع") and reload the lists, so the deleted one disappears from the Select.
+      // Keep the typed data so the user can fix it and try again. roleId / branchId errors go under the field.
+      const saveError = getUserSaveError(err);
+      if (saveError.field) {
+        setFieldErrors({ [saveError.field]: saveError.message });
+      } else {
+        setError(saveError.message);
+      }
+      // The chosen role / employee / branch was deleted meanwhile: clear that choice and reload the lists,
+      // so the deleted one disappears from the Select.
       const { code, field } = err.response?.data || {};
-      if (code === "DOES_NOT_EXIST" && (field === "employeeId" || field === "branchId")) {
+      if (code === "DOES_NOT_EXIST" && ["roleId", "employeeId", "branchId"].includes(field)) {
         setForm({ ...form, [field]: "" });
         onRefreshLists();
       }
@@ -181,17 +216,18 @@ function UserFormModal({ user, users, employees, branches, currentUserId, onClos
         />
         <div>
           <Select
-            label="الصلاحية"
-            name="role"
-            value={form.role}
+            label="الدور"
+            name="roleId"
+            value={form.roleId}
             onChange={handleChange}
-            options={ROLES}
-            placeholder="اختر الصلاحية"
-            error={fieldErrors.role}
+            options={roleOptions}
+            placeholder="اختر الدور"
+            error={fieldErrors.roleId}
             required
             readOnly={isSelf}
+            selectClassName={roleDeleted ? "text-slate-400" : ""}
           />
-          {isSelf && <p className="mt-1 text-xs text-slate-500">لا يمكنك تغيير صلاحية حسابك</p>}
+          {isSelf && <p className="mt-1 text-xs text-slate-500">لا يمكنك تغيير الدور الخاص بك</p>}
         </div>
 
         <PasswordInput
@@ -242,6 +278,8 @@ function UserFormModal({ user, users, employees, branches, currentUserId, onClos
             options={branchOptions}
             placeholder="بدون فرع"
             readOnly={branchLocked}
+            required={branchRequired}
+            error={fieldErrors.branchId}
             selectClassName={branchDeleted ? "text-slate-400" : ""}
           />
           {branchLocked && <p className="mt-1 text-xs text-slate-500">الفرع يتحدد من فرع الموظف</p>}

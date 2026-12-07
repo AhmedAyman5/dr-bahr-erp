@@ -72,6 +72,8 @@ const ALL_LINKS = [
   "الموردين",
   "الموظفين",
   "المستخدمين",
+  "الأدوار والصلاحيات",
+  "سجل العمليات",
 ];
 
 // Every API call not mocked by the test answers 404 (registered FIRST: the routes added later win).
@@ -134,6 +136,8 @@ test("بياع: the Sidebar shows only the role's pages; other pages are refused
     "/purchase-invoices",
     "/sales-returns",
     "/users",
+    "/roles",
+    "/audit-logs",
     ...WEEK4_PAGES.map((item) => item.path),
     "/customers/x1/statement",
   ]) {
@@ -203,7 +207,7 @@ test.describe("allowed pages open (their API answers 404 here)", () => {
 test("the system administrator (empty permissions list) sees every link and opens /users", async ({ page }) => {
   await mockOtherApi(page);
   await setFakeSession(page, FAKE_USER); // permissions: [] → passes by role.isSuperAdmin
-  for (const pathname of ["/users", "/employees", "/branch"]) {
+  for (const pathname of ["/users", "/roles", "/employees", "/branch"]) {
     await mockStatus(page, pathname, 200, { message: "ok", data: [] });
   }
 

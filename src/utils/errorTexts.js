@@ -26,7 +26,8 @@ export const FIELD_AR = {
   username: "اسم المستخدم",
   password: "كلمة المرور",
   email: "البريد الإلكتروني",
-  role: "الصلاحية",
+  // Week 5: a user's role (GET /roles).
+  roleId: "الدور",
   employeeId: "الموظف",
   branchId: "الفرع",
   nationalId: "الرقم القومي",
@@ -141,9 +142,6 @@ export const CODE_FIELD_AR = {
   "BAD_REQUEST:itemType": "لا يمكن تحويل الصنف إلى خدمي وهو موجود في مخزن",
   // Users: a user linked to an employee must be in the employee's branch.
   "BAD_REQUEST:branchId": "فرع المستخدم يجب أن يكون نفس فرع الموظف",
-  // Users: a deleted user keeps its employee / email, so they can't be reused yet.
-  "BELONGS_TO_DELETED:employeeId": "هذا الموظف مرتبط بمستخدم محذوف",
-  "BELONGS_TO_DELETED:email": "هذا البريد مرتبط بمستخدم محذوف",
   // Product units (product-units.txt). On these endpoints BAD_REQUEST + itemUnitId only means "this is
   // the product's primary unit". Its other meaning ("unit is not defined for this product") only comes
   // from document lines, where the field is "lines.N.itemUnitId" → LINE_CODE_FIELD_AR below.

@@ -1,6 +1,6 @@
 // Enum values the API sends / accepts (English) + their Arabic labels for the UI.
 // Send and compare the `value`, show the `label`. The arrays work directly as Select options.
-// Sources: ../backend/doc/week1/ (item types, roles), ../backend/doc/week2/numbering.txt (Week 2 enums) and
+// Sources: ../backend/doc/week1/ (item types), ../backend/doc/week2/numbering.txt (Week 2 enums) and
 // ../backend/doc/week3/week3flow.txt §8 (the Week 3 movement types),
 // ../backend/doc/week4/accounts.txt (account types), journal-entries.txt (journal sources).
 //
@@ -13,15 +13,6 @@
 export const ITEM_TYPES = [
   { value: "STOCK", label: "مخزني" },
   { value: "SERVICE", label: "خدمي" },
-];
-
-// User role. Only SUPERADMIN can use the API for now.
-export const ROLES = [
-  { value: "SUPERADMIN", label: "مدير النظام" },
-  { value: "ADMIN", label: "مدير" },
-  { value: "ACCOUNTANT", label: "محاسب" },
-  { value: "SALES", label: "مبيعات" },
-  { value: "USER", label: "مستخدم" },
 ];
 
 // Purchase quotation status (عرض سعر شراء). Changed only by the status / convert actions, never sent in a body.

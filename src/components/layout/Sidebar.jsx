@@ -16,8 +16,10 @@ import {
   Coins,
   FileText,
   Forklift,
+  History,
   House,
   IdCard,
+  KeyRound,
   ListTree,
   Package,
   ReceiptText,
@@ -103,7 +105,13 @@ const NAV_GROUPS = [
     items: [
       { label: "الموظفين", path: "/employees", icon: IdCard },
       { label: "المستخدمين", path: "/users", icon: UserCog },
+      { label: "الأدوار والصلاحيات", path: "/roles", icon: KeyRound },
     ],
+  },
+  {
+    // Week 5 administration.
+    title: "الإدارة",
+    items: [{ label: "سجل العمليات", path: "/audit-logs", icon: History }],
   },
 ];
 

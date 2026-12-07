@@ -68,6 +68,8 @@ const LISTS = [
   "/users",
   // Week 4: the flat chart of accounts ("balance" ignored, see LIST_IGNORED_FIELDS).
   "/accounts?flat=true",
+  // Week 5: the roles ("usersCount" ignored: test users come and go). A test role is deleted (soft: it leaves the list).
+  "/roles",
 ];
 
 // Week 2 document lists: data = { items, meta }.
@@ -87,8 +89,9 @@ const PAGINATED_LISTS = [
 ];
 
 const IGNORED_FIELDS = new Set(["updatedAt", "lastLoginDate", "isExpired"]);
-// Fields ignored on ONE list only: account balances move with every test post / cancel.
-const LIST_IGNORED_FIELDS = { "/accounts?flat=true": ["balance"] };
+// Fields ignored on ONE list only: account balances move with every test post / cancel, a role's usersCount with
+// every test user.
+const LIST_IGNORED_FIELDS = { "/accounts?flat=true": ["balance"], "/roles": ["usersCount"] };
 
 // The allowed leftovers (see the top of this file): a NEW test document that can never be deleted.
 function isAllowedLeftover(path, record) {

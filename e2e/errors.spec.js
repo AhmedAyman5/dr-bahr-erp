@@ -72,7 +72,10 @@ test.describe("getErrorMessage", () => {
     expect(getErrorMessage(apiError("ALREADY_EXISTS", "productId"))).toBe(
       "هذا الصنف موجود بالفعل في هذا المخزن، عدّل الكمية بدلاً من إضافته",
     );
-    expect(getErrorMessage(apiError("BELONGS_TO_DELETED", "email"))).toBe("هذا البريد مرتبط بمستخدم محذوف");
+    // Week 5: a deleted user frees its email / employee; only its username stays taken → the general text.
+    expect(getErrorMessage(apiError("BELONGS_TO_DELETED", "username"))).toBe(
+      "اسم المستخدم مرتبط بسجل محذوف ولا يمكن استخدامه",
+    );
     // A server-generated (random) code that is already taken: the user never typed a code.
     expect(getErrorMessage(apiError("ALREADY_EXISTS", "code"))).toBe("تعذر إنشاء كود تلقائي، اضغط حفظ مرة أخرى");
     // Other fields keep the general text.

@@ -6,7 +6,9 @@
 // Soft delete keeps usernames, emails and national IDs reserved, so they are random every run.
 // The admin account is NEVER changed: its edit form is only opened and cancelled.
 //
-// "mocked API" tests fake /users, /employees and /branch with page.route (no backend needed).
+// "mocked API" tests fake /users, /roles, /employees and /branch with page.route (no backend needed).
+// Week 5: a user has roleId + role { id, name, isSuperAdmin } (GET /roles fills the الدور Select). The default role ids
+// are fixed (role-sales بياع, role-accountant محاسب, ...). بياع / عرض فقط have no "branches.all": they need a branch.
 import {
   test,
   expect,
@@ -19,6 +21,8 @@ import {
   randomTag,
   expectStackedCell,
   FAKE_USER,
+  SALES_PERMISSIONS,
+  VIEWER_PERMISSIONS,
   API_URL,
   API_DOWN_MESSAGE,
 } from "./helpers";
@@ -59,7 +63,7 @@ async function loginStatus(request, username, password) {
 
 test.describe("with backend", () => {
   let token;
-  let admin; // the logged-in admin user { id, username, role } — never changed
+  let admin; // the logged-in admin user { id, username, role: { ... } } — never changed
   let tag; // unique per test, part of every username / email / name this test creates
   let branch; // a test branch created before every test
 
@@ -76,7 +80,7 @@ test.describe("with backend", () => {
     });
   }
 
-  // body: { username, password, role, ... } — the username must contain the tag.
+  // body: { username, password, roleId, ... } — the username must contain the tag.
   function createUser(request, body) {
     return createByApi(request, token, "/users", body);
   }
@@ -133,7 +137,7 @@ test.describe("with backend", () => {
 
     await expect(page).toHaveURL(/\/users$/);
     await expect(page.getByRole("heading", { name: "المستخدمين" })).toBeVisible();
-    await expect(page.getByText("حسابات الدخول على النظام وصلاحياتها")).toBeVisible();
+    await expect(page.getByText("حسابات الدخول على النظام وأدوارها")).toBeVisible();
     await expect(page.getByText("جارٍ تحميل المستخدمين...")).toBeHidden();
     await expect(rowWith(page, admin.username).first()).toBeVisible();
   });
@@ -152,15 +156,15 @@ test.describe("with backend", () => {
 
     const deleteButton = adminRow.getByRole("button", { name: `حذف ${admin.username}` });
     await expect(deleteButton).toBeDisabled();
-    await expect(deleteButton).toHaveAttribute("title", "لا يمكنك حذف حسابك");
+    await expect(deleteButton).toHaveAttribute("title", "لا يمكنك حذف المستخدم الخاص بك");
 
     // Edit form: role read-only with the note. Open + cancel only — the admin is never saved.
     await adminRow.getByRole("button", { name: `تعديل ${admin.username}` }).click();
     const dialog = page.getByRole("dialog", { name: "تعديل المستخدم" });
     await expect(dialog).toBeVisible();
-    await expect(dialog.getByLabel("الصلاحية")).toBeDisabled();
-    await expect(dialog.getByLabel("الصلاحية")).toHaveValue("SUPERADMIN");
-    await expect(dialog.getByText("لا يمكنك تغيير صلاحية حسابك")).toBeVisible();
+    await expect(dialog.getByLabel("الدور")).toBeDisabled();
+    await expect(dialog.getByLabel("الدور")).toHaveValue("role-superadmin");
+    await expect(dialog.getByText("لا يمكنك تغيير الدور الخاص بك")).toBeVisible();
     await dialog.getByRole("button", { name: "إلغاء" }).click();
     await expect(dialog).toBeHidden();
     expect(sent).toEqual([]);
@@ -188,7 +192,7 @@ test.describe("with backend", () => {
     await dialog.getByLabel("اسم المستخدم").fill(`  ${username}  `);
     await field(dialog, "password").fill(password);
     await field(dialog, "confirmPassword").fill(password);
-    await dialog.getByLabel("الصلاحية").selectOption({ label: "مبيعات" });
+    await dialog.getByLabel("الدور").selectOption({ label: "بياع" });
     await dialog.getByLabel("البريد الإلكتروني").fill(email);
     await dialog.getByLabel("الفرع").selectOption({ label: branch.name });
 
@@ -210,7 +214,7 @@ test.describe("with backend", () => {
     expect((await requestPromise).postDataJSON()).toEqual({
       username,
       password,
-      role: "SALES",
+      roleId: "role-sales",
       email,
       branchId: branch.id,
     });
@@ -223,7 +227,7 @@ test.describe("with backend", () => {
     // The email is stacked under the username; both stay LTR.
     await expectStackedCell(cells.nth(0), username, email);
     await expect(cells.nth(0).locator("[dir=ltr]")).toHaveText([username, email]);
-    await expect(cells.nth(1)).toHaveText("مبيعات");
+    await expect(cells.nth(1)).toHaveText("بياع");
     await expect(cells.nth(2)).toHaveText("-");
     await expect(cells.nth(3)).toHaveText(branch.name);
     await expect(cells.nth(4)).toHaveText("لم يسجل الدخول بعد");
@@ -237,6 +241,7 @@ test.describe("with backend", () => {
     await expect(rowWith(page, username).getByRole("cell").nth(4)).toHaveText(/\d{4}/);
   });
 
+  // محاسب has "branches.all": no branch needed.
   test("add with only the required fields: no empty email / employeeId / branchId keys", async ({ page }) => {
     const username = `e2e.${tag}.min`;
     await page.goto("/users");
@@ -245,17 +250,17 @@ test.describe("with backend", () => {
     await dialog.getByLabel("اسم المستخدم").fill(username);
     await field(dialog, "password").fill("abc123");
     await field(dialog, "confirmPassword").fill("abc123");
-    await dialog.getByLabel("الصلاحية").selectOption("USER");
+    await dialog.getByLabel("الدور").selectOption("role-accountant");
     await dialog.getByLabel("البريد الإلكتروني").fill("   ");
 
     const requestPromise = page.waitForRequest((req) => req.method() === "POST");
     await dialog.getByRole("button", { name: "حفظ" }).click();
-    expect((await requestPromise).postDataJSON()).toEqual({ username, password: "abc123", role: "USER" });
+    expect((await requestPromise).postDataJSON()).toEqual({ username, password: "abc123", roleId: "role-accountant" });
 
     await expect(dialog).toBeHidden();
     const cells = rowWith(page, username).getByRole("cell");
     await expectStackedCell(cells.nth(0), username, null); // no email
-    await expect(cells.nth(1)).toHaveText("مستخدم");
+    await expect(cells.nth(1)).toHaveText("محاسب");
     await expect(cells.nth(2)).toHaveText("-");
     await expect(cells.nth(3)).toHaveText("-");
   });
@@ -271,7 +276,8 @@ test.describe("with backend", () => {
     await save.click();
     await expect(dialog.getByText("اسم المستخدم مطلوب")).toBeVisible();
     await expect(dialog.getByText("كلمة المرور مطلوبة")).toBeVisible();
-    await expect(dialog.getByText("الصلاحية مطلوبة")).toBeVisible();
+    // (The Select's empty option has the same text: the error is the paragraph under it.)
+    await expect(dialog.locator("p", { hasText: "اختر الدور" })).toBeVisible();
 
     // Username: only spaces = empty.
     await dialog.getByLabel("اسم المستخدم").fill("   ");
@@ -292,7 +298,7 @@ test.describe("with backend", () => {
     }
     await dialog.getByLabel("اسم المستخدم").fill(`e2e.${tag}.val`);
 
-    await dialog.getByLabel("الصلاحية").selectOption("ADMIN");
+    await dialog.getByLabel("الدور").selectOption("role-admin");
 
     // Password shorter than 6.
     await field(dialog, "password").fill("12345");
@@ -337,7 +343,7 @@ test.describe("with backend", () => {
       await page.getByRole("button", { name: "إضافة مستخدم" }).first().click();
       const dialog = page.getByRole("dialog", { name: "إضافة مستخدم" });
       await dialog.getByLabel("اسم المستخدم").fill(username);
-      await dialog.getByLabel("الصلاحية").selectOption("USER");
+      await dialog.getByLabel("الدور").selectOption("role-viewer");
       await field(dialog, "password").fill("abc123");
       await field(dialog, "confirmPassword").fill("abc123");
       const employeeSelect = dialog.getByLabel("الموظف");
@@ -373,7 +379,7 @@ test.describe("with backend", () => {
     const user = await createUser(request, {
       username: `e2e.${tag}.orphan`,
       password: "secret123",
-      role: "USER",
+      roleId: "role-viewer",
       employeeId: employee.id,
     });
     // The employee is deleted after the user was linked to it.
@@ -394,7 +400,7 @@ test.describe("with backend", () => {
     const requestPromise = page.waitForRequest((req) => req.method() === "PATCH");
     await dialog.getByRole("button", { name: "حفظ" }).click();
     const body = (await requestPromise).postDataJSON();
-    expect(body).toEqual({ username: user.username, role: "USER", email: newEmail });
+    expect(body).toEqual({ username: user.username, roleId: "role-viewer", email: newEmail });
     expect(body).not.toHaveProperty("employeeId");
     expect(body).not.toHaveProperty("branchId");
 
@@ -412,7 +418,7 @@ test.describe("with backend", () => {
 
     test('duplicate username → Arabic "already used" error, typed data is kept', async ({ page, request }) => {
       const username = `e2e.${tag}.dup`;
-      await createUser(request, { username, password: "secret123", role: "USER" });
+      await createUser(request, { username, password: "secret123", roleId: "role-accountant" });
       await page.goto("/users");
 
       await page.getByRole("button", { name: "إضافة مستخدم" }).first().click();
@@ -420,12 +426,12 @@ test.describe("with backend", () => {
       await dialog.getByLabel("اسم المستخدم").fill(username);
       await field(dialog, "password").fill("other123");
       await field(dialog, "confirmPassword").fill("other123");
-      await dialog.getByLabel("الصلاحية").selectOption("SALES");
+      await dialog.getByLabel("الدور").selectOption("role-accountant");
       await dialog.getByRole("button", { name: "حفظ" }).click();
 
       await expect(dialog.getByRole("alert")).toHaveText("اسم المستخدم مستخدم بالفعل، اختر قيمة أخرى");
       await expect(dialog.getByLabel("اسم المستخدم")).toHaveValue(username);
-      await expect(dialog.getByLabel("الصلاحية")).toHaveValue("SALES");
+      await expect(dialog.getByLabel("الدور")).toHaveValue("role-accountant");
       await expect(dialog.getByRole("button", { name: "حفظ" })).toBeEnabled();
     });
   });
@@ -440,7 +446,7 @@ test.describe("with backend", () => {
     await createUser(request, {
       username: `e2e.${tag}.taken`,
       password: "secret123",
-      role: "USER",
+      roleId: "role-viewer",
       employeeId: takenEmployee.id,
       branchId: otherBranch.id,
     });
@@ -477,14 +483,14 @@ test.describe("with backend", () => {
     await dialog.getByLabel("اسم المستخدم").fill(username);
     await field(dialog, "password").fill("secret123");
     await field(dialog, "confirmPassword").fill("secret123");
-    await dialog.getByLabel("الصلاحية").selectOption("ACCOUNTANT");
+    await dialog.getByLabel("الدور").selectOption("role-accountant");
 
     const requestPromise = page.waitForRequest((req) => req.method() === "POST");
     await dialog.getByRole("button", { name: "حفظ" }).click();
     expect((await requestPromise).postDataJSON()).toEqual({
       username,
       password: "secret123",
-      role: "ACCOUNTANT",
+      roleId: "role-accountant",
       employeeId: freeEmployee.id,
       branchId: branch.id,
     });
@@ -509,7 +515,7 @@ test.describe("with backend", () => {
     const user = await createUser(request, {
       username: `e2e.${tag}.old`,
       password: "oldpass1",
-      role: "USER",
+      roleId: "role-viewer",
       email: `${tag}.old@example.com`,
       branchId: branch.id,
     });
@@ -521,8 +527,8 @@ test.describe("with backend", () => {
     const dialog = page.getByRole("dialog", { name: "تعديل المستخدم" });
     await expect(dialog).toBeVisible();
     await expect(dialog.getByLabel("اسم المستخدم")).toHaveValue(user.username);
-    await expect(dialog.getByLabel("الصلاحية")).toHaveValue("USER");
-    await expect(dialog.getByLabel("الصلاحية")).toBeEnabled();
+    await expect(dialog.getByLabel("الدور")).toHaveValue("role-viewer");
+    await expect(dialog.getByLabel("الدور")).toBeEnabled();
     await expect(dialog.getByLabel("البريد الإلكتروني")).toHaveValue(user.email);
     await expect(dialog.getByLabel("الفرع")).toHaveValue(branch.id);
     await expect(field(dialog, "password")).toHaveValue("");
@@ -531,7 +537,7 @@ test.describe("with backend", () => {
     await expect(dialog.getByText("اتركها فارغة للإبقاء على كلمة المرور الحالية")).toBeVisible();
 
     await dialog.getByLabel("اسم المستخدم").fill(newUsername);
-    await dialog.getByLabel("الصلاحية").selectOption("ADMIN");
+    await dialog.getByLabel("الدور").selectOption("role-admin");
     let requestPromise = page.waitForRequest((req) => req.method() === "PATCH");
     await dialog.getByRole("button", { name: "حفظ" }).click();
     let patch = await requestPromise;
@@ -539,7 +545,7 @@ test.describe("with backend", () => {
     // employee / branch were not changed → not sent.
     expect(patch.postDataJSON()).toEqual({
       username: newUsername,
-      role: "ADMIN",
+      roleId: "role-admin",
       email: user.email,
     });
 
@@ -571,12 +577,13 @@ test.describe("with backend", () => {
     expect(await loginStatus(request, newUsername, "oldpass1")).toBe(401);
   });
 
+  // محاسب sees every branch, so the branch may be cleared.
   test("edit: clearing email, employee and branch sends null", async ({ page, request }) => {
     const employee = await createEmployee(request, branch.id, `موظف مرتبط ${tag}`);
     const user = await createUser(request, {
       username: `e2e.${tag}.clr`,
       password: "secret123",
-      role: "SALES",
+      roleId: "role-accountant",
       email: `${tag}.clr@example.com`,
       employeeId: employee.id,
       branchId: branch.id,
@@ -600,7 +607,7 @@ test.describe("with backend", () => {
     await dialog.getByRole("button", { name: "حفظ" }).click();
     expect((await requestPromise).postDataJSON()).toEqual({
       username: user.username,
-      role: "SALES",
+      roleId: "role-accountant",
       email: null,
       employeeId: null,
       branchId: null,
@@ -616,13 +623,13 @@ test.describe("with backend", () => {
     expect(saved).toMatchObject({ email: null, employeeId: null, branchId: null });
   });
 
-  test("role filter, branch filter and search work together", async ({ page, request }) => {
+  test("role filter (الدور), branch filter and search work together", async ({ page, request }) => {
     const otherBranch = await createBranch(request, `فرع بعيد ${tag}`);
     const employee = await createEmployee(request, branch.id, `موظف بحث ${tag}`);
     const sales = await createUser(request, {
       username: `e2e.${tag}.sales`,
       password: "secret123",
-      role: "SALES",
+      roleId: "role-sales",
       email: `${tag}.sales@example.com`,
       employeeId: employee.id,
       branchId: branch.id,
@@ -630,18 +637,18 @@ test.describe("with backend", () => {
     const accountant = await createUser(request, {
       username: `e2e.${tag}.acc`,
       password: "secret123",
-      role: "ACCOUNTANT",
+      roleId: "role-accountant",
       branchId: branch.id,
     });
     const farSales = await createUser(request, {
       username: `e2e.${tag}.far`,
       password: "secret123",
-      role: "SALES",
+      roleId: "role-sales",
       branchId: otherBranch.id,
     });
     await page.goto("/users");
 
-    const roleFilter = page.getByLabel("تصفية حسب الصلاحية");
+    const roleFilter = page.getByLabel("تصفية حسب الدور");
     const branchFilter = page.getByLabel("تصفية حسب الفرع");
     const search = page.getByPlaceholder("ابحث باسم المستخدم أو البريد أو اسم الموظف");
 
@@ -650,7 +657,7 @@ test.describe("with backend", () => {
     await expect(page.getByText("عدد المستخدمين: 3")).toBeVisible();
 
     // Role only.
-    await roleFilter.selectOption({ label: "مبيعات" });
+    await roleFilter.selectOption({ label: "بياع" });
     await expect(rowWith(page, sales.username)).toHaveCount(1);
     await expect(rowWith(page, farSales.username)).toHaveCount(1);
     await expect(rowWith(page, accountant.username)).toHaveCount(0);
@@ -662,7 +669,7 @@ test.describe("with backend", () => {
     await expect(page.getByText("عدد المستخدمين: 1")).toBeVisible();
 
     // All roles + branch.
-    await roleFilter.selectOption({ label: "كل الصلاحيات" });
+    await roleFilter.selectOption({ label: "كل الأدوار" });
     await expect(page.getByText("عدد المستخدمين: 2")).toBeVisible();
 
     // Search by employee name, by email and by username (case-insensitive), all filters off.
@@ -687,7 +694,7 @@ test.describe("with backend", () => {
     page,
     request,
   }) => {
-    const user = await createUser(request, { username: `e2e.${tag}.del`, password: "secret123", role: "USER" });
+    const user = await createUser(request, { username: `e2e.${tag}.del`, password: "secret123", roleId: "role-accountant" });
     await page.goto("/users");
     await expect(rowWith(page, user.username)).toHaveCount(1);
 
@@ -717,7 +724,7 @@ test.describe("with backend", () => {
     page,
     request,
   }) => {
-    const user = await createUser(request, { username: `e2e.${tag}.keep`, password: "secret123", role: "USER" });
+    const user = await createUser(request, { username: `e2e.${tag}.keep`, password: "secret123", roleId: "role-accountant" });
     await page.goto("/users");
     const discard = page.getByRole("dialog", { name: "تجاهل التغييرات" });
 
@@ -751,12 +758,31 @@ test.describe("mocked API", () => {
   const BRANCH = { id: "b1", name: "فرع وهمي", code: "branch-000001", address: null };
   const EMPLOYEE = { id: "e1", code: "EMP-000001", fullName: "موظف وهمي", branchId: "b1", nationalId: null };
 
+  // GET /roles (the shape of roles.txt). محاسب has "branches.all"; بياع / عرض فقط need a branch.
+  function role(id, name, permissions, extra = {}) {
+    return { id, name, description: null, isSuperAdmin: false, permissions, usersCount: 0, ...extra };
+  }
+  const ROLES = [
+    role("role-superadmin", "مدير النظام", [], { isSuperAdmin: true, usersCount: 1 }),
+    role("role-admin", "مدير", ["branches.all", "users.manage"]),
+    role("role-accountant", "محاسب", ["branches.all", "customers.view"]),
+    role("role-sales", "بياع", SALES_PERMISSIONS),
+    role("role-viewer", "عرض فقط", VIEWER_PERMISSIONS),
+  ];
+  // The small role object of a user: { id, name, isSuperAdmin }.
+  function roleOf(id) {
+    const { name, isSuperAdmin } = ROLES.find((item) => item.id === id);
+    return { id, name, isSuperAdmin };
+  }
+
   function user(id, username, extra = {}) {
+    const roleId = extra.roleId ?? "role-viewer";
     return {
       id,
       username,
       email: null,
-      role: "USER",
+      roleId,
+      role: roleOf(roleId),
       employeeId: null,
       branchId: null,
       lastLoginDate: null,
@@ -772,8 +798,12 @@ test.describe("mocked API", () => {
   function mockUsers(page, status, body) {
     return page.route(isUsersApi, (route) => route.fulfill({ status, json: body, headers: CORS }));
   }
-  function mockLists(page, { branches = [BRANCH], employees = [EMPLOYEE] } = {}) {
+  function mockLists(page, { branches = [BRANCH], employees = [EMPLOYEE], roles = ROLES } = {}) {
     return Promise.all([
+      page.route(
+        (url) => url.origin === API_URL && url.pathname === "/roles",
+        (route) => route.fulfill({ status: 200, json: { message: "ok", data: roles }, headers: CORS }),
+      ),
       page.route(
         (url) => url.origin === API_URL && url.pathname === "/branch",
         (route) => route.fulfill({ status: 200, json: { message: "ok", data: branches }, headers: CORS }),
@@ -806,69 +836,153 @@ test.describe("mocked API", () => {
       await page.unroute(isUsersApi);
       await mockUsers(page, 200, {
         message: "Users retrieved successfully",
-        data: [user("u1", "mock.user", { role: "SALES", employeeId: "e1", branchId: "b1" })],
+        data: [user("u1", "mock.user", { roleId: "role-sales", employeeId: "e1", branchId: "b1" })],
       });
       await page.getByRole("button", { name: "إعادة المحاولة" }).click();
 
       const cells = rowWith(page, "mock.user").getByRole("cell");
-      await expect(cells.nth(1)).toHaveText("مبيعات");
+      await expect(cells.nth(1)).toHaveText("بياع");
       await expect(cells.nth(2)).toHaveText("موظف وهمي");
       await expect(cells.nth(3)).toHaveText("فرع وهمي");
     });
   });
 
-  test.describe("employee / email kept by a deleted user", () => {
-    // The browser logs the 409 answer itself; that is expected here.
-    test.use({ allowedConsoleErrors: [/status of 409/] });
+  // /users: GET → `users`; POST / PATCH → the error body (status from it). Returns the list of sent writes.
+  async function mockUsersWithError(page, errorBody, users = []) {
+    const sent = [];
+    await page.route(isUsersApi, (route) => {
+      const req = route.request();
+      if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
+      if (req.method() === "GET") {
+        return route.fulfill({ status: 200, json: { message: "ok", data: users }, headers: CORS });
+      }
+      sent.push({ method: req.method(), body: req.postDataJSON() });
+      return route.fulfill({ status: errorBody.statusCode, json: errorBody, headers: CORS });
+    });
+    return sent;
+  }
 
-    for (const [errorField, message] of [
-      ["employeeId", "هذا الموظف مرتبط بمستخدم محذوف"],
-      ["email", "هذا البريد مرتبط بمستخدم محذوف"],
-    ]) {
-      test(`409 BELONGS_TO_DELETED on ${errorField} → "${message}"`, async ({ page }) => {
-        await setFakeSession(page);
-        await mockLists(page);
-        await page.route(isUsersApi, (route) => {
-          const req = route.request();
-          if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: CORS });
-          if (req.method() === "POST") {
-            return route.fulfill({
-              status: 409,
-              headers: CORS,
-              json: {
-                statusCode: 409,
-                message: `${errorField} belongs to a deleted user`,
-                error: "Conflict",
-                code: "BELONGS_TO_DELETED",
-                field: errorField,
-              },
-            });
-          }
-          return route.fulfill({ status: 200, json: { message: "ok", data: [] }, headers: CORS });
-        });
-        await page.goto("/users");
+  // Fills a valid add form (username + password) and picks the role.
+  async function fillAddForm(page, roleId) {
+    await page.getByRole("button", { name: "إضافة مستخدم" }).first().click();
+    const dialog = page.getByRole("dialog", { name: "إضافة مستخدم" });
+    await dialog.getByLabel("اسم المستخدم").fill("mock.user");
+    await field(dialog, "password").fill("abc123");
+    await field(dialog, "confirmPassword").fill("abc123");
+    await dialog.getByLabel("الدور").selectOption(roleId);
+    return dialog;
+  }
 
-        await page.getByRole("button", { name: "إضافة مستخدم" }).first().click();
-        const dialog = page.getByRole("dialog", { name: "إضافة مستخدم" });
-        await dialog.getByLabel("اسم المستخدم").fill("mock.user");
-        await dialog.getByLabel("الصلاحية").selectOption("USER");
-        await field(dialog, "password").fill("abc123");
-        await field(dialog, "confirmPassword").fill("abc123");
-        await dialog.getByLabel("البريد الإلكتروني").fill("old@example.com");
-        await dialog.getByLabel("الموظف").selectOption({ label: "موظف وهمي (EMP-000001)" });
-        await dialog.getByRole("button", { name: "حفظ" }).click();
+  test("a role without branches.all (بياع) needs a branch or an employee: client error, nothing sent", async ({
+    page,
+  }) => {
+    await setFakeSession(page);
+    await mockLists(page);
+    const sent = await mockUsersWithError(page, { statusCode: 500, code: "INTERNAL_ERROR", field: null });
+    await page.goto("/users");
 
-        await expect(dialog.getByRole("alert")).toHaveText(message);
-        await expect(dialog).toBeVisible();
-      });
+    const dialog = await fillAddForm(page, "role-sales");
+    const branchSelect = dialog.getByLabel("الفرع");
+    const branchLabel = dialog.locator("label", { hasText: "الفرع" });
+    const branchError = dialog.getByText("اختر فرع المستخدم (الدور ده مش بيشوف كل الفروع)");
+    // The asterisk follows the chosen role.
+    await expect(branchLabel.locator(".text-red-600")).toHaveText("*");
+    await dialog.getByRole("button", { name: "حفظ" }).click();
+    await expect(branchError).toBeVisible();
+    await expect(branchSelect).toHaveClass(/border-red-600/);
+
+    // محاسب sees every branch: no asterisk, the error goes.
+    await dialog.getByLabel("الدور").selectOption("role-accountant");
+    await expect(branchLabel.locator(".text-red-600")).toHaveCount(0);
+    await expect(branchError).toBeHidden();
+
+    // بياع again + an employee: the branch follows the employee, no error.
+    await dialog.getByLabel("الدور").selectOption("role-viewer");
+    await dialog.getByLabel("الموظف").selectOption({ label: "موظف وهمي (EMP-000001)" });
+    await expect(branchSelect).toHaveValue("b1");
+    await dialog.getByLabel("الموظف").selectOption({ label: "بدون موظف" });
+    await branchSelect.selectOption({ label: "بدون فرع" });
+    await dialog.getByRole("button", { name: "حفظ" }).click();
+    await expect(branchError).toBeVisible();
+    expect(sent).toEqual([]);
+  });
+
+  test("a non system administrator: no مدير النظام in the Select, a system administrator's row is locked", async ({
+    page,
+  }) => {
+    // مدير with users.manage (role-admin is not the system administrator).
+    await setFakeSession(page, {
+      id: "me",
+      username: "manager",
+      branchId: null,
+      role: { id: "role-admin", name: "مدير", isSuperAdmin: false },
+      permissions: ["branches.all", "users.manage"],
+    });
+    await mockLists(page);
+    await mockUsers(page, 200, {
+      message: "ok",
+      data: [
+        user("me", "manager", { roleId: "role-admin" }),
+        user("u-admin", "big.boss", { roleId: "role-superadmin" }),
+        user("u-sales", "seller", { roleId: "role-sales", branchId: "b1" }),
+      ],
+    });
+    await page.goto("/users");
+
+    const lockedText = "مدير النظام بس اللي يقدر يعدّل أو يحذف مستخدم مدير نظام";
+    const bossRow = rowWith(page, "big.boss");
+    await expect(bossRow.getByRole("cell").nth(1)).toHaveText("مدير النظام");
+    for (const name of ["تعديل big.boss", "حذف big.boss"]) {
+      const button = page.getByRole("button", { name });
+      await expect(button).toBeDisabled();
+      await expect(button).toHaveAttribute("title", lockedText);
     }
+    await expect(page.getByRole("button", { name: "تعديل seller" })).toBeEnabled();
+    await expect(page.getByRole("button", { name: "حذف seller" })).toBeEnabled();
+    // Own row: delete disabled with its own reason.
+    await expect(page.getByRole("button", { name: "حذف manager" })).toHaveAttribute(
+      "title",
+      "لا يمكنك حذف المستخدم الخاص بك",
+    );
+
+    await page.getByRole("button", { name: "إضافة مستخدم" }).first().click();
+    const roleSelect = page.getByRole("dialog", { name: "إضافة مستخدم" }).getByLabel("الدور");
+    await expect(roleSelect.locator("option")).toHaveText(["اختر الدور", "مدير", "محاسب", "بياع", "عرض فقط"]);
+  });
+
+  test.describe("server rules (403)", () => {
+    // The browser logs the 403 answer itself; that is expected here.
+    test.use({ allowedConsoleErrors: [/status of 403/] });
+
+    test('FORBIDDEN roleId → "دور مدير النظام يديه مدير النظام بس" under الدور', async ({ page }) => {
+      await setFakeSession(page);
+      await mockLists(page);
+      await mockUsersWithError(page, {
+        statusCode: 403,
+        message: "Only a super admin can give the super admin role",
+        error: "Forbidden",
+        code: "FORBIDDEN",
+        field: "roleId",
+      });
+      await page.goto("/users");
+
+      const dialog = await fillAddForm(page, "role-superadmin");
+      await dialog.getByRole("button", { name: "حفظ" }).click();
+
+      const roleSelect = dialog.getByLabel("الدور");
+      await expect(roleSelect.locator("xpath=..").getByText("دور مدير النظام يديه مدير النظام بس")).toBeVisible();
+      await expect(roleSelect).toHaveClass(/border-red-600/);
+      await expect(dialog.getByRole("alert")).toHaveCount(0);
+      await expect(dialog).toBeVisible();
+      await expect(roleSelect).toHaveValue("role-superadmin");
+    });
   });
 
   test.describe("server rules", () => {
     // The browser logs the 400 answer itself; that is expected here.
     test.use({ allowedConsoleErrors: [/status of 400/] });
 
-    test('branch ≠ employee branch (400 BAD_REQUEST branchId) → "فرع المستخدم يجب أن يكون نفس فرع الموظف"', async ({
+    test('400 BAD_REQUEST branchId → the users page text under الفرع', async ({
       page,
     }) => {
       await setFakeSession(page);
@@ -896,13 +1010,17 @@ test.describe("mocked API", () => {
       await page.getByRole("button", { name: "إضافة مستخدم" }).first().click();
       const dialog = page.getByRole("dialog", { name: "إضافة مستخدم" });
       await dialog.getByLabel("اسم المستخدم").fill("mock.user");
-      await dialog.getByLabel("الصلاحية").selectOption("USER");
+      await dialog.getByLabel("الدور").selectOption("role-viewer");
       await field(dialog, "password").fill("abc123");
       await field(dialog, "confirmPassword").fill("abc123");
       await dialog.getByLabel("الموظف").selectOption({ label: "موظف وهمي (EMP-000001)" });
       await dialog.getByRole("button", { name: "حفظ" }).click();
 
-      await expect(dialog.getByRole("alert")).toHaveText("فرع المستخدم يجب أن يكون نفس فرع الموظف");
+      // True for both cases of the pair: the employee's branch differs, or the role needs one.
+      await expect(
+        dialog.getByText("تحقق من الفرع: لازم يطابق فرع الموظف، وإجباري للدور ده لو مفيش موظف"),
+      ).toBeVisible();
+      await expect(dialog.getByRole("alert")).toHaveCount(0);
       await expect(dialog).toBeVisible();
       await expect(dialog.getByLabel("الموظف")).toHaveValue("e1");
     });
@@ -959,9 +1077,9 @@ test.describe("mocked API", () => {
   });
 
   test("editing your own username updates the Header right away (no real admin change)", async ({ page }) => {
-    await setFakeSession(page); // FAKE_USER = { id: "e2e-user", username: "e2e-admin", role: "SUPERADMIN" }
+    await setFakeSession(page); // FAKE_USER = { id: "e2e-user", username: "e2e-admin", role: { مدير النظام } }
     await mockLists(page);
-    let me = user(FAKE_USER.id, FAKE_USER.username, { role: "SUPERADMIN" });
+    let me = user(FAKE_USER.id, FAKE_USER.username, { roleId: "role-superadmin" });
     let patchBody;
     await page.route(isUsersApi, async (route) => {
       const req = route.request();
@@ -981,7 +1099,7 @@ test.describe("mocked API", () => {
 
     await page.getByRole("button", { name: `تعديل ${FAKE_USER.username}` }).click();
     const dialog = page.getByRole("dialog", { name: "تعديل المستخدم" });
-    await expect(dialog.getByLabel("الصلاحية")).toBeDisabled();
+    await expect(dialog.getByLabel("الدور")).toBeDisabled();
     await dialog.getByLabel("اسم المستخدم").fill("e2e-renamed");
     await dialog.getByRole("button", { name: "حفظ" }).click();
     await expect(dialog).toBeHidden();
@@ -989,15 +1107,15 @@ test.describe("mocked API", () => {
     // Role unchanged, no password key, employee / branch unchanged → not sent.
     expect(patchBody).toEqual({
       username: "e2e-renamed",
-      role: "SUPERADMIN",
+      roleId: "role-superadmin",
       email: null,
     });
     await expect(banner).toContainText("e2e-renamed");
     await expect(banner).not.toContainText(FAKE_USER.username);
     await expect(rowWith(page, "e2e-renamed").getByText("(أنت)")).toBeVisible();
 
-    // Stored too: still there after a full reload.
-    await page.reload();
-    await expect(page.getByRole("banner")).toContainText("e2e-renamed");
+    // Stored too, with the role OBJECT kept (a full reload rebuilds the session from GET /auth/me anyway).
+    const stored = await page.evaluate(() => JSON.parse(localStorage.getItem("drbahr_user")));
+    expect(stored).toMatchObject({ username: "e2e-renamed", role: FAKE_USER.role });
   });
 });

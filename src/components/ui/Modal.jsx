@@ -35,6 +35,9 @@ import { useEffect, useId, useState } from "react";
 import { X } from "lucide-react";
 import Button from "./Button";
 
+// size: sm (a confirm) · md (default) · lg (a two-column form) · xl (a wide form, e.g. the role's permissions).
+const WIDTHS = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl" };
+
 function Modal({
   open,
   title,
@@ -82,7 +85,7 @@ function Modal({
 
   if (!open) return null;
 
-  const widthClass = size === "lg" ? "max-w-2xl" : size === "sm" ? "max-w-sm" : "max-w-lg";
+  const widthClass = WIDTHS[size] ?? WIDTHS.md;
 
   return (
     <>

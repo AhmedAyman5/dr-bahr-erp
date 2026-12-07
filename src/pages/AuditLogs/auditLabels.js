@@ -1,0 +1,70 @@
+// The Arabic labels of the audit log (سجل العمليات): the operation (action) and the kind of record (entityType).
+// Source: ../backend/doc/FRONTEND_WEEK5_READ_FIRST.txt PART 6 §4 (+ PART 1 "AuditAction"). Sent / compared as the
+// English value, shown with the label; the arrays work directly as Select options.
+
+export const AUDIT_ACTIONS = [
+  { value: "CREATE", label: "إنشاء" },
+  { value: "UPDATE", label: "تعديل" },
+  { value: "DELETE", label: "حذف" },
+  { value: "POST", label: "ترحيل" },
+  { value: "CANCEL", label: "إلغاء" },
+  { value: "STATUS", label: "تغيير الحالة" },
+  { value: "LOGIN", label: "تسجيل دخول" },
+  { value: "LOGIN_FAILED", label: "محاولة دخول فاشلة" },
+  { value: "PASSWORD_CHANGE", label: "تغيير كلمة المرور" },
+  { value: "IMPORT", label: "استيراد" },
+];
+
+export const AUDIT_ENTITY_TYPES = [
+  { value: "Branch", label: "فرع" },
+  { value: "Inventory", label: "مخزن" },
+  { value: "Categories", label: "مجموعة أصناف" },
+  { value: "ItemUnit", label: "وحدة" },
+  { value: "Currency", label: "عملة" },
+  { value: "Product", label: "صنف" },
+  { value: "ProductUnit", label: "وحدة صنف" },
+  { value: "ProductInventory", label: "رصيد صنف في مخزن" },
+  { value: "Customer", label: "عميل" },
+  { value: "Supplier", label: "مورد" },
+  { value: "Employee", label: "موظف" },
+  { value: "User", label: "مستخدم" },
+  { value: "AppRole", label: "دور" },
+  { value: "Account", label: "حساب" },
+  { value: "PurchaseQuotation", label: "عرض سعر شراء" },
+  { value: "SalesQuotation", label: "عرض سعر بيع" },
+  { value: "PurchaseInvoice", label: "فاتورة شراء" },
+  { value: "SalesInvoice", label: "فاتورة بيع" },
+  { value: "PurchaseReturn", label: "مرتجع شراء" },
+  { value: "SalesReturn", label: "مرتجع بيع" },
+  { value: "StockTransfer", label: "تحويل مخزني" },
+  { value: "StockCount", label: "جرد" },
+  { value: "JournalEntry", label: "قيد يومية" },
+  { value: "Voucher", label: "سند" },
+  { value: "CompanySetting", label: "إعدادات الشركة" },
+];
+
+// The label, or the English value itself when it is unknown (a new kind the backend adds later).
+export function auditActionLabel(action) {
+  return AUDIT_ACTIONS.find((item) => item.value === action)?.label ?? action ?? "-";
+}
+
+export function entityTypeLabel(entityType) {
+  return AUDIT_ENTITY_TYPES.find((item) => item.value === entityType)?.label ?? entityType ?? "-";
+}
+
+// A failed login with a username that does not exist (userId null): the line points to no record.
+export function isUnknownLogin(line) {
+  return line.action === "LOGIN_FAILED" && !line.userId;
+}
+
+// The soft badge of an operation: removing / reversing = red, a failed login = amber, the rest neutral.
+const ACTION_COLORS = {
+  DELETE: "border-red-200 bg-red-50 text-red-700",
+  CANCEL: "border-red-200 bg-red-50 text-red-700",
+  LOGIN_FAILED: "border-amber-200 bg-amber-50 text-amber-700",
+};
+const NEUTRAL_COLOR = "border-slate-200 bg-slate-100 text-slate-700";
+
+export function auditActionColor(action) {
+  return ACTION_COLORS[action] ?? NEUTRAL_COLOR;
+}

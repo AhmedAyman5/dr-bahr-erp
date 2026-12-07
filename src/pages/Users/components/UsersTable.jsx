@@ -1,14 +1,15 @@
 // The users table (pages/Users): username + email (+ "(أنت)"), role badge, employee, branch, last login, and the row
-// actions تعديل · حذف (disabled on the logged-in user's own account). Names come from the page's lists:
+// actions تعديل · حذف. حذف is disabled on the logged-in user's own account; a non system administrator
+// (canManageSuperAdmins false) gets both disabled on a system administrator's row. Names come from the page's lists:
 // findEmployeeName / findBranchName return undefined for a deleted record → "موظف محذوف" / "فرع محذوف".
 import { Pencil, Trash2 } from "lucide-react";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
 import { formatDateTime } from "../../../utils/format";
-import { getLabel, ROLES } from "../../../utils/labels";
+import { SUPER_ADMIN_ONLY_TEXT } from "../userRules";
 
-function UsersTable({ rows, currentUserId, findEmployeeName, findBranchName, onEdit, onDelete }) {
+function UsersTable({ rows, currentUserId, canManageSuperAdmins, findEmployeeName, findBranchName, onEdit, onDelete }) {
   const columns = [
     // The email is stacked under the username (StackedCell) so the table fits without scrolling.
     {
@@ -32,14 +33,14 @@ function UsersTable({ rows, currentUserId, findEmployeeName, findBranchName, onE
     },
     {
       key: "role",
-      label: "الصلاحية",
+      label: "الدور",
       render: (row) => (
         <span
           className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-            row.role === "SUPERADMIN" ? "bg-primary-soft text-primary" : "bg-slate-100 text-slate-700"
+            row.role?.isSuperAdmin ? "bg-primary-soft text-primary" : "bg-slate-100 text-slate-700"
           }`}
         >
-          {getLabel(ROLES, row.role)}
+          {row.role?.name ?? "-"}
         </span>
       ),
     },
@@ -73,13 +74,19 @@ function UsersTable({ rows, currentUserId, findEmployeeName, findBranchName, onE
 
   function renderActions(user) {
     const isSelf = user.id === currentUserId;
+    // Only a system administrator edits / deletes a system administrator (403 field id).
+    const locked = user.role?.isSuperAdmin === true && !canManageSuperAdmins;
+    let deleteTitle = "حذف";
+    if (isSelf) deleteTitle = "لا يمكنك حذف المستخدم الخاص بك";
+    else if (locked) deleteTitle = SUPER_ADMIN_ONLY_TEXT;
     return (
       <>
         <Button
           variant="ghost"
           size="icon"
-          title="تعديل"
+          title={locked ? SUPER_ADMIN_ONLY_TEXT : "تعديل"}
           aria-label={`تعديل ${user.username}`}
+          disabled={locked}
           onClick={() => onEdit(user)}
         >
           <Pencil size={16} />
@@ -87,9 +94,9 @@ function UsersTable({ rows, currentUserId, findEmployeeName, findBranchName, onE
         <Button
           variant="danger-ghost"
           size="icon"
-          title={isSelf ? "لا يمكنك حذف حسابك" : "حذف"}
+          title={deleteTitle}
           aria-label={`حذف ${user.username}`}
-          disabled={isSelf}
+          disabled={isSelf || locked}
           onClick={() => onDelete(user)}
         >
           <Trash2 size={16} />

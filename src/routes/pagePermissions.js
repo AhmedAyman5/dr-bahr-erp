@@ -59,6 +59,9 @@ const PAGE_RULES = [
   // الموظفين والمستخدمين
   ["/employees", "employees.view"],
   ["/users", "users.manage"],
+  ["/roles", "roles.manage"],
+  // الإدارة
+  ["/audit-logs", "audit.view"],
 ];
 
 function toParts(path) {

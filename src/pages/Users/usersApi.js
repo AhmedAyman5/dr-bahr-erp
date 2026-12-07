@@ -1,11 +1,19 @@
 // All backend calls of the Users page.
-// Docs: ../backend/doc/week1/users.txt (roles + errors) and ../backend/doc/week1/00-overview.txt
+// Docs: ../backend/doc/week1/users.txt (roles + errors), ../backend/doc/week5/roles.txt (GET /roles) and
+// ../backend/doc/week1/00-overview.txt
 // The API never returns passwords. Passwords are only sent, never logged or stored.
 import api from "../../services/api";
 import { optionalField } from "../../utils/body";
 
 export async function getUsers() {
   const response = await api.get("/users");
+  return response.data.data;
+}
+
+// Roles (GET /roles, users.manage is enough): the role Select / filter. Each { id, name, isSuperAdmin, permissions }:
+// the permissions say whether the role needs a branch (no "branches.all").
+export async function getRoles() {
+  const response = await api.get("/roles");
   return response.data.data;
 }
 
@@ -26,7 +34,7 @@ export async function getBranches() {
 function toUserBody(form, isEdit) {
   const body = {
     username: form.username.trim(),
-    role: form.role,
+    roleId: form.roleId,
     // Optional: left out on create when empty; null on edit when emptied (null clears / unlinks).
     // email / employeeId are UNIQUE, so "" is never sent.
     email: optionalField(form.email, isEdit),

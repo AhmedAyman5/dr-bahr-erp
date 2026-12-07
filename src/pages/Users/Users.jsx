@@ -2,6 +2,7 @@
 // The API returns only employeeId / branchId, so names come from the employees and branches
 // lists (loaded together with the users).
 // The logged-in user is marked "(أنت)" and cannot delete their own account. The table: components/UsersTable.
+// Week 5: الدور comes from GET /roles (loaded with the lists); the role rules + error texts: userRules.js.
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
@@ -15,17 +16,22 @@ import SearchInput from "../../components/ui/SearchInput";
 import Select from "../../components/ui/Select";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
-import { getUser, updateSessionUser } from "../../services/session";
-import { getErrorMessage } from "../../utils/errors";
-import { ROLES } from "../../utils/labels";
-import { deleteUser, getBranches, getEmployees, getUsers } from "./usersApi";
+import useSessionUser from "../../hooks/useSessionUser";
+import { updateSessionUser } from "../../services/session";
+import { deleteUser, getBranches, getEmployees, getRoles, getUsers } from "./usersApi";
+import { getUserDeleteError } from "./userRules";
 import UserFormModal from "./components/UserFormModal";
 import UsersTable from "./components/UsersTable";
 
-// The users, employees and branches (for names, filters and the form), loaded together.
+// The users, roles, employees and branches (for names, filters and the form), loaded together.
 async function loadPageData() {
-  const [users, employees, branches] = await Promise.all([getUsers(), getEmployees(), getBranches()]);
-  return { users, employees, branches };
+  const [users, roles, employees, branches] = await Promise.all([
+    getUsers(),
+    getRoles(),
+    getEmployees(),
+    getBranches(),
+  ]);
+  return { users, roles, employees, branches };
 }
 
 function Users() {
@@ -33,6 +39,7 @@ function Users() {
   // reload() = retry (shows LoadingState), refresh() = silent (after add / edit / delete).
   const { data, loading, error, refreshError, reload, refresh } = useLoadData(loadPageData);
   const users = data?.users ?? [];
+  const roles = data?.roles ?? [];
   const employees = data?.employees ?? [];
   const branches = data?.branches ?? [];
   const [search, setSearch] = useState("");
@@ -51,8 +58,10 @@ function Users() {
   const [userToDelete, setUserToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
 
-  // The logged-in user (only the id is used, it never changes).
-  const currentUserId = getUser()?.id;
+  // The logged-in user: their own row, and whether they may manage system administrators.
+  const sessionUser = useSessionUser();
+  const currentUserId = sessionUser?.id;
+  const isSuperAdmin = sessionUser?.role?.isSuperAdmin === true;
 
   function showSuccess(message) {
     setActionError("");
@@ -75,7 +84,7 @@ function Users() {
   }
 
   function handleSaved(message, savedUser) {
-    // Own account changed → update the stored user, so the Header shows the new username.
+    // Own account changed → update the stored user, so the Header shows the new username (role = the object).
     if (savedUser?.id === currentUserId) {
       updateSessionUser({ username: savedUser.username, role: savedUser.role });
     }
@@ -91,7 +100,7 @@ function Users() {
       showSuccess("تم حذف المستخدم بنجاح");
     } catch (err) {
       hideSuccessMessage();
-      setActionError(getErrorMessage(err));
+      setActionError(getUserDeleteError(err));
     } finally {
       setDeleting(false);
       setUserToDelete(null);
@@ -117,11 +126,12 @@ function Users() {
   }
 
   const branchOptions = branches.map((branch) => ({ value: branch.id, label: branch.name }));
+  const roleOptions = roles.map((role) => ({ value: role.id, label: role.name }));
 
   // Role filter, branch filter and search work together.
   const filteredUsers = users.filter(
     (user) =>
-      (!roleFilter || user.role === roleFilter) &&
+      (!roleFilter || user.roleId === roleFilter) &&
       (!branchFilter || user.branchId === branchFilter) &&
       matchesSearch(user),
   );
@@ -147,11 +157,11 @@ function Users() {
       <>
         <div className="mb-4 flex flex-wrap items-center gap-4">
           <Select
-            aria-label="تصفية حسب الصلاحية"
+            aria-label="تصفية حسب الدور"
             value={roleFilter}
             onChange={(event) => setRoleFilter(event.target.value)}
-            options={ROLES}
-            placeholder="كل الصلاحيات"
+            options={roleOptions}
+            placeholder="كل الأدوار"
             className="w-full max-w-48"
           />
           <Select
@@ -176,6 +186,7 @@ function Users() {
           <UsersTable
             rows={filteredUsers}
             currentUserId={currentUserId}
+            canManageSuperAdmins={isSuperAdmin}
             findEmployeeName={findEmployeeName}
             findBranchName={findBranchName}
             onEdit={openEdit}
@@ -188,7 +199,7 @@ function Users() {
 
   return (
     <div>
-      <PageHeader title="المستخدمين" subtitle="حسابات الدخول على النظام وصلاحياتها" action={renderAddButton()} />
+      <PageHeader title="المستخدمين" subtitle="حسابات الدخول على النظام وأدوارها" action={renderAddButton()} />
 
       {successMessage && (
         <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
@@ -212,9 +223,11 @@ function Users() {
         <UserFormModal
           user={userToEdit}
           users={users}
+          roles={roles}
           employees={employees}
           branches={branches}
           currentUserId={currentUserId}
+          canGiveSuperAdmin={isSuperAdmin}
           onClose={closeForm}
           onSaved={handleSaved}
           onRefreshLists={refresh}
