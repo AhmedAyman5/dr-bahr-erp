@@ -13,7 +13,9 @@ import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
+import useSessionUser from "../../hooks/useSessionUser";
 import { loadLinesUnits } from "../../hooks/useProductUnits";
+import { scopeFormLists } from "../../utils/branchScope";
 import { isNotFoundError } from "../../utils/errors";
 import { DOCUMENT_STATUSES, getLabel } from "../../utils/labels";
 import {
@@ -55,6 +57,8 @@ async function loadFormData(id) {
 }
 
 function PurchaseReturnForm() {
+  // Branch scope (Week 5): the branch / warehouse OPTIONS of a scoped user = his branch only.
+  const user = useSessionUser();
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const isEdit = Boolean(id);
@@ -119,7 +123,7 @@ function PurchaseReturnForm() {
         <ReturnEditor
           key={id ?? `new-${linkInvoiceId}`}
           ret={ret}
-          lists={data.lists}
+          lists={scopeFormLists(user, data.lists)}
           initialUnits={data.units}
           linkInvoiceId={linkInvoiceId}
           onRefreshLists={refresh}

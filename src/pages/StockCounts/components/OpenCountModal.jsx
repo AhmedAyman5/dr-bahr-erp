@@ -6,6 +6,8 @@
 //   {openModal && <OpenCountModal warehouseOptions={...} onClose={...} onOpened={(count) => ...} onRefreshLists={refresh} />}
 // Errors: BAD_REQUEST warehouseId = nothing to count in that warehouse (said HERE: the shared CODE_FIELD_AR text of
 // that pair is the invoices' "same branch"); DOES_NOT_EXIST warehouseId → the choice is cleared + the lists reload.
+// Branch scope (Week 5): warehouseOptions = the user's branch only (StockCounts); FORBIDDEN warehouseId (another branch)
+// under the field; a scoped user whose account has no branch can't open a count (amber alert, button disabled).
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import Alert from "../../../components/ui/Alert";
@@ -15,6 +17,8 @@ import Modal from "../../../components/ui/Modal";
 import Select from "../../../components/ui/Select";
 import Textarea from "../../../components/ui/Textarea";
 import useLoadData from "../../../hooks/useLoadData";
+import useSessionUser from "../../../hooks/useSessionUser";
+import { NO_BRANCH_TEXT, isScopedWithoutBranch } from "../../../utils/branchScope";
 import { todayDay } from "../../../utils/dates";
 import { getErrorMessage } from "../../../utils/errors";
 import { NOTES_MAX } from "../countForm";
@@ -24,6 +28,7 @@ const FORM_ID = "open-count-form";
 const NO_STOCK_MESSAGE = "لا توجد أصناف في هذا المخزن للجرد";
 
 function OpenCountModal({ warehouseOptions, onClose, onOpened, onRefreshLists }) {
+  const noBranch = isScopedWithoutBranch(useSessionUser());
   const [initialDate] = useState(todayDay);
   const [form, setForm] = useState({ countDate: initialDate, warehouseId: "", notes: "" });
   const [dateInvalid, setDateInvalid] = useState(false);
@@ -72,6 +77,10 @@ function OpenCountModal({ warehouseOptions, onClose, onOpened, onRefreshLists })
         setFieldErrors({ warehouseId: NO_STOCK_MESSAGE });
         return;
       }
+      if (code === "FORBIDDEN" && field === "warehouseId") {
+        setFieldErrors({ warehouseId: getErrorMessage(err) });
+        return;
+      }
       setFormError(getErrorMessage(err));
       // The chosen warehouse was deleted meanwhile: clear it and reload the list (it leaves the Select).
       if (code === "DOES_NOT_EXIST" && field === "warehouseId") {
@@ -90,7 +99,7 @@ function OpenCountModal({ warehouseOptions, onClose, onOpened, onRefreshLists })
       cancelLabel="إلغاء"
       closeDisabled={saving}
       footer={
-        <Button type="submit" form={FORM_ID} loading={saving}>
+        <Button type="submit" form={FORM_ID} loading={saving} disabled={noBranch}>
           فتح الجرد
         </Button>
       }
@@ -99,6 +108,7 @@ function OpenCountModal({ warehouseOptions, onClose, onOpened, onRefreshLists })
         <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
           سيتم إنشاء ورقة جرد فيها كل أصناف المخزن وكمياتها الحالية في السيستم. لا يتغير أي رصيد حتى الترحيل.
         </p>
+        {noBranch && <Alert type="warning">{NO_BRANCH_TEXT}</Alert>}
         {formError && <Alert type="error">{formError}</Alert>}
 
         <DateInput

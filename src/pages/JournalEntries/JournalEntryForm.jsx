@@ -13,7 +13,9 @@ import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
+import useSessionUser from "../../hooks/useSessionUser";
 import { INVENTORY_ACCOUNT_ID } from "../../utils/accounts";
+import { scopeFormLists } from "../../utils/branchScope";
 import { isNotFoundError } from "../../utils/errors";
 import { DOCUMENT_STATUSES, getLabel } from "../../utils/labels";
 import { getBranches, getCustomers, getEntry, getLeafAccounts, getSuppliers } from "./journalEntriesApi";
@@ -45,6 +47,8 @@ async function loadFormData(id) {
 }
 
 function JournalEntryForm() {
+  // Branch scope (Week 5): the branch OPTIONS of a scoped user = his branch only.
+  const user = useSessionUser();
   const { id } = useParams();
   const isEdit = Boolean(id);
   const { data, loading, error, refreshError, reload, refresh } = useLoadData(() => loadFormData(id), [id ?? ""]);
@@ -108,7 +112,7 @@ function JournalEntryForm() {
             {refreshError}
           </Alert>
         )}
-        <EntryEditor key={id ?? "new"} entry={entry} lists={data.lists} onRefreshLists={refresh} />
+        <EntryEditor key={id ?? "new"} entry={entry} lists={scopeFormLists(user, data.lists)} onRefreshLists={refresh} />
       </>
     );
   }

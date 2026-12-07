@@ -13,10 +13,12 @@ import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
+import useSessionUser from "../../hooks/useSessionUser";
 import { loadLinesUnits } from "../../hooks/useProductUnits";
 import { isNotFoundError } from "../../utils/errors";
 import { DOCUMENT_STATUSES, getLabel } from "../../utils/labels";
 import { getBranches, getInventories, getProductUnits, getProducts, getStockTransfer } from "./stockTransfersApi";
+import { OTHER_BRANCH_TEXT, isOtherBranchTransfer } from "./transferActions";
 import { EDITABLE_STATUSES } from "./transferForm";
 import TransferEditor from "./components/TransferEditor";
 
@@ -46,6 +48,7 @@ async function loadFormData(id) {
 }
 
 function StockTransferForm() {
+  const user = useSessionUser();
   const { id } = useParams();
   const isEdit = Boolean(id);
   const { data, loading, error, refreshError, reload, refresh } = useLoadData(() => loadFormData(id), [id ?? ""]);
@@ -80,6 +83,19 @@ function StockTransferForm() {
           action={
             <Button to={LIST_LINK} variant="secondary">
               العودة إلى التحويلات المخزنية
+            </Button>
+          }
+        />
+      );
+    }
+    // Branch scope (Week 5): a transfer of another branch is read only for a scoped user (the server would 403).
+    if (isEdit && isOtherBranchTransfer(user, transfer)) {
+      return (
+        <EmptyState
+          message={OTHER_BRANCH_TEXT}
+          action={
+            <Button to={`/stock-transfers/${transfer.id}`} variant="secondary">
+              عرض التفاصيل
             </Button>
           }
         />

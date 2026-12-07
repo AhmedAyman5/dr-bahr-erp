@@ -9,13 +9,14 @@
 //       blockedTitle={`لا يمكن تعديل فاتورة حالتها «${getLabel(DOCUMENT_STATUSES, row.status)}»`}
 //     />
 //   )}
+//   hideEdit → no تعديل at all (Week 5: a transfer of another branch is read only for a scoped user)
 import { Eye, Pencil } from "lucide-react";
 import useSessionUser from "../../hooks/useSessionUser";
 import { canOpenPage } from "../../routes/pagePermissions";
 import Button from "../ui/Button";
 
 // Week 5: a user who may not open the edit page (no "<module>.create") sees no تعديل at all, in any status.
-function DocumentRowActions({ basePath, row, canEdit, blockedTitle }) {
+function DocumentRowActions({ basePath, row, canEdit, blockedTitle, hideEdit = false }) {
   const user = useSessionUser();
   const mayEdit = canOpenPage(user, `${basePath}/${row.id}/edit`);
   return (
@@ -23,7 +24,7 @@ function DocumentRowActions({ basePath, row, canEdit, blockedTitle }) {
       <Button variant="ghost" size="icon" to={`${basePath}/${row.id}`} title="عرض" aria-label={`عرض ${row.code}`}>
         <Eye size={16} />
       </Button>
-      {!mayEdit ? null : canEdit ? (
+      {!mayEdit || hideEdit ? null : canEdit ? (
         <Button
           variant="ghost"
           size="icon"

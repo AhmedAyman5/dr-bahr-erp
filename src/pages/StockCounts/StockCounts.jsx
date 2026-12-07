@@ -23,6 +23,7 @@ import useLoadData from "../../hooks/useLoadData";
 import usePaginatedData from "../../hooks/usePaginatedData";
 import useRouteMessage from "../../hooks/useRouteMessage";
 import useSessionUser from "../../hooks/useSessionUser";
+import { scopedWarehouses } from "../../utils/branchScope";
 import { DOCUMENT_STATUSES } from "../../utils/labels";
 import { hasPermission } from "../../utils/permissions";
 import { toWarehouseOptions } from "./countForm";
@@ -34,17 +35,19 @@ const NO_FILTERS = { warehouseId: "", status: "", dateFrom: "", dateTo: "" };
 // A count is DRAFT or POSTED only.
 const COUNT_STATUSES = DOCUMENT_STATUSES.filter((status) => status.value !== "CANCELLED");
 
-// Every warehouse "مخزن — فرع" (the filter and the open modal).
-async function loadWarehouseOptions() {
+// Every warehouse "مخزن — فرع" (the filter and the open modal). Branch scope (Week 5): a scoped user's warehouses only
+// (the server lists only his counts and refuses another branch's warehouse).
+async function loadWarehouseOptions(user) {
   const [inventories, branches] = await Promise.all([getInventories(), getBranches()]);
-  return toWarehouseOptions(inventories, branches);
+  return toWarehouseOptions(scopedWarehouses(user, inventories), branches);
 }
 
 function StockCounts() {
   const navigate = useNavigate();
   const [successMessage, , hideSuccessMessage] = useRouteMessage();
   const [openModal, setOpenModal] = useState(false);
-  const canCount = hasPermission(useSessionUser(), "stock-counts.create");
+  const user = useSessionUser();
+  const canCount = hasPermission(user, "stock-counts.create");
 
   const {
     data: warehouseOptions,
@@ -52,7 +55,7 @@ function StockCounts() {
     error: listsError,
     reload: reloadLists,
     refresh: refreshLists,
-  } = useLoadData(loadWarehouseOptions);
+  } = useLoadData(() => loadWarehouseOptions(user));
 
   const { items, meta, filters, loading, error, refreshError, reload, setPage, setPageSize, setFilters } =
     usePaginatedData(getStockCounts, NO_FILTERS);

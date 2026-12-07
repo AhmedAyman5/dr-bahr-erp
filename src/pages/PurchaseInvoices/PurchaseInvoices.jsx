@@ -24,8 +24,11 @@ import useDebouncedCallback from "../../hooks/useDebouncedCallback";
 import useLoadData from "../../hooks/useLoadData";
 import usePaginatedData from "../../hooks/usePaginatedData";
 import useRouteMessage from "../../hooks/useRouteMessage";
+import useSessionUser from "../../hooks/useSessionUser";
 import { toPartyOptions } from "../../utils/documents";
 import { DOCUMENT_STATUSES, PAYMENT_TYPES } from "../../utils/labels";
+import { scopedWarehouses } from "../../utils/branchScope";
+import { isBranchScoped } from "../../utils/permissions";
 import { getBranches, getInventories, getPurchaseInvoices, getSuppliers } from "./purchaseInvoicesApi";
 import InvoicesTable from "./components/InvoicesTable";
 
@@ -47,6 +50,9 @@ async function loadFilterLists() {
 }
 
 function PurchaseInvoices() {
+  // Branch scope (Week 5): a scoped user sees only his branch (the server filters): no branch filter, his warehouses.
+  const user = useSessionUser();
+  const branchScoped = isBranchScoped(user);
   const [successMessage, , hideSuccessMessage] = useRouteMessage();
 
   const { data: lists, loading: listsLoading, error: listsError, reload: reloadLists } = useLoadData(loadFilterLists);
@@ -81,9 +87,9 @@ function PurchaseInvoices() {
 
   const supplierOptions = toPartyOptions(suppliers);
   const branchOptions = branches.map((branch) => ({ value: branch.id, label: branch.name }));
-  // Every warehouse, with its branch: "مخزن — فرع".
+  // Every warehouse (a scoped user: his branch's), with its branch: "مخزن — فرع".
   const branchNames = new Map(branches.map((branch) => [branch.id, branch.name]));
-  const warehouseOptions = inventories.map((inventory) => ({
+  const warehouseOptions = scopedWarehouses(user, inventories).map((inventory) => ({
     value: inventory.id,
     label: branchNames.has(inventory.branchId)
       ? `${inventory.name} — ${branchNames.get(inventory.branchId)}`
@@ -120,13 +126,15 @@ function PurchaseInvoices() {
             emptyLabel="كل الموردين"
             placeholder="كل الموردين"
           />
-          <Select
-            label="الفرع"
-            value={filters.branchId}
-            onChange={(event) => setFilters({ branchId: event.target.value })}
-            options={branchOptions}
-            placeholder="كل الفروع"
-          />
+          {!branchScoped && (
+            <Select
+              label="الفرع"
+              value={filters.branchId}
+              onChange={(event) => setFilters({ branchId: event.target.value })}
+              options={branchOptions}
+              placeholder="كل الفروع"
+            />
+          )}
           <Select
             label="المخزن"
             value={filters.warehouseId}

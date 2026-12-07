@@ -6,8 +6,10 @@ import DocumentRowActions from "../../../components/documents/DocumentRowActions
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
 import StatusBadge from "../../../components/ui/StatusBadge";
+import useSessionUser from "../../../hooks/useSessionUser";
 import { formatDay, formatMoney, formatNumber } from "../../../utils/format";
 import { DOCUMENT_STATUSES, getLabel } from "../../../utils/labels";
+import { isOtherBranchTransfer } from "../transferActions";
 import { EDITABLE_STATUSES } from "../transferForm";
 
 function renderWarehouse(warehouse) {
@@ -19,18 +21,22 @@ function renderWarehouse(warehouse) {
   );
 }
 
-function renderActions(row) {
-  return (
-    <DocumentRowActions
-      basePath="/stock-transfers"
-      row={row}
-      canEdit={EDITABLE_STATUSES.includes(row.status)}
-      blockedTitle={`لا يمكن تعديل تحويل حالته «${getLabel(DOCUMENT_STATUSES, row.status)}»`}
-    />
-  );
-}
-
 function TransfersTable({ rows, defaultSymbol }) {
+  const user = useSessionUser();
+
+  function renderActions(row) {
+    return (
+      <DocumentRowActions
+        basePath="/stock-transfers"
+        row={row}
+        canEdit={EDITABLE_STATUSES.includes(row.status)}
+        blockedTitle={`لا يمكن تعديل تحويل حالته «${getLabel(DOCUMENT_STATUSES, row.status)}»`}
+        // A transfer of another branch (scoped user): read only.
+        hideEdit={isOtherBranchTransfer(user, row)}
+      />
+    );
+  }
+
   const columns = [
     {
       key: "code",

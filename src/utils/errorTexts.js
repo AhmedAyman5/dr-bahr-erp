@@ -194,6 +194,14 @@ export const CODE_FIELD_AR = {
   // Edit / delete / post / cancel of an automatic entry (sourceType ≠ MANUAL).
   "BAD_REQUEST:sourceType": "هذا قيد آلي؛ لإلغائه ألغِ المستند نفسه",
   "BAD_REQUEST:isReversal": "لا يمكن إلغاء قيد عكسي",
+  // Week 5 branch scope (FRONTEND_WEEK5_READ_FIRST PART 4): a scoped user saving in another branch. The field = the
+  // input that points there (a transfer's source, a count's warehouse, a linked return's invoice). branchId has two
+  // meanings: another branch, OR a scoped user whose account has no branch.
+  "FORBIDDEN:fromWarehouseId": "مسموح لك تشتغل على فرعك بس",
+  "FORBIDDEN:warehouseId": "مسموح لك تشتغل على فرعك بس",
+  "FORBIDDEN:purchaseInvoiceId": "مسموح لك تشتغل على فرعك بس",
+  "FORBIDDEN:salesInvoiceId": "مسموح لك تشتغل على فرعك بس",
+  "FORBIDDEN:branchId": "مسموح لك تشتغل على فرعك بس (ولو حسابك مش مربوط بفرع كلّم مدير النظام)",
 };
 
 // The key part of an error about a WHOLE line (field "lines.N", no sub-field). No line field is called "line".

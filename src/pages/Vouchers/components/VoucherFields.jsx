@@ -8,9 +8,11 @@ import Input from "../../../components/ui/Input";
 import RadioCards from "../../../components/ui/RadioCards";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import Select from "../../../components/ui/Select";
+import useSessionUser from "../../../hooks/useSessionUser";
 import { accountLabel, accountOption } from "../../../utils/accounts";
 import { toPartyOptions, withMissing } from "../../../utils/documents";
 import { VOUCHER_PARTY_TYPES } from "../../../utils/labels";
+import { isBranchScoped } from "../../../utils/permissions";
 import { NOTES_MAX, REFERENCE_MAX, branchCashAccountId, getPartyAccounts } from "../voucherFormHelpers";
 import PartyBalancePreview from "./PartyBalancePreview";
 
@@ -32,6 +34,8 @@ function VoucherFields({
   onCashChange,
   onPartyTypeChange,
 }) {
+  // Branch scope (Week 5): lists.branches = his branch only (VoucherForm), shown disabled.
+  const branchLocked = isBranchScoped(useSessionUser());
   const branchOptions = withMissing(
     lists.branches.map((branch) => ({ value: branch.id, label: branch.name })),
     form.branchId,
@@ -121,7 +125,7 @@ function VoucherFields({
           options={branchOptions.options}
           placeholder="اختر الفرع"
           error={errors.branchId}
-          readOnly={disabled}
+          readOnly={disabled || branchLocked}
           selectClassName={branchOptions.missing ? "text-slate-400" : ""}
         />
         <div className="sm:col-span-2">

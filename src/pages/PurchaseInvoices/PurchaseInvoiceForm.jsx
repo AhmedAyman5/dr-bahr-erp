@@ -15,7 +15,9 @@ import LoadingState from "../../components/ui/LoadingState";
 import PageLink from "../../components/ui/PageLink";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
+import useSessionUser from "../../hooks/useSessionUser";
 import { loadLinesUnits } from "../../hooks/useProductUnits";
+import { scopeFormLists } from "../../utils/branchScope";
 import { isNotFoundError } from "../../utils/errors";
 import { DOCUMENT_STATUSES, getLabel } from "../../utils/labels";
 import {
@@ -57,6 +59,8 @@ async function loadFormData(id) {
 }
 
 function PurchaseInvoiceForm() {
+  // Branch scope (Week 5): the branch / warehouse OPTIONS of a scoped user = his branch only.
+  const user = useSessionUser();
   const { id } = useParams();
   const isEdit = Boolean(id);
   const { data, loading, error, refreshError, reload, refresh } = useLoadData(() => loadFormData(id), [id ?? ""]);
@@ -127,7 +131,7 @@ function PurchaseInvoiceForm() {
         <InvoiceEditor
           key={id ?? "new"}
           invoice={invoice}
-          lists={data.lists}
+          lists={scopeFormLists(user, data.lists)}
           initialUnits={data.units}
           onRefreshLists={refresh}
         />

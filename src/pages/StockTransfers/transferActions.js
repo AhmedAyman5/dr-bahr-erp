@@ -4,6 +4,16 @@
 // → the `actions` of components/documents/DocumentActions.
 // Week 5: each action carries its permission key(s) (week5flow §6.6); DocumentActions hides it without them.
 import { Pencil, Send, Trash2, XCircle } from "lucide-react";
+import { isBranchScoped } from "../../utils/permissions";
+
+// Branch scope (Week 5): a scoped user sees a transfer when its source OR destination is in his branch, but only the
+// SOURCE branch may edit / post / delete / cancel it (else 403 fromWarehouseId). The answer carries
+// fromWarehouse.branch { id, code, name } (no branchId key). true → read only for him: no actions + OTHER_BRANCH_TEXT.
+export function isOtherBranchTransfer(user, transfer) {
+  return isBranchScoped(user) && transfer.fromWarehouse?.branch?.id !== user?.branchId;
+}
+
+export const OTHER_BRANCH_TEXT = "التحويل ده من فرع تاني: تقدر تشوفه بس، والفرع المرسل هو اللي يعدّله أو يرحّله";
 
 // shortStockText: "" or why ترحيل is disabled (lines that need more pieces than "من مخزن" has now).
 // handlers = { onPost(), onCancel(), onDelete() }

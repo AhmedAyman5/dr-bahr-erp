@@ -18,6 +18,7 @@ import Select from "../../components/ui/Select";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
 import useSessionUser from "../../hooks/useSessionUser";
+import { NO_BRANCH_TEXT, isScopedWithoutBranch, scopedWarehouses } from "../../utils/branchScope";
 import { getErrorMessage } from "../../utils/errors";
 import { hasPermission } from "../../utils/permissions";
 import { getBranches, getInventories, getProducts, getStock, removeStock } from "./productStockApi";
@@ -25,6 +26,8 @@ import StockFormModal from "./components/StockFormModal";
 import StockTable from "./components/StockTable";
 
 // Case-insensitive search in the product name, code and barcode.
+// Branch scope (Week 5): a scoped user's Select lists only his branch's warehouses (another one → 404): an id of another
+// branch in the URL is then "not in the list" and cleared like a deleted one.
 function matchesSearch(record, search) {
   const text = search.trim().toLowerCase();
   if (!text) return true;
@@ -47,7 +50,9 @@ function ProductStock() {
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get("inventory") || "";
   // Week 5: add / تسوية الرصيد / إزالة need stock.adjust (without it: the balances + كارت الصنف only).
-  const canAdjust = hasPermission(useSessionUser(), "stock.adjust");
+  const user = useSessionUser();
+  const canAdjust = hasPermission(user, "stock.adjust");
+  const noBranch = isScopedWithoutBranch(user);
 
   // Base data, loaded on mount. reload = retry, refreshBase = silent (a chosen product was deleted meanwhile).
   const {
@@ -58,7 +63,7 @@ function ProductStock() {
     reload,
     refresh: refreshBase,
   } = useLoadData(() => loadBaseData(canAdjust), [canAdjust]);
-  const inventories = baseData?.inventories ?? [];
+  const inventories = scopedWarehouses(user, baseData?.inventories ?? []);
   const branches = baseData?.branches ?? [];
   const products = baseData?.products ?? [];
 
@@ -231,7 +236,12 @@ function ProductStock() {
     <div>
       <PageHeader title="أرصدة المخزون" subtitle="كميات الأصناف وتكلفتها في كل مخزن" action={renderAddButton()} />
 
-      {noInventories && (
+      {noInventories && noBranch && (
+        <Alert type="warning" className="mb-4">
+          {NO_BRANCH_TEXT}
+        </Alert>
+      )}
+      {noInventories && !noBranch && (
         <Alert type="warning" className="mb-4">
           لعرض أرصدة المخزون يجب إضافة مخزن أولاً.{" "}
           <PageLink to="/inventories" className="font-medium text-primary underline hover:text-primary-hover" fallback={null}>

@@ -16,6 +16,8 @@ import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
+import useSessionUser from "../../hooks/useSessionUser";
+import { scopeFormLists } from "../../utils/branchScope";
 import { isNotFoundError } from "../../utils/errors";
 import { DOCUMENT_STATUSES, getLabel } from "../../utils/labels";
 import { getVoucherType } from "./voucherTypes";
@@ -53,6 +55,8 @@ async function loadFormData(config, id) {
 }
 
 function VoucherForm({ type }) {
+  // Branch scope (Week 5): the branch / warehouse OPTIONS of a scoped user = his branch only.
+  const user = useSessionUser();
   const config = getVoucherType(type);
   const { id } = useParams();
   const isEdit = Boolean(id);
@@ -128,7 +132,7 @@ function VoucherForm({ type }) {
           key={id ?? "new"}
           config={config}
           voucher={voucher}
-          lists={data.lists}
+          lists={scopeFormLists(user, data.lists)}
           prefill={prefill}
           onRefreshLists={refresh}
         />

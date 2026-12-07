@@ -24,8 +24,10 @@ import useDebouncedCallback from "../../hooks/useDebouncedCallback";
 import useLoadData from "../../hooks/useLoadData";
 import usePaginatedData from "../../hooks/usePaginatedData";
 import useRouteMessage from "../../hooks/useRouteMessage";
+import useSessionUser from "../../hooks/useSessionUser";
 import { toPartyOptions } from "../../utils/documents";
 import { QUOTATION_STATUSES } from "../../utils/labels";
+import { isBranchScoped } from "../../utils/permissions";
 import { getBranches, getPurchaseQuotations, getSuppliers } from "./purchaseQuotationsApi";
 import QuotationsTable from "./components/QuotationsTable";
 
@@ -38,6 +40,9 @@ async function loadFilterLists() {
 }
 
 function PurchaseQuotations() {
+  // Branch scope (Week 5): a scoped user sees only his branch (the server filters): no branch filter, his warehouses.
+  const user = useSessionUser();
+  const branchScoped = isBranchScoped(user);
   const [successMessage, , hideSuccessMessage] = useRouteMessage();
 
   const { data: lists, loading: listsLoading, error: listsError, reload: reloadLists } = useLoadData(loadFilterLists);
@@ -101,13 +106,15 @@ function PurchaseQuotations() {
             emptyLabel="كل الموردين"
             placeholder="كل الموردين"
           />
-          <Select
-            label="الفرع"
-            value={filters.branchId}
-            onChange={(event) => setFilters({ branchId: event.target.value })}
-            options={branchOptions}
-            placeholder="كل الفروع"
-          />
+          {!branchScoped && (
+            <Select
+              label="الفرع"
+              value={filters.branchId}
+              onChange={(event) => setFilters({ branchId: event.target.value })}
+              options={branchOptions}
+              placeholder="كل الفروع"
+            />
+          )}
           <Select
             label="الحالة"
             value={filters.status}

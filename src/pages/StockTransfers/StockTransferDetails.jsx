@@ -6,6 +6,7 @@
 // (someone changed it meanwhile) or a post / cancel refused for stock → the Arabic message + a silent refresh, so the
 // buttons and the stock warning follow the real state.
 // A DRAFT warns before posting: lines that need more pieces than "من مخزن" has now (ترحيل disabled).
+// Branch scope (Week 5): a transfer from another branch (scoped user) is read only: no actions + a gray note.
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
@@ -21,6 +22,7 @@ import PageLink from "../../components/ui/PageLink";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useRouteMessage from "../../hooks/useRouteMessage";
+import useSessionUser from "../../hooks/useSessionUser";
 import { getShortLines } from "../../utils/documentStock";
 import { getDefaultCurrency } from "../../utils/documents";
 import { getErrorMessage, getLineError, isNotFoundError } from "../../utils/errors";
@@ -33,7 +35,7 @@ import {
   getWarehouseStock,
   postStockTransfer,
 } from "./stockTransfersApi";
-import { getTransferActions } from "./transferActions";
+import { OTHER_BRANCH_TEXT, getTransferActions, isOtherBranchTransfer } from "./transferActions";
 import TransferInfo from "./components/TransferInfo";
 import TransferLinesCard from "./components/TransferLinesCard";
 
@@ -50,8 +52,9 @@ async function loadStock(warehouseId) {
 }
 
 // The transfer (null = not found) + the default currency (its symbol: costs are in it) + the primary unit name of
-// every product ("= 24 قطعة") + the stock of a DRAFT's "من مخزن".
-async function loadDetails(id) {
+// every product ("= 24 قطعة") + the stock of a DRAFT's "من مخزن" (not for a read-only transfer of another branch:
+// its warehouse is not the user's → 404).
+async function loadDetails(id, user) {
   let transfer;
   try {
     transfer = await getStockTransfer(id);
@@ -62,7 +65,7 @@ async function loadDetails(id) {
   const [currencies, products, stockRows] = await Promise.all([
     getCurrencies(),
     getProducts(),
-    transfer.status === "DRAFT" ? loadStock(transfer.fromWarehouseId) : null,
+    transfer.status === "DRAFT" && !isOtherBranchTransfer(user, transfer) ? loadStock(transfer.fromWarehouseId) : null,
   ]);
   const primaryUnits = new Map(products.map((product) => [product.id, product.primaryItemUnit?.name ?? ""]));
   return { transfer, defaultCurrency: getDefaultCurrency(currencies), primaryUnits, stockRows };
@@ -71,13 +74,15 @@ async function loadDetails(id) {
 function StockTransferDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { data, loading, error, refreshError, reload, refresh, setData } = useLoadData(() => loadDetails(id), [id]);
+  const user = useSessionUser();
+  const { data, loading, error, refreshError, reload, refresh, setData } = useLoadData(() => loadDetails(id, user), [id]);
   const [successMessage, showSuccessMessage, hideSuccessMessage] = useRouteMessage();
   const [actionError, setActionError] = useState("");
   const [errorLineIndex, setErrorLineIndex] = useState(null);
 
   const transfer = data?.transfer ?? null;
   const ready = !loading && !error && transfer;
+  const readOnly = Boolean(ready) && isOtherBranchTransfer(user, transfer);
   const defaultSymbol = data?.defaultCurrency?.symbol || data?.defaultCurrency?.code || "";
   const shortLines =
     ready && transfer.status === "DRAFT" && data.stockRows ? getShortLines(transfer, data.stockRows) : [];
@@ -154,6 +159,11 @@ function StockTransferDetails() {
     }
     return (
       <>
+        {readOnly && (
+          <p className="mb-4 rounded-lg border border-slate-200 bg-slate-100 px-4 py-3 text-sm text-slate-600">
+            {OTHER_BRANCH_TEXT}
+          </p>
+        )}
         {shortLines.length > 0 && (
           <Alert type="warning" className="mb-4">
             الكمية المتاحة في «{transfer.fromWarehouse?.name}» الآن لا تكفي للبنود: {shortLines.join("، ")}. ترحيل
@@ -184,9 +194,10 @@ function StockTransferDetails() {
   ) : (
     "تحويل مخزني"
   );
-  const actions = ready
-    ? getTransferActions(transfer, shortText, { onPost: handlePost, onCancel: handleCancel, onDelete: handleDelete })
-    : [];
+  const actions =
+    ready && !readOnly
+      ? getTransferActions(transfer, shortText, { onPost: handlePost, onCancel: handleCancel, onDelete: handleDelete })
+      : [];
 
   return (
     <div>

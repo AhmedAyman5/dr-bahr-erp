@@ -15,6 +15,8 @@ import Select from "../../components/ui/Select";
 import SourceDocumentLink from "../../components/ui/SourceDocumentLink";
 import StackedCell from "../../components/ui/StackedCell";
 import useLoadData from "../../hooks/useLoadData";
+import useSessionUser from "../../hooks/useSessionUser";
+import { inScopeWarehouseId, scopedWarehouses } from "../../utils/branchScope";
 import { formatDate, formatMoney, formatQuantity, formatTime } from "../../utils/format";
 import { getMovementReason } from "../../utils/labels";
 import { getBranches, getInventories, getItemCard, getProducts } from "./itemCardApi";
@@ -127,14 +129,18 @@ function findMissing(productId, warehouseId, products, inventories) {
 }
 
 function ItemCard() {
+  const user = useSessionUser();
   const [searchParams, setSearchParams] = useSearchParams();
   const productId = searchParams.get("product") || "";
-  const warehouseId = searchParams.get("inventory") || "";
 
   const { data: lists, loading: listsLoading, error: listsError, reload: reloadLists } = useLoadData(loadLists);
   const products = lists?.products ?? [];
-  const inventories = lists?.inventories ?? [];
+  const allInventories = lists?.inventories ?? [];
   const branches = lists?.branches ?? [];
+  // Branch scope (Week 5): a scoped user chooses among his branch's warehouses only; a warehouse of another branch
+  // in the URL is ignored (no card: the server would answer 404).
+  const inventories = scopedWarehouses(user, allInventories);
+  const warehouseId = inScopeWarehouseId(user, allInventories, searchParams.get("inventory") || "");
 
   // Loaded again whenever the URL names another product / warehouse.
   const {

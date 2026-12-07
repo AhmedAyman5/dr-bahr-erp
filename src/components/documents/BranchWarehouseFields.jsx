@@ -2,6 +2,8 @@
 // warehouses only; a branch without warehouses shows "لا توجد مخازن في هذا الفرع" + a link. What a branch change does
 // to the warehouse (cleared, or the branch's only warehouse chosen) is up to the page (onBranchChange).
 // A saved branch / warehouse that is no longer active shows as "<name> (محذوف)" in gray.
+// Branch scope (Week 5): the page passes the SCOPED lists (utils/branchScope scopeFormLists); for a scoped user the
+// branch Select is shown disabled (his branch, preselected on a new form by the page's "only branch" rule).
 // Usage:
 //   <BranchWarehouseFields
 //     form={form} errors={errors}                         // form.branchId / form.warehouseId, errors of both
@@ -10,6 +12,8 @@
 //     disabled={saving}
 //     onBranchChange={changeBranch} onWarehouseChange={(warehouseId) => onChange({ warehouseId })}
 //   />
+import useSessionUser from "../../hooks/useSessionUser";
+import { isBranchScoped } from "../../utils/permissions";
 import PageLink from "../ui/PageLink";
 import Select from "../ui/Select";
 import { getBranchWarehouses, withMissing } from "../../utils/documents";
@@ -25,6 +29,7 @@ function BranchWarehouseFields({
   onBranchChange,
   onWarehouseChange,
 }) {
+  const branchLocked = isBranchScoped(useSessionUser());
   const branchOptions = withMissing(
     branches.map((branch) => ({ value: branch.id, label: branch.name })),
     form.branchId,
@@ -47,7 +52,7 @@ function BranchWarehouseFields({
         options={branchOptions.options}
         placeholder="اختر الفرع"
         error={errors.branchId}
-        readOnly={disabled}
+        readOnly={disabled || branchLocked}
         selectClassName={branchOptions.missing ? "text-slate-400" : ""}
       />
       <div>

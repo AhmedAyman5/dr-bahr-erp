@@ -75,9 +75,10 @@ function lineFromServer(line) {
 }
 
 // Starting values. entry = the saved entry (edit) or null (new: today, no branch, 2 empty rows).
-export function getInitialForm(entry) {
+// branchId = the branch of a NEW entry: "" (no branch), or a scoped user's own branch (Week 5: he must send it).
+export function getInitialForm(entry, branchId = "") {
   if (!entry) {
-    return { entryDate: todayDay(), description: "", branchId: "", lines: [newEntryLine(), newEntryLine()] };
+    return { entryDate: todayDay(), description: "", branchId, lines: [newEntryLine(), newEntryLine()] };
   }
   return {
     entryDate: toDay(entry.entryDate),

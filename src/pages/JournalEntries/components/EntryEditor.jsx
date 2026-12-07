@@ -15,8 +15,10 @@ import FormSaveBar from "../../../components/documents/FormSaveBar";
 import SaveErrorAlert from "../../../components/documents/SaveErrorAlert";
 import SectionCard from "../../../components/documents/SectionCard";
 import UnsavedChangesDialog from "../../../components/ui/UnsavedChangesDialog";
+import useSessionUser from "../../../hooks/useSessionUser";
 import useUnsavedChanges from "../../../hooks/useUnsavedChanges";
 import { getErrorMessage, getLineError } from "../../../utils/errors";
+import { isBranchScoped } from "../../../utils/permissions";
 import {
   CLEAR_LINE_ON_MISSING,
   CLEAR_ON_MISSING,
@@ -41,7 +43,9 @@ function EntryEditor({ entry, lists, onRefreshLists }) {
   const navigate = useNavigate();
   const isEdit = Boolean(entry);
 
-  const [initialForm] = useState(() => getInitialForm(entry));
+  // Branch scope (Week 5): a scoped user's new entry starts on his branch (always sent; the Select is locked).
+  const user = useSessionUser();
+  const [initialForm] = useState(() => getInitialForm(entry, isBranchScoped(user) ? (user.branchId ?? "") : ""));
   const [form, setForm] = useState(initialForm);
   const [invalidDate, setInvalidDate] = useState(false);
   const [errors, setErrors] = useState({});

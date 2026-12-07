@@ -8,7 +8,9 @@ import DateInput from "../../../components/ui/DateInput";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import Select from "../../../components/ui/Select";
 import Textarea from "../../../components/ui/Textarea";
+import useSessionUser from "../../../hooks/useSessionUser";
 import { getBranchWarehouses, toPartyOptions, withMissing } from "../../../utils/documents";
+import { isBranchScoped } from "../../../utils/permissions";
 import { NOTES_MAX } from "../quotationForm";
 import { PRICE_LEVELS } from "../../../utils/salesPrices";
 
@@ -24,6 +26,8 @@ function QuotationHeaderFields({
   onPriceLevelChange,
 }) {
   const customerOptions = toPartyOptions(lists.customers);
+  // Branch scope (Week 5): lists = his branch / warehouses only (the Form page); his branch is shown disabled.
+  const branchLocked = isBranchScoped(useSessionUser());
   const branches = withMissing(
     lists.branches.map((branch) => ({ value: branch.id, label: branch.name })),
     form.branchId,
@@ -73,7 +77,7 @@ function QuotationHeaderFields({
           options={branches.options}
           placeholder="اختر الفرع"
           error={errors.branchId}
-          readOnly={disabled}
+          readOnly={disabled || branchLocked}
           selectClassName={branches.missing ? "text-slate-400" : ""}
         />
         <div>

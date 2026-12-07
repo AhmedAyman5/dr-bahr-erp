@@ -5,6 +5,8 @@
 // The first page built on usePaginatedData + Pagination: the pattern for the Week 2 document lists.
 // Starting filters can come from a link: /stock-movements?product=<id>&inventory=<id>. The URL is read once;
 // the first filter change clears it, so the address bar never shows a filter that is no longer applied.
+// Branch scope (Week 5): a scoped user's warehouse filter lists only his branch's warehouses (the server shows only
+// those movements); a warehouse of another branch from the link is dropped once the lists are known ("كل المخازن").
 import { useSearchParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
 import ClearFiltersButton from "../../components/ui/ClearFiltersButton";
@@ -22,6 +24,8 @@ import StackedCell from "../../components/ui/StackedCell";
 import useDateRangeFilter from "../../hooks/useDateRangeFilter";
 import useLoadData from "../../hooks/useLoadData";
 import usePaginatedData from "../../hooks/usePaginatedData";
+import useSessionUser from "../../hooks/useSessionUser";
+import { inScopeWarehouseId, scopedWarehouses } from "../../utils/branchScope";
 import { formatDate, formatMoney, formatMoney4, formatQuantity, formatTime } from "../../utils/format";
 import { MOVEMENT_TYPES, getMovementReason } from "../../utils/labels";
 import { getBranches, getInventories, getProducts, getStockMovements } from "./stockMovementsApi";
@@ -127,18 +131,28 @@ async function loadFilterLists() {
 }
 
 function StockMovements() {
+  const user = useSessionUser();
   const [searchParams, setSearchParams] = useSearchParams();
-
-  const { data: lists, loading: listsLoading, error: listsError, reload: reloadLists } = useLoadData(loadFilterLists);
-  const products = lists?.products ?? [];
-  const inventories = lists?.inventories ?? [];
-  const branches = lists?.branches ?? [];
+  const linkWarehouseId = searchParams.get("inventory") || "";
 
   // Starting filters: from the link when there is one (used only on the first render).
   const { items, meta, filters, loading, error, reload, setPage, setPageSize, setFilters } = usePaginatedData(
     getStockMovements,
-    { ...NO_FILTERS, productId: searchParams.get("product") || "", warehouseId: searchParams.get("inventory") || "" },
+    { ...NO_FILTERS, productId: searchParams.get("product") || "", warehouseId: linkWarehouseId },
   );
+
+  // The filter lists. A link's warehouse of another branch (scoped user) is dropped as soon as they are known.
+  async function loadLists() {
+    const loaded = await loadFilterLists();
+    if (linkWarehouseId && !inScopeWarehouseId(user, loaded.inventories, linkWarehouseId)) {
+      changeFilters({ warehouseId: "" });
+    }
+    return loaded;
+  }
+  const { data: lists, loading: listsLoading, error: listsError, reload: reloadLists } = useLoadData(loadLists);
+  const products = lists?.products ?? [];
+  const inventories = scopedWarehouses(user, lists?.inventories ?? []);
+  const branches = lists?.branches ?? [];
 
   // The date range: nothing is sent while a date is half typed / impossible or the range ends before it starts
   // (the filters keep the last valid range) — hooks/useDateRangeFilter.
