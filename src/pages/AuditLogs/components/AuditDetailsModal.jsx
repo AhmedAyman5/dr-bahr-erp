@@ -6,7 +6,7 @@ import Modal from "../../../components/ui/Modal";
 import { InfoGrid, InfoItem } from "../../../components/documents/InfoGrid";
 import { formatDateTime } from "../../../utils/format";
 import { formatAuditChanges } from "../auditChanges";
-import { entityTypeLabel, isUnknownLogin } from "../auditLabels";
+import { entityTypeLabel, formatIp, isUnknownLogin } from "../auditLabels";
 import { ActionBadge, EntityCode, UnknownLoginText } from "./AuditLogsTable";
 
 const CHANGE_COLUMNS = [
@@ -77,8 +77,8 @@ function AuditDetailsModal({ line, branchName, permissionLabels, onClose }) {
           {isUnknownLogin(line) ? <UnknownLoginText line={line} /> : <EntityCode code={line.entityCode} />}
         </InfoItem>
         <InfoItem label="الفرع">{branchName}</InfoItem>
-        <InfoItem label="IP">
-          <bdi dir="ltr">{line.ip ?? "-"}</bdi>
+        <InfoItem label="عنوان الجهاز (IP)">
+          <bdi dir="ltr">{formatIp(line.ip)}</bdi>
         </InfoItem>
       </InfoGrid>
 

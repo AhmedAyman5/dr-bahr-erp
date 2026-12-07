@@ -1,5 +1,6 @@
-// The audit lines table (pages/AuditLogs), 5 columns + the details button so it fits 1280:
-// الوقت (+ "بواسطة <username>") · العملية (soft badge) · السجل (kind + code) · الفرع · IP.
+// The audit lines table (pages/AuditLogs), 4 columns + the details button so it fits 1280:
+// الوقت (+ "بواسطة <username>") · العملية (soft badge) · السجل (kind + code) · الفرع.
+// No IP column: behind Docker every line has the same bridge address; the details modal shows it.
 // A failed login with an unknown username (userId null): السجل = "اسم مستخدم غير موجود: <what was typed>".
 import { Eye } from "lucide-react";
 import Button from "../../../components/ui/Button";
@@ -70,15 +71,6 @@ function AuditLogsTable({ rows, findBranchName, onShowDetails }) {
         if (!row.branchId) return "-";
         return findBranchName(row.branchId) ?? <span className="text-slate-400">فرع محذوف</span>;
       },
-    },
-    {
-      key: "ip",
-      label: "IP",
-      render: (row) => (
-        <bdi dir="ltr" className="text-xs text-slate-500">
-          {row.ip ?? "-"}
-        </bdi>
-      ),
     },
   ];
 

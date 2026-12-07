@@ -68,3 +68,10 @@ const NEUTRAL_COLOR = "border-slate-200 bg-slate-100 text-slate-700";
 export function auditActionColor(action) {
   return ACTION_COLORS[action] ?? NEUTRAL_COLOR;
 }
+
+// The device address of a line, for the details only (no table column: behind Docker every line has the bridge
+// gateway). null / "" → "-"; an IPv4-mapped IPv6 "::ffff:172.18.0.1" → "172.18.0.1"; anything else as is.
+export function formatIp(ip) {
+  if (!ip) return "-";
+  return ip.startsWith("::ffff:") ? ip.slice("::ffff:".length) : ip;
+}

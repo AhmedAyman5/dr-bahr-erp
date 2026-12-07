@@ -1,8 +1,10 @@
 // Node-only checks of src/pages/AuditLogs/auditChanges.js (no page): every kind of "changes" of an audit line
 // (../backend/doc/week5/audit.txt "changes of an UPDATE" + its real examples). Dates are checked in ANY time zone:
 // a date-only value (midnight UTC) must stay its own day; a date-time is shown with formatDateTime.
+// + formatIp (auditLabels.js): the device address of the details modal.
 import { test, expect } from "@playwright/test";
 import { EMPTY_VALUE, formatAuditChanges, formatAuditValue } from "../src/pages/AuditLogs/auditChanges.js";
+import { formatIp } from "../src/pages/AuditLogs/auditLabels.js";
 import { formatDateTime } from "../src/utils/format.js";
 
 test("null / {} → empty (\"لا توجد تفاصيل إضافية\")", () => {
@@ -104,4 +106,12 @@ test('"permissions" { added, removed } → Arabic labels when known, else the ke
 
 test("an unknown plain value the backend may add later → \"<label>: <value>\"", () => {
   expect(formatAuditChanges({ quantity: 5 }).notes).toEqual(["الكمية: 5"]);
+});
+
+test('formatIp: null / "" → "-", "::ffff:" stripped (IPv4-mapped), any other value as is', () => {
+  expect(formatIp(null)).toBe("-");
+  expect(formatIp("")).toBe("-");
+  expect(formatIp("::ffff:172.18.0.1")).toBe("172.18.0.1");
+  expect(formatIp("::1")).toBe("::1");
+  expect(formatIp("10.0.0.5")).toBe("10.0.0.5");
 });
