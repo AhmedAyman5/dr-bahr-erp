@@ -5,6 +5,7 @@
 // only by making ANOTHER currency the default ("اجعلها أساسية" → the old one loses it by itself).
 import { useState } from "react";
 import { Pencil, Plus, Star, Trash2 } from "lucide-react";
+import AuditLogButton from "../../components/documents/AuditLogButton";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
@@ -196,6 +197,7 @@ function Currencies() {
                 >
                   <Pencil size={16} />
                 </Button>
+                <AuditLogButton entityType="Currency" record={currency} icon label={`السجل — ${currency.name}`} />
                 {/* The default currency: no "make default" and no delete. */}
                 {!currency.isDefault && (
                   <>

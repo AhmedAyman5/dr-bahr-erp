@@ -4,11 +4,11 @@
 //   invoices). ?invoice=<id> or edit: the fixed invoice (a link) + its customer, read only.
 // - Then a read-only box with what comes from the invoice (branch, warehouse, date, currency, discount, tax).
 // - تاريخ المرتجع* · سبب الإرجاع (quick chips fill it) · ملاحظات.
-import { Link } from "react-router-dom";
 import { InfoItem } from "../../../components/documents/InfoGrid";
 import SectionCard from "../../../components/documents/SectionCard";
 import DateInput from "../../../components/ui/DateInput";
 import Input from "../../../components/ui/Input";
+import PageLink from "../../../components/ui/PageLink";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import Textarea from "../../../components/ui/Textarea";
 import { formatDay, formatMoney, formatNumber } from "../../../utils/format";
@@ -113,9 +113,9 @@ function ReturnHeaderFields({
           <div>
             <ReadOnlyField label="فاتورة البيع">
               {code ? (
-                <Link to={`/sales-invoices/${form.salesInvoiceId}`} dir="ltr" className="font-medium text-primary hover:underline">
+                <PageLink to={`/sales-invoices/${form.salesInvoiceId}`} dir="ltr" className="font-medium text-primary hover:underline">
                   {code}
-                </Link>
+                </PageLink>
               ) : (
                 "—"
               )}

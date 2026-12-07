@@ -1,6 +1,7 @@
 // Customers (العملاء) — list + add / edit / delete. Same structure as pages/Branches.
 import { useState } from "react";
 import { FileText, HandCoins, Pencil, Plus, Trash2 } from "lucide-react";
+import AuditLogButton from "../../components/documents/AuditLogButton";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import BalanceCell from "../../components/ui/BalanceCell";
@@ -11,11 +12,15 @@ import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
 import SearchInput from "../../components/ui/SearchInput";
+import StackedCell from "../../components/ui/StackedCell";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
+import useSessionUser from "../../hooks/useSessionUser";
+import { canOpenAnyPage } from "../../routes/pagePermissions";
 import { getErrorMessage } from "../../utils/errors";
 import { formatMoney } from "../../utils/format";
 import { getBalanceSide } from "../../utils/labels";
+import { hasPermission } from "../../utils/permissions";
 import { deleteCustomer, getCustomers } from "./customersApi";
 import CustomerFormModal from "./components/CustomerFormModal";
 
@@ -23,9 +28,18 @@ import CustomerFormModal from "./components/CustomerFormModal";
 // The opening balance shows the amount + "مدين" / "دائن" and its meaning (see BalanceCell).
 const COLUMNS = [
   { key: "code", label: "الكود" },
-  // A long name (and the "الحد الائتماني" header) wraps: with the 4 row actions the table must still fit 1280px.
-  { key: "name", label: "الاسم", render: (row) => <span className="block max-w-32 whitespace-normal">{row.name}</span> },
-  { key: "phone", label: "الهاتف", render: (row) => (row.phone ? <span dir="ltr">{row.phone}</span> : "-") },
+  // The phone is stacked under the name and a long name (and the "الحد الائتماني" header) wraps: with the 5 row
+  // actions the table must still fit 1280px.
+  {
+    key: "name",
+    label: "الاسم / الهاتف",
+    render: (row) => (
+      <StackedCell
+        main={<span className="block max-w-40 whitespace-normal">{row.name}</span>}
+        sub={row.phone && <span dir="ltr">{row.phone}</span>}
+      />
+    ),
+  },
   {
     key: "creditLimit",
     label: <span className="block max-w-16 whitespace-normal">الحد الائتماني</span>,
@@ -72,6 +86,13 @@ function Customers() {
   // List: loaded on mount. reload() = retry (shows LoadingState), refresh() = silent (after add / edit / delete).
   const { data, loading, error, refreshError, reload, refresh } = useLoadData(getCustomers);
   const customers = data ?? [];
+
+  // Week 5: add / edit / delete need customers.manage; the link buttons (كشف حساب, سند قبض, السجل) hide
+  // themselves when their page is refused (Button `to`). No row action left (e.g. عرض فقط) → no actions column.
+  const user = useSessionUser();
+  const canManage = hasPermission(user, "customers.manage");
+  const hasRowActions =
+    canManage || canOpenAnyPage(user, ["/customers/x/statement", "/receipt-vouchers/new", "/audit-logs"]);
   const [search, setSearch] = useState("");
 
   // Messages after an action (the success message hides by itself)
@@ -129,6 +150,56 @@ function Customers() {
 
   const filteredCustomers = customers.filter((customer) => matchesSearch(customer, search));
 
+  // كشف حساب · سند · تعديل · السجل · حذف (the links hide themselves when their page is refused).
+  function renderRowActions(customer) {
+    return (
+      <>
+        <Button
+          variant="ghost"
+          size="icon"
+          to={`/customers/${customer.id}/statement`}
+          title="كشف حساب"
+          aria-label={`كشف حساب ${customer.name}`}
+        >
+          <FileText size={16} />
+        </Button>
+        {/* A new receipt voucher (سند قبض) with this customer chosen. */}
+        <Button
+          variant="ghost"
+          size="icon"
+          to={`/receipt-vouchers/new?customer=${customer.id}`}
+          title="سند قبض"
+          aria-label={`سند قبض من ${customer.name}`}
+        >
+          <HandCoins size={16} />
+        </Button>
+        {canManage && (
+          <Button
+            variant="ghost"
+            size="icon"
+            title="تعديل"
+            aria-label={`تعديل ${customer.name}`}
+            onClick={() => openEdit(customer)}
+          >
+            <Pencil size={16} />
+          </Button>
+        )}
+        <AuditLogButton entityType="Customer" record={customer} icon label={`السجل — ${customer.name}`} />
+        {canManage && (
+          <Button
+            variant="danger-ghost"
+            size="icon"
+            title="حذف"
+            aria-label={`حذف ${customer.name}`}
+            onClick={() => setCustomerToDelete(customer)}
+          >
+            <Trash2 size={16} />
+          </Button>
+        )}
+      </>
+    );
+  }
+
   function renderContent() {
     if (loading) return <LoadingState message="جارٍ تحميل العملاء..." />;
     if (error) return <ErrorState message={error} onRetry={reload} />;
@@ -137,10 +208,12 @@ function Customers() {
         <EmptyState
           message="لا يوجد عملاء بعد"
           action={
-            <Button onClick={openAdd}>
-              <Plus size={18} />
-              إضافة عميل
-            </Button>
+            canManage && (
+              <Button onClick={openAdd}>
+                <Plus size={18} />
+                إضافة عميل
+              </Button>
+            )
           }
         />
       );
@@ -163,47 +236,7 @@ function Customers() {
           <DataTable
             columns={COLUMNS}
             rows={filteredCustomers}
-            renderActions={(customer) => (
-              <>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  to={`/customers/${customer.id}/statement`}
-                  title="كشف حساب"
-                  aria-label={`كشف حساب ${customer.name}`}
-                >
-                  <FileText size={16} />
-                </Button>
-                {/* A new receipt voucher (سند قبض) with this customer chosen. */}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  to={`/receipt-vouchers/new?customer=${customer.id}`}
-                  title="سند قبض"
-                  aria-label={`سند قبض من ${customer.name}`}
-                >
-                  <HandCoins size={16} />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  title="تعديل"
-                  aria-label={`تعديل ${customer.name}`}
-                  onClick={() => openEdit(customer)}
-                >
-                  <Pencil size={16} />
-                </Button>
-                <Button
-                  variant="danger-ghost"
-                  size="icon"
-                  title="حذف"
-                  aria-label={`حذف ${customer.name}`}
-                  onClick={() => setCustomerToDelete(customer)}
-                >
-                  <Trash2 size={16} />
-                </Button>
-              </>
-            )}
+            renderActions={hasRowActions ? renderRowActions : undefined}
           />
         )}
       </>
@@ -216,10 +249,12 @@ function Customers() {
         title="العملاء"
         subtitle="بيانات العملاء والحدود الائتمانية"
         action={
-          <Button onClick={openAdd}>
-            <Plus size={18} />
-            إضافة عميل
-          </Button>
+          canManage && (
+            <Button onClick={openAdd}>
+              <Plus size={18} />
+              إضافة عميل
+            </Button>
+          )
         }
       />
 

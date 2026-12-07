@@ -28,7 +28,8 @@ import {
 } from "./helpers";
 
 // Column order in the table.
-const COL = { code: 0, name: 1, category: 2, unit: 3, quantity: 4, costPrice: 5 };
+// The category is the gray line under the product name (StackedCell).
+const COL = { code: 0, name: 1, unit: 2, quantity: 3, costPrice: 4 };
 const LOW_STOCK = "أقل من حد الطلب";
 
 // The table row that contains this text.
@@ -295,7 +296,7 @@ test.describe("with backend", () => {
 
     const cells = rowWith(page, newProduct.name).getByRole("cell");
     await expect(cells.nth(COL.code)).toHaveText(newProduct.code);
-    await expect(cells.nth(COL.category)).toHaveText(category.name);
+    await expect(cells.nth(COL.name)).toHaveText(`${newProduct.name}${category.name}`);
     await expect(cells.nth(COL.unit)).toHaveText(unit.name);
     await expect(cells.nth(COL.quantity)).toHaveText("100.1234");
     await expect(cells.nth(COL.costPrice)).toHaveText("12.50");

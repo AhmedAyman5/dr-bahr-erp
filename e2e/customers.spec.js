@@ -23,7 +23,8 @@ import {
 } from "./helpers";
 
 // Column order in the table.
-const COL = { code: 0, name: 1, phone: 2, creditLimit: 3, openingBalance: 4 };
+// The phone is the gray line under the name (StackedCell): no phone → no second line.
+const COL = { code: 0, name: 1, creditLimit: 2, openingBalance: 3 };
 
 // The table row that contains this text.
 function rowWith(page, text) {
@@ -120,7 +121,7 @@ test.describe("with backend", () => {
     await expect(row).toHaveCount(1);
     const cells = row.getByRole("cell");
     await expect(cells.nth(COL.code)).toHaveText(/^CUS-\d+$/);
-    await expect(cells.nth(COL.phone)).toHaveText("01001234567");
+    await expect(cells.nth(COL.name).locator("[dir=ltr]")).toHaveText("01001234567");
     await expect(cells.nth(COL.creditLimit)).toHaveText("1,500.00");
     await expectBalanceCell(cells.nth(COL.openingBalance), "1,234,567.50", "مدين", "على العميل لنا");
 
@@ -149,7 +150,7 @@ test.describe("with backend", () => {
     await expect(cells.nth(COL.creditLimit)).toHaveText("0.00");
     // 0 → the amount only, no مدين / دائن badge.
     await expectBalanceCell(cells.nth(COL.openingBalance), "0.00");
-    await expect(cells.nth(COL.phone)).toHaveText("-");
+    await expect(cells.nth(COL.name).locator("[dir=ltr]")).toHaveCount(0);
   });
 
   test("opening balance −250.50 → 250.50 دائن (للعميل علينا); +100 → مدين (على العميل لنا)", async ({ page }) => {
@@ -316,7 +317,7 @@ test.describe("with backend", () => {
     await expect(page.getByRole("alert").filter({ hasText: "تم تعديل العميل بنجاح" })).toBeVisible();
     const cells = rowWith(page, newName).getByRole("cell");
     await expect(cells.nth(COL.code)).toHaveText(customer.code);
-    await expect(cells.nth(COL.phone)).toHaveText("-");
+    await expect(cells.nth(COL.name).locator("[dir=ltr]")).toHaveCount(0);
     await expect(cells.nth(COL.creditLimit)).toHaveText("20,000.75");
     await expectBalanceCell(cells.nth(COL.openingBalance), "1,500.50", "مدين", "على العميل لنا");
     await expect(rowWith(page, customer.name)).toHaveCount(0);
@@ -494,7 +495,7 @@ test.describe("mocked API", () => {
 
       const cells = rowWith(page, "عميل وهمي").getByRole("cell");
       await expect(cells.nth(COL.code)).toHaveText("CUS-000001");
-      await expect(cells.nth(COL.phone)).toHaveText("-");
+      await expect(cells.nth(COL.name).locator("[dir=ltr]")).toHaveCount(0);
       await expect(cells.nth(COL.creditLimit)).toHaveText("1,500.00");
       await expectBalanceCell(cells.nth(COL.openingBalance), "250.50", "دائن", "للعميل علينا");
       await expect(page.getByText("عدد العملاء: 1")).toBeVisible();
@@ -605,8 +606,9 @@ test.describe("mocked API", () => {
       );
       await page.goto("/customers");
       await expect(page.getByRole("columnheader", { name: "الرصيد", exact: true })).toBeVisible();
-      await expectBalanceCell(rowWith(page, "صيدلية الشفاء").getByRole("cell").nth(5), "150.50", "مدين", "على العميل لنا");
-      await expectBalanceCell(rowWith(page, "صيدلية النور").getByRole("cell").nth(5), "80.00", "دائن", "للعميل علينا");
+      // The last data column (the phone is under the name: 5 columns, الرصيد = index 4).
+      await expectBalanceCell(rowWith(page, "صيدلية الشفاء").getByRole("cell").nth(4), "150.50", "مدين", "على العميل لنا");
+      await expectBalanceCell(rowWith(page, "صيدلية النور").getByRole("cell").nth(4), "80.00", "دائن", "للعميل علينا");
 
       const texts = [
         "لا يمكن حذف العميل لأن عليه سندات قبض / صرف",

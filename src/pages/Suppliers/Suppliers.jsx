@@ -1,6 +1,7 @@
 // Suppliers (الموردين) — list + add / edit / delete. Same structure as pages/Branches.
 import { useState } from "react";
 import { Banknote, FileText, Pencil, Plus, Trash2 } from "lucide-react";
+import AuditLogButton from "../../components/documents/AuditLogButton";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import BalanceCell from "../../components/ui/BalanceCell";
@@ -14,9 +15,12 @@ import SearchInput from "../../components/ui/SearchInput";
 import StackedCell from "../../components/ui/StackedCell";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
+import useSessionUser from "../../hooks/useSessionUser";
+import { canOpenAnyPage } from "../../routes/pagePermissions";
 import { getErrorMessage } from "../../utils/errors";
 import { formatMoney } from "../../utils/format";
 import { getBalanceSide } from "../../utils/labels";
+import { hasPermission } from "../../utils/permissions";
 import { deleteSupplier, getSuppliers } from "./suppliersApi";
 import SupplierFormModal from "./components/SupplierFormModal";
 
@@ -28,19 +32,19 @@ function renderContact(row) {
   return (
     <StackedCell
       main={row.phone ? <span dir="ltr">{row.phone}</span> : "-"}
-      sub={row.email && <span dir="ltr" className="block max-w-40 break-all">{row.email}</span>}
+      sub={row.email && <span dir="ltr" className="block max-w-36 break-all">{row.email}</span>}
     />
   );
 }
 
 const COLUMNS = [
   { key: "code", label: "الكود" },
-  // A long name (and e-mail) wraps: with the 4 row actions the table must still fit 1280px.
+  // A long name (and e-mail) wraps: with the 5 row actions the table must still fit 1280px.
   {
     key: "name",
     label: "الاسم",
     render: (row) => (
-      <StackedCell main={<span className="block max-w-40 whitespace-normal">{row.name}</span>} sub={row.contactPerson} />
+      <StackedCell main={<span className="block max-w-32 whitespace-normal">{row.name}</span>} sub={row.contactPerson} />
     ),
   },
   { key: "contact", label: "الهاتف / البريد", render: renderContact },
@@ -84,6 +88,13 @@ function Suppliers() {
   // List: loaded on mount. reload() = retry (shows LoadingState), refresh() = silent (after add / edit / delete).
   const { data, loading, error, refreshError, reload, refresh } = useLoadData(getSuppliers);
   const suppliers = data ?? [];
+
+  // Week 5: add / edit / delete need suppliers.manage; the link buttons (كشف حساب, سند صرف, السجل) hide
+  // themselves when their page is refused (Button `to`). No row action left (e.g. عرض فقط) → no actions column.
+  const user = useSessionUser();
+  const canManage = hasPermission(user, "suppliers.manage");
+  const hasRowActions =
+    canManage || canOpenAnyPage(user, ["/suppliers/x/statement", "/payment-vouchers/new", "/audit-logs"]);
   const [search, setSearch] = useState("");
 
   // Messages after an action (the success message hides by itself)
@@ -141,6 +152,56 @@ function Suppliers() {
 
   const filteredSuppliers = suppliers.filter((supplier) => matchesSearch(supplier, search));
 
+  // كشف حساب · سند · تعديل · السجل · حذف (the links hide themselves when their page is refused).
+  function renderRowActions(supplier) {
+    return (
+      <>
+        <Button
+          variant="ghost"
+          size="icon"
+          to={`/suppliers/${supplier.id}/statement`}
+          title="كشف حساب"
+          aria-label={`كشف حساب ${supplier.name}`}
+        >
+          <FileText size={16} />
+        </Button>
+        {/* A new payment voucher (سند صرف) with this supplier chosen. */}
+        <Button
+          variant="ghost"
+          size="icon"
+          to={`/payment-vouchers/new?supplier=${supplier.id}`}
+          title="سند صرف"
+          aria-label={`سند صرف إلى ${supplier.name}`}
+        >
+          <Banknote size={16} />
+        </Button>
+        {canManage && (
+          <Button
+            variant="ghost"
+            size="icon"
+            title="تعديل"
+            aria-label={`تعديل ${supplier.name}`}
+            onClick={() => openEdit(supplier)}
+          >
+            <Pencil size={16} />
+          </Button>
+        )}
+        <AuditLogButton entityType="Supplier" record={supplier} icon label={`السجل — ${supplier.name}`} />
+        {canManage && (
+          <Button
+            variant="danger-ghost"
+            size="icon"
+            title="حذف"
+            aria-label={`حذف ${supplier.name}`}
+            onClick={() => setSupplierToDelete(supplier)}
+          >
+            <Trash2 size={16} />
+          </Button>
+        )}
+      </>
+    );
+  }
+
   function renderContent() {
     if (loading) return <LoadingState message="جارٍ تحميل الموردين..." />;
     if (error) return <ErrorState message={error} onRetry={reload} />;
@@ -149,10 +210,12 @@ function Suppliers() {
         <EmptyState
           message="لا يوجد موردين بعد"
           action={
-            <Button onClick={openAdd}>
-              <Plus size={18} />
-              إضافة مورد
-            </Button>
+            canManage && (
+              <Button onClick={openAdd}>
+                <Plus size={18} />
+                إضافة مورد
+              </Button>
+            )
           }
         />
       );
@@ -175,47 +238,7 @@ function Suppliers() {
           <DataTable
             columns={COLUMNS}
             rows={filteredSuppliers}
-            renderActions={(supplier) => (
-              <>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  to={`/suppliers/${supplier.id}/statement`}
-                  title="كشف حساب"
-                  aria-label={`كشف حساب ${supplier.name}`}
-                >
-                  <FileText size={16} />
-                </Button>
-                {/* A new payment voucher (سند صرف) with this supplier chosen. */}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  to={`/payment-vouchers/new?supplier=${supplier.id}`}
-                  title="سند صرف"
-                  aria-label={`سند صرف إلى ${supplier.name}`}
-                >
-                  <Banknote size={16} />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  title="تعديل"
-                  aria-label={`تعديل ${supplier.name}`}
-                  onClick={() => openEdit(supplier)}
-                >
-                  <Pencil size={16} />
-                </Button>
-                <Button
-                  variant="danger-ghost"
-                  size="icon"
-                  title="حذف"
-                  aria-label={`حذف ${supplier.name}`}
-                  onClick={() => setSupplierToDelete(supplier)}
-                >
-                  <Trash2 size={16} />
-                </Button>
-              </>
-            )}
+            renderActions={hasRowActions ? renderRowActions : undefined}
           />
         )}
       </>
@@ -228,10 +251,12 @@ function Suppliers() {
         title="الموردين"
         subtitle="بيانات الموردين والأرصدة الافتتاحية"
         action={
-          <Button onClick={openAdd}>
-            <Plus size={18} />
-            إضافة مورد
-          </Button>
+          canManage && (
+            <Button onClick={openAdd}>
+              <Plus size={18} />
+              إضافة مورد
+            </Button>
+          )
         }
       />
 

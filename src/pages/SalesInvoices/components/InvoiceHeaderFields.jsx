@@ -9,10 +9,10 @@
 // A saved customer / branch / warehouse that is no longer active (deleted) stays visible as "<name> (محذوف)"
 // in gray (names from the invoice); saving then explains it (DOES_NOT_EXIST).
 import { useId } from "react";
-import { Link } from "react-router-dom";
 import BranchWarehouseFields from "../../../components/documents/BranchWarehouseFields";
 import SectionCard from "../../../components/documents/SectionCard";
 import DateInput from "../../../components/ui/DateInput";
+import PageLink from "../../../components/ui/PageLink";
 import RadioCards from "../../../components/ui/RadioCards";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import Select from "../../../components/ui/Select";
@@ -170,9 +170,9 @@ function InvoiceHeaderFields({
           {lists.currencies.length === 0 && (
             <p className="mt-1 text-xs text-amber-700">
               لا توجد عملات.{" "}
-              <Link to="/currencies" className="font-medium underline">
+              <PageLink to="/currencies" className="font-medium underline" fallback={null}>
                 صفحة العملات
-              </Link>
+              </PageLink>
             </p>
           )}
         </div>

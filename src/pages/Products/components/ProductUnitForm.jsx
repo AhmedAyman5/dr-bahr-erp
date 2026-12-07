@@ -1,9 +1,9 @@
 // The add / edit fields of one product unit ("1 كرتونة = 24 قطعة"), shown INSIDE ProductUnitsModal
 // (form view). Only the fields: the form state, validation and saving live in ProductUnitsModal,
 // because the modal needs them for its footer buttons and its unsaved-changes check.
-import { Link } from "react-router-dom";
 import Alert from "../../../components/ui/Alert";
 import Input from "../../../components/ui/Input";
+import PageLink from "../../../components/ui/PageLink";
 import Select from "../../../components/ui/Select";
 import { formatMoney, formatNumber } from "../../../utils/format";
 
@@ -38,9 +38,9 @@ function ProductUnitForm({
       ) : noUnitsLeft ? (
         <Alert type="warning" className="sm:col-span-2">
           كل الوحدات مضافة لهذا الصنف. أضف وحدة جديدة من صفحة الوحدات أولاً.{" "}
-          <Link to="/units" className="font-medium text-primary underline hover:text-primary-hover">
+          <PageLink to="/units" className="font-medium text-primary underline hover:text-primary-hover" fallback={null}>
             صفحة الوحدات
-          </Link>
+          </PageLink>
         </Alert>
       ) : (
         <Select

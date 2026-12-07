@@ -7,7 +7,7 @@
 //       onProductMissing={handleProductMissing} />
 //   )}
 //   onProductMissing() = the product was deleted meanwhile (404): the page closes the modal,
-//   refreshes its list and shows "الصنف غير موجود أو محذوف".
+//   refreshes its list and shows "الصنف غير موجود أو محذوف". canManage={false} (no products.manage) = the list only.
 //
 // One modal, two views (never a modal on top of a modal):
 // - list (components/ProductUnitsList): the primary unit first (badge "أساسية", read-only), then the other units
@@ -43,7 +43,7 @@ function isNotFound(err) {
   return err?.response?.data?.code === "NOT_FOUND";
 }
 
-function ProductUnitsModal({ product, onClose, onProductMissing }) {
+function ProductUnitsModal({ product, canManage = true, onClose, onProductMissing }) {
   // The product's units (primary first) + the item units (for the unit Select), loaded together.
   // A 404 here = the product was deleted meanwhile → the page closes the modal.
   const { data, loading, error, refreshError, reload, refresh } = useLoadData(async () => {
@@ -275,6 +275,7 @@ function ProductUnitsModal({ product, onClose, onProductMissing }) {
             loading={loading}
             error={error}
             onRetry={reload}
+            readOnly={!canManage}
             onAdd={() => openForm(null)}
             onEdit={openForm}
             onDelete={setUnitToDelete}

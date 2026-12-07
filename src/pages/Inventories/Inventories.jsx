@@ -2,8 +2,8 @@
 // Every warehouse belongs to a branch; the API returns only branchId, so the branch
 // names come from the branches list (loaded together with the warehouses).
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import AuditLogButton from "../../components/documents/AuditLogButton";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
@@ -12,6 +12,7 @@ import DataTable from "../../components/ui/DataTable";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
+import PageLink from "../../components/ui/PageLink";
 import SearchInput from "../../components/ui/SearchInput";
 import Select from "../../components/ui/Select";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
@@ -170,6 +171,7 @@ function Inventories() {
                 >
                   <Pencil size={16} />
                 </Button>
+                <AuditLogButton entityType="Inventory" record={inventory} entityCode={inventory.name} icon label={`السجل — ${inventory.name}`} />
                 <Button
                   variant="danger-ghost"
                   size="icon"
@@ -194,9 +196,9 @@ function Inventories() {
       {noBranches && (
         <Alert type="warning" className="mb-4">
           لإضافة مخزن يجب إضافة فرع أولاً.{" "}
-          <Link to="/branches" className="font-medium text-primary underline hover:text-primary-hover">
+          <PageLink to="/branches" className="font-medium text-primary underline hover:text-primary-hover" fallback={null}>
             إضافة فرع
-          </Link>
+          </PageLink>
         </Alert>
       )}
       {successMessage && (

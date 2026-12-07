@@ -2,9 +2,9 @@
 //   الحساب ("<code> — <name>" → its ledger; the type under it) · حركة مدينة · حركة دائنة · رصيد مدين · رصيد دائن
 //   (0 → empty) + a last row "الإجمالي" with the server's 4 totals (always shown, bold).
 // Usage: <TrialBalanceTable trialBalance={data} />
-import { Link } from "react-router-dom";
 import AmountCell from "../../../components/ui/AmountCell";
 import DataTable from "../../../components/ui/DataTable";
+import PageLink from "../../../components/ui/PageLink";
 import StackedCell from "../../../components/ui/StackedCell";
 import { ACCOUNT_TYPES, getLabel } from "../../../utils/labels";
 
@@ -17,12 +17,12 @@ function renderAccount(row) {
   return (
     <StackedCell
       main={
-        <Link
+        <PageLink
           to={`/accounts/${row.accountId}/ledger`}
           className="rounded font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           <span dir="ltr">{row.code}</span> — {row.name}
-        </Link>
+        </PageLink>
       }
       sub={getLabel(ACCOUNT_TYPES, row.type)}
     />

@@ -4,6 +4,7 @@
 import { Link } from "react-router-dom";
 import DocumentRowActions from "../../../components/documents/DocumentRowActions";
 import DataTable from "../../../components/ui/DataTable";
+import PageLink from "../../../components/ui/PageLink";
 import StackedCell from "../../../components/ui/StackedCell";
 import StatusBadge from "../../../components/ui/StatusBadge";
 import { formatDay, formatMoney } from "../../../utils/format";
@@ -25,13 +26,13 @@ const COLUMNS = [
           row.salesInvoice ? (
             <>
               فاتورة{" "}
-              <Link
+              <PageLink
                 to={`/sales-invoices/${row.salesInvoice.id}`}
                 dir="ltr"
                 className="font-medium text-primary hover:underline"
               >
                 {row.salesInvoice.code}
-              </Link>
+              </PageLink>
             </>
           ) : null
         }

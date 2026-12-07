@@ -4,6 +4,7 @@
 //   a reversing entry (isReversal) can't be cancelled.
 // A plain function: the page passes what the buttons do.
 // → the `actions` of components/documents/DocumentActions.
+// Week 5: each action carries its permission key(s) (week5flow §6.6); DocumentActions hides it without them.
 import { Pencil, Send, Trash2, XCircle } from "lucide-react";
 
 // handlers = { onPost(), onCancel(), onDelete() }
@@ -12,6 +13,7 @@ export function getEntryActions(entry, { onPost, onCancel, onDelete }) {
 
   const edit = {
     key: "edit",
+    permission: "journal-entries.create",
     label: "تعديل",
     icon: Pencil,
     variant: "secondary",
@@ -19,6 +21,7 @@ export function getEntryActions(entry, { onPost, onCancel, onDelete }) {
   };
   const post = {
     key: "post",
+    permission: "journal-entries.post",
     label: "ترحيل",
     icon: Send,
     variant: "primary",
@@ -32,6 +35,7 @@ export function getEntryActions(entry, { onPost, onCancel, onDelete }) {
   };
   const remove = {
     key: "delete",
+    permission: "journal-entries.create",
     label: "حذف",
     icon: Trash2,
     variant: "danger-ghost",
@@ -44,6 +48,7 @@ export function getEntryActions(entry, { onPost, onCancel, onDelete }) {
   };
   const cancel = {
     key: "cancel",
+    permission: "journal-entries.cancel",
     label: "إلغاء القيد",
     icon: XCircle,
     variant: "danger-ghost",

@@ -3,10 +3,10 @@
 // invoice = { code, status } of that invoice, { deleted: true } when it is gone (404), or null.
 // "الفاتورة محذوفة" is only an old-data fallback: deleting a converted DRAFT invoice puts the quotation back to
 // ACCEPTED (no invoice link left).
-import { Link } from "react-router-dom";
 import AuditInfo from "../../../components/documents/AuditInfo";
 import { InfoGrid, InfoItem } from "../../../components/documents/InfoGrid";
 import SectionCard from "../../../components/documents/SectionCard";
+import PageLink from "../../../components/ui/PageLink";
 import StackedCell from "../../../components/ui/StackedCell";
 import StatusBadge from "../../../components/ui/StatusBadge";
 import { formatDay } from "../../../utils/format";
@@ -17,13 +17,13 @@ function QuotationInfo({ quotation, invoice }) {
     if (invoice.deleted) return <span className="text-slate-400">الفاتورة محذوفة</span>;
     return (
       <span className="inline-flex items-center gap-2">
-        <Link
+        <PageLink
           to={`/sales-invoices/${quotation.convertedToInvoiceId}`}
           dir="ltr"
           className="font-medium text-primary hover:underline"
         >
           {invoice.code}
-        </Link>
+        </PageLink>
         <StatusBadge status={invoice.status} />
       </span>
     );

@@ -9,9 +9,10 @@
 // a silent refresh: the duplicate warning names it). Every status shows the supplier's current balance.
 // A POSTED invoice with a remaining amount: "سداد" → a new payment voucher for its supplier (no amount prefilled).
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { HandCoins } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
+import AuditLogButton from "../../components/documents/AuditLogButton";
 import DocumentActions from "../../components/documents/DocumentActions";
 import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
 import TotalsBox from "../../components/documents/TotalsBox";
@@ -20,6 +21,7 @@ import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
+import PageLink from "../../components/ui/PageLink";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useRouteMessage from "../../hooks/useRouteMessage";
@@ -185,9 +187,9 @@ function PurchaseInvoiceDetails() {
         {missingExpiry.length > 0 && (
           <Alert type="warning" className="mb-4">
             أدخل تاريخ الصلاحية للبنود: {missingExpiry.join("، ")} قبل الترحيل.{" "}
-            <Link to={`/purchase-invoices/${invoice.id}/edit`} className="font-medium underline">
+            <PageLink to={`/purchase-invoices/${invoice.id}/edit`} className="font-medium underline" fallback={null}>
               تعديل الفاتورة
-            </Link>
+            </PageLink>
           </Alert>
         )}
         {data.duplicate && (
@@ -255,6 +257,7 @@ function PurchaseInvoiceDetails() {
             <>
               <DocumentActions key={invoice.status} actions={actions} />
               <DocumentEntriesButton sourceType="PI" document={invoice} />
+              <AuditLogButton entityType="PurchaseInvoice" record={invoice} />
               {invoice.status === "POSTED" && Number(invoice.remainingAmount) > 0 && (
                 <Button
                   variant="secondary"

@@ -4,6 +4,7 @@
 import { Link } from "react-router-dom";
 import DocumentRowActions from "../../../components/documents/DocumentRowActions";
 import DataTable from "../../../components/ui/DataTable";
+import PageLink from "../../../components/ui/PageLink";
 import StackedCell from "../../../components/ui/StackedCell";
 import StatusBadge from "../../../components/ui/StatusBadge";
 import { formatDay, formatMoney } from "../../../utils/format";
@@ -38,13 +39,13 @@ const COLUMNS = [
         main={<span className="block max-w-32 whitespace-normal">{row.supplier?.name ?? "-"}</span>}
         sub={
           row.purchaseInvoice ? (
-            <Link
+            <PageLink
               to={`/purchase-invoices/${row.purchaseInvoice.id}`}
               dir="ltr"
               className="font-medium text-primary hover:underline"
             >
               {row.purchaseInvoice.code}
-            </Link>
+            </PageLink>
           ) : (
             "بدون فاتورة"
           )

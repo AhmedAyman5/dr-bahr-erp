@@ -2,11 +2,11 @@
 // currency (+ the exchange rate of another currency), the quotation it came from, who did what, notes.
 // defaultCurrency = the company's default currency (its symbol after the exchange rate).
 // supplier = GET /supplier/:id (Week 4: "رصيد المورد الآن"; null = deleted → "-").
-import { Link } from "react-router-dom";
 import AuditInfo from "../../../components/documents/AuditInfo";
 import { InfoGrid, InfoItem } from "../../../components/documents/InfoGrid";
 import SectionCard from "../../../components/documents/SectionCard";
 import BalanceCell from "../../../components/ui/BalanceCell";
+import PageLink from "../../../components/ui/PageLink";
 import StackedCell from "../../../components/ui/StackedCell";
 import { formatDay, formatMoney4 } from "../../../utils/format";
 import { PAYMENT_TYPES, getLabel } from "../../../utils/labels";
@@ -26,9 +26,9 @@ function InvoiceInfo({ invoice, supplier, isDefaultCurrency, defaultSymbol }) {
           {supplier ? (
             <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
               <BalanceCell value={supplier.balance} party="supplier" />
-              <Link to={`/suppliers/${supplier.id}/statement`} className="rounded text-xs font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40">
+              <PageLink to={`/suppliers/${supplier.id}/statement`} className="rounded text-xs font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40" fallback={null}>
                 كشف الحساب
-              </Link>
+              </PageLink>
             </div>
           ) : (
             "-"
@@ -54,9 +54,9 @@ function InvoiceInfo({ invoice, supplier, isDefaultCurrency, defaultSymbol }) {
         )}
         {quotation && (
           <InfoItem label="من عرض السعر">
-            <Link to={`/purchase-quotations/${quotation.id}`} dir="ltr" className="font-medium text-primary hover:underline">
+            <PageLink to={`/purchase-quotations/${quotation.id}`} dir="ltr" className="font-medium text-primary hover:underline">
               {quotation.code}
-            </Link>
+            </PageLink>
           </InfoItem>
         )}
         <AuditInfo doc={invoice} feminine />

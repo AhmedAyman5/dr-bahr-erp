@@ -64,8 +64,9 @@ const PAGE_RULES = [
   ["/audit-logs", "audit.view"],
 ];
 
+// The path parts, without a query string or a hash ("/journal-entries?sourceType=SI" → ["journal-entries"]).
 function toParts(path) {
-  return path.split("/").filter(Boolean);
+  return path.split(/[?#]/)[0].split("/").filter(Boolean);
 }
 
 // Does the rule's path cover these path parts (the page itself or one of its sub-pages)?
@@ -74,7 +75,7 @@ function ruleMatches(ruleParts, pathParts) {
   return ruleParts.every((part, index) => part === ":id" || part === pathParts[index]);
 }
 
-// getPagePermission("/sales-invoices/new") → "sales-invoices.create".
+// getPagePermission("/sales-invoices/new") → "sales-invoices.create" (a "?…" / "#…" part is ignored).
 // null = the home page "/" (always allowed); undefined = a page missing from the table (refused).
 export function getPagePermission(pathname) {
   const pathParts = toParts(pathname);
@@ -90,10 +91,17 @@ export function getPagePermission(pathname) {
   return best?.key;
 }
 
-// canOpenPage(user, "/branches") → true / false. The home page "/" is always allowed.
+// canOpenPage(user, "/branches") → true / false. The home page "/" is always allowed. Also used for every link:
+// a Button `to` (components/ui/Button.jsx) and PageLink render nothing / plain text when it is false.
 export function canOpenPage(user, pathname) {
   const key = getPagePermission(pathname);
   if (key === null) return true;
   if (key === undefined) return false;
   return hasPermission(user, key);
+}
+
+// canOpenAnyPage(user, ["/customers/x/statement", "/audit-logs"]) → true when at least one of them may be opened
+// (e.g. will a row keep any link button? None → no actions column).
+export function canOpenAnyPage(user, paths) {
+  return paths.some((path) => canOpenPage(user, path));
 }

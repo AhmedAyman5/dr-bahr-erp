@@ -1,7 +1,8 @@
-// The roles table (pages/Roles): الدور (name / description) · الصلاحيات · عدد المستخدمين + تعديل · حذف.
+// The roles table (pages/Roles): الدور (name / description) · الصلاحيات · عدد المستخدمين + تعديل · السجل · حذف.
 // The system administrator's role: "كل الصلاحيات" and both actions disabled (the server refuses them).
 // حذف is disabled while active users have the role (move them to another role first).
 import { Pencil, Trash2 } from "lucide-react";
+import AuditLogButton from "../../../components/documents/AuditLogButton";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
@@ -55,6 +56,14 @@ function RolesTable({ rows, onEdit, onDelete }) {
         >
           <Pencil size={16} />
         </Button>
+        {/* AppRole lines: entityCode = the role name. */}
+        <AuditLogButton
+          entityType="AppRole"
+          record={role}
+          entityCode={role.name}
+          icon
+          label={`السجل — ${role.name}`}
+        />
         <Button
           variant="danger-ghost"
           size="icon"

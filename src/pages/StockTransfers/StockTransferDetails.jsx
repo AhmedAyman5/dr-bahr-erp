@@ -7,8 +7,9 @@
 // buttons and the stock warning follow the real state.
 // A DRAFT warns before posting: lines that need more pieces than "من مخزن" has now (ترحيل disabled).
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
+import AuditLogButton from "../../components/documents/AuditLogButton";
 import DocumentActions from "../../components/documents/DocumentActions";
 import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
 import Alert from "../../components/ui/Alert";
@@ -16,6 +17,7 @@ import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
+import PageLink from "../../components/ui/PageLink";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useRouteMessage from "../../hooks/useRouteMessage";
@@ -156,9 +158,9 @@ function StockTransferDetails() {
           <Alert type="warning" className="mb-4">
             الكمية المتاحة في «{transfer.fromWarehouse?.name}» الآن لا تكفي للبنود: {shortLines.join("، ")}. ترحيل
             التحويل يحتاج رصيدًا كافيًا.{" "}
-            <Link to={`/stock-transfers/${transfer.id}/edit`} className="font-medium underline">
+            <PageLink to={`/stock-transfers/${transfer.id}/edit`} className="font-medium underline" fallback={null}>
               تعديل التحويل
-            </Link>
+            </PageLink>
           </Alert>
         )}
         <TransferInfo transfer={transfer} defaultSymbol={defaultSymbol} />
@@ -196,6 +198,7 @@ function StockTransferDetails() {
             <>
               <DocumentActions key={transfer.status} actions={actions} />
               <DocumentEntriesButton sourceType="ST" document={transfer} />
+              <AuditLogButton entityType="StockTransfer" record={transfer} />
             </>
           )
         }

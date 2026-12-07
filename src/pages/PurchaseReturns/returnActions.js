@@ -1,6 +1,7 @@
 // The buttons of a return's details page, from its state machine (week2flow §6.3):
 //   DRAFT      تعديل · ترحيل · حذف       POSTED  إلغاء المرتجع       CANCELLED  (nothing)
 // A plain function: the page passes what the buttons do. → the `actions` of components/documents/DocumentActions.
+// Week 5: each action carries its permission key(s) (week5flow §6.6); DocumentActions hides it without them.
 import { Pencil, Send, Trash2, XCircle } from "lucide-react";
 
 // postBlockedTitle: "" or why ترحيل is disabled (the invoice is no longer POSTED, not enough stock).
@@ -9,6 +10,7 @@ export function getReturnActions(ret, postBlockedTitle, { onPost, onCancel, onDe
   const warehouse = ret.warehouse?.name ?? "المخزن";
   const edit = {
     key: "edit",
+    permission: "purchase-returns.create",
     label: "تعديل",
     icon: Pencil,
     variant: "secondary",
@@ -16,6 +18,7 @@ export function getReturnActions(ret, postBlockedTitle, { onPost, onCancel, onDe
   };
   const post = {
     key: "post",
+    permission: "purchase-returns.post",
     label: "ترحيل",
     icon: Send,
     variant: "primary",
@@ -31,6 +34,7 @@ export function getReturnActions(ret, postBlockedTitle, { onPost, onCancel, onDe
   };
   const remove = {
     key: "delete",
+    permission: "purchase-returns.create",
     label: "حذف",
     icon: Trash2,
     variant: "danger-ghost",
@@ -43,6 +47,7 @@ export function getReturnActions(ret, postBlockedTitle, { onPost, onCancel, onDe
   };
   const cancel = {
     key: "cancel",
+    permission: "purchase-returns.cancel",
     label: "إلغاء المرتجع",
     icon: XCircle,
     variant: "danger-ghost",

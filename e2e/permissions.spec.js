@@ -1,36 +1,11 @@
 // Week 5 permissions on the frontend: the Sidebar + the page guard (routes/pagePermissions.js), GET /auth/me on load,
 // 401 → login with "انتهت الجلسة", the Header's role name and "تغيير كلمة المرور". No backend: fake sessions
 // (setFakeSession mocks GET /auth/me) and EVERY other API call mocked (mockOtherApi: 404 unless a test says otherwise).
-import {
-  test,
-  expect,
-  setFakeSession,
-  getStoredToken,
-  FAKE_USER,
-  SALES_PERMISSIONS,
-  VIEWER_PERMISSIONS,
-  API_URL,
-  WEEK4_PAGES,
-} from "./helpers";
+import { test, expect, setFakeSession, getStoredToken, FAKE_USER, API_URL, WEEK4_PAGES } from "./helpers";
+import { CORS, SALES_USER, VIEWER_USER, mockOtherApi, mockStatus } from "./permission-fixtures";
 
 const NO_PERMISSION = "ليس لديك صلاحية لعرض هذه الصفحة";
 const SESSION_EXPIRED = "انتهت الجلسة، من فضلك سجّل الدخول مرة أخرى";
-const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" };
-
-const SALES_USER = {
-  id: "e2e-sales",
-  username: "e2e-sales",
-  branchId: "b1",
-  role: { id: "role-sales", name: "بياع", isSuperAdmin: false },
-  permissions: SALES_PERMISSIONS,
-};
-const VIEWER_USER = {
-  id: "e2e-viewer",
-  username: "e2e-viewer",
-  branchId: "b1",
-  role: { id: "role-viewer", name: "عرض فقط", isSuperAdmin: false },
-  permissions: VIEWER_PERMISSIONS,
-};
 
 const SALES_LINKS = [
   "الرئيسية",
@@ -76,26 +51,6 @@ const ALL_LINKS = [
   "سجل العمليات",
 ];
 
-// Every API call not mocked by the test answers 404 (registered FIRST: the routes added later win).
-async function mockOtherApi(page) {
-  await page.route(
-    (url) => url.origin === API_URL,
-    (route) =>
-      route.fulfill({
-        status: 404,
-        headers: CORS,
-        json: { statusCode: 404, message: "Not Found", error: "Not Found", code: "NOT_FOUND", field: null },
-      }),
-  );
-}
-
-async function mockStatus(page, pathname, status, body) {
-  await page.route(
-    (url) => url.origin === API_URL && url.pathname === pathname,
-    (route) => route.fulfill({ status, headers: CORS, json: body }),
-  );
-}
-
 const UNAUTHORIZED = { statusCode: 401, message: "Unauthorized", error: "Unauthorized", code: "UNAUTHORIZED", field: null };
 
 // Records every API request except GET /auth/me.
@@ -114,6 +69,8 @@ async function expectRefused(page, path) {
 }
 
 test("بياع: the Sidebar shows only the role's pages; other pages are refused without any API call", async ({ page }) => {
+  // ~15 full page loads (each one runs GET /auth/me first): ~20 s alone, more with 4 workers.
+  test.setTimeout(60_000);
   await mockOtherApi(page);
   await setFakeSession(page, SALES_USER);
   const apiRequests = recordApiRequests(page);

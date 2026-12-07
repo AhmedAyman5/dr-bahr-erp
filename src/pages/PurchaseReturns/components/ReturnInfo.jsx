@@ -1,10 +1,10 @@
 // The "بيانات المرتجع" card of a return's details: supplier, the original invoice (or "بدون فاتورة"), date,
 // branch / warehouse, currency, reason, who did what, notes.
 // currency = the invoice's currency (linked) or the default currency (not linked), or null.
-import { Link } from "react-router-dom";
 import AuditInfo from "../../../components/documents/AuditInfo";
 import { InfoGrid, InfoItem } from "../../../components/documents/InfoGrid";
 import SectionCard from "../../../components/documents/SectionCard";
+import PageLink from "../../../components/ui/PageLink";
 import StackedCell from "../../../components/ui/StackedCell";
 import { formatDay } from "../../../utils/format";
 
@@ -20,9 +20,9 @@ function ReturnInfo({ ret, currency }) {
           {invoice ? (
             <StackedCell
               main={
-                <Link to={`/purchase-invoices/${invoice.id}`} dir="ltr" className="font-medium text-primary hover:underline">
+                <PageLink to={`/purchase-invoices/${invoice.id}`} dir="ltr" className="font-medium text-primary hover:underline">
                   {invoice.code}
-                </Link>
+                </PageLink>
               }
               sub={
                 <>

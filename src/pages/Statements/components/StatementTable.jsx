@@ -5,10 +5,10 @@
 //     lines) · الرصيد after the line (BalanceCell without its meaning line);
 //   - last row "الإجمالي": totalDebit · totalCredit · closingBalance.
 // Usage: <StatementTable config={config} statement={statement} showOpening={Boolean(dateFrom)} />
-import { Link } from "react-router-dom";
 import AmountCell from "../../../components/ui/AmountCell";
 import BalanceCell from "../../../components/ui/BalanceCell";
 import DataTable from "../../../components/ui/DataTable";
+import PageLink from "../../../components/ui/PageLink";
 import SourceDocumentLink from "../../../components/ui/SourceDocumentLink";
 import StackedCell from "../../../components/ui/StackedCell";
 import { formatDay } from "../../../utils/format";
@@ -39,13 +39,13 @@ function getColumns(balanceProps, isGroup) {
       label: "رقم القيد",
       render: (row) =>
         row.rowType === "line" ? (
-          <Link
+          <PageLink
             to={`/journal-entries/${row.entryId}`}
             dir="ltr"
             className="rounded font-medium whitespace-nowrap text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             {row.entryCode}
-          </Link>
+          </PageLink>
         ) : null,
     },
     { key: "source", label: "المستند", render: (row) => (row.rowType === "line" ? renderDocument(row) : null) },

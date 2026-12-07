@@ -8,6 +8,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { Info } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
+import AuditLogButton from "../../components/documents/AuditLogButton";
 import DocumentActions from "../../components/documents/DocumentActions";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
@@ -147,7 +148,15 @@ function JournalEntryDetails() {
       <PageHeader
         title={title}
         back={{ to: LIST_LINK, label: "القيود اليومية" }}
-        action={ready && <DocumentActions key={entry.status} actions={actions} />}
+        action={
+          ready && (
+            <>
+              <DocumentActions key={entry.status} actions={actions} />
+              {/* Only a MANUAL entry has audit lines of its own (an automatic one belongs to its document). */}
+              {entry.sourceType === "MANUAL" && <AuditLogButton entityType="JournalEntry" record={entry} />}
+            </>
+          )
+        }
       />
       {successMessage && (
         <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>

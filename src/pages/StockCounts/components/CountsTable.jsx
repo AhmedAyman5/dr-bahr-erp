@@ -1,6 +1,6 @@
 // The table of the stock counts list: 5 columns + one row action ("متابعة العد" for a DRAFT, "عرض" for a POSTED
 // count). The branch is stacked under the warehouse (StackedCell).
-// rows = one page of counts (usePaginatedData's items).
+// rows = one page of counts (usePaginatedData's items). canCount false (no stock-counts.create): a DRAFT shows "عرض".
 import { Link } from "react-router-dom";
 import { ClipboardCheck, Eye } from "lucide-react";
 import Button from "../../../components/ui/Button";
@@ -9,8 +9,8 @@ import StackedCell from "../../../components/ui/StackedCell";
 import StatusBadge from "../../../components/ui/StatusBadge";
 import { formatDay, formatNumber } from "../../../utils/format";
 
-function renderActions(row) {
-  const draft = row.status === "DRAFT";
+function renderActions(row, canCount) {
+  const draft = row.status === "DRAFT" && canCount;
   return (
     <Button variant={draft ? "secondary" : "ghost"} to={`/stock-counts/${row.id}`} className="whitespace-nowrap">
       {draft ? <ClipboardCheck size={16} /> : <Eye size={16} />}
@@ -48,8 +48,8 @@ const COLUMNS = [
   { key: "status", label: "الحالة", render: (row) => <StatusBadge status={row.status} /> },
 ];
 
-function CountsTable({ rows }) {
-  return <DataTable columns={COLUMNS} rows={rows} renderActions={renderActions} />;
+function CountsTable({ rows, canCount }) {
+  return <DataTable columns={COLUMNS} rows={rows} renderActions={(row) => renderActions(row, canCount)} />;
 }
 
 export default CountsTable;

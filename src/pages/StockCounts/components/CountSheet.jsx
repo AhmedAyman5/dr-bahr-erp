@@ -7,6 +7,7 @@
 //
 // Props: lines, counts ({ [lineId]: text }), onChangeCount(lineId, text), primaryUnits (Map productId → unit name),
 //   dirtyCount, invalid (a row has a bad value), saving, onSave(), serverError ({ lineId, message } | null).
+// readOnly (no stock-counts.create, Week 5): the saved counts as text ("-" = not counted), no "مطابق", no save bar.
 import { useRef, useState } from "react";
 import { Save } from "lucide-react";
 import SectionCard from "../../../components/documents/SectionCard";
@@ -28,7 +29,18 @@ function HeaderWithHint({ label, hint }) {
   );
 }
 
-function CountSheet({ lines, counts, onChangeCount, primaryUnits, dirtyCount, invalid, saving, onSave, serverError }) {
+function CountSheet({
+  lines,
+  counts,
+  onChangeCount,
+  primaryUnits,
+  dirtyCount,
+  invalid,
+  saving,
+  onSave,
+  serverError,
+  readOnly = false,
+}) {
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
   const formRef = useRef(null);
@@ -55,6 +67,9 @@ function CountSheet({ lines, counts, onChangeCount, primaryUnits, dirtyCount, in
 
   function renderInput({ line }) {
     const text = counts[line.id] ?? "";
+    if (readOnly) {
+      return text === "" ? <span className="text-slate-400">-</span> : <span dir="ltr">{formatQuantity(text)}</span>;
+    }
     const error = validateCount(text) || (serverError?.lineId === line.id ? serverError.message : "");
     const name = line.product?.name ?? "";
     return (
@@ -136,7 +151,7 @@ function CountSheet({ lines, counts, onChangeCount, primaryUnits, dirtyCount, in
           filters={DRAFT_FILTERS}
           shown={rows.length}
           total={lines.length}
-          hint="اضغط Enter للانتقال إلى الصنف التالي"
+          hint={readOnly ? undefined : "اضغط Enter للانتقال إلى الصنف التالي"}
         />
         {rows.length === 0 ? (
           <EmptyState message="لا توجد أصناف تطابق البحث" />
@@ -151,18 +166,20 @@ function CountSheet({ lines, counts, onChangeCount, primaryUnits, dirtyCount, in
       </SectionCard>
 
       {/* The sticky save bar (like FormSaveBar): touches the screen's bottom edge while the sheet scrolls. */}
-      <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 mt-6 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white px-4 py-3 lg:-bottom-6 lg:-mx-6 lg:-mb-6 lg:px-6">
-        <Button type="submit" loading={saving} disabled={dirtyCount === 0 || invalid}>
-          <Save size={16} />
-          حفظ العد
-        </Button>
-        {dirtyCount > 0 ? (
-          <span className="text-sm font-medium text-amber-700">{formatNumber(dirtyCount)} تعديل غير محفوظ</span>
-        ) : (
-          <span className="text-sm text-slate-500">كل الكميات محفوظة</span>
-        )}
-        {invalid && <span className="text-sm text-red-600">صحّح الكميات المظللة بالأحمر أولًا</span>}
-      </div>
+      {!readOnly && (
+        <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 mt-6 flex flex-wrap items-center gap-3 border-t border-slate-200 bg-white px-4 py-3 lg:-bottom-6 lg:-mx-6 lg:-mb-6 lg:px-6">
+          <Button type="submit" loading={saving} disabled={dirtyCount === 0 || invalid}>
+            <Save size={16} />
+            حفظ العد
+          </Button>
+          {dirtyCount > 0 ? (
+            <span className="text-sm font-medium text-amber-700">{formatNumber(dirtyCount)} تعديل غير محفوظ</span>
+          ) : (
+            <span className="text-sm text-slate-500">كل الكميات محفوظة</span>
+          )}
+          {invalid && <span className="text-sm text-red-600">صحّح الكميات المظللة بالأحمر أولًا</span>}
+        </div>
+      )}
     </form>
   );
 }

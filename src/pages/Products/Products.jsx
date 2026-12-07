@@ -3,8 +3,8 @@
 // (for the category filter, the form Selects and the "add these first" hint).
 // Row action "الوحدات" opens ProductUnitsModal (وحدات الصنف, Week 2): not for SERVICE products.
 // The table (columns + row actions) is components/ProductsTable, the filters productFilters.js.
+// Week 5: everyone with products.view sees the list and the units; add / edit / delete need products.manage.
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { Plus } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
@@ -13,12 +13,15 @@ import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
+import PageLink from "../../components/ui/PageLink";
 import SearchInput from "../../components/ui/SearchInput";
 import Select from "../../components/ui/Select";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
+import useSessionUser from "../../hooks/useSessionUser";
 import { getErrorMessage } from "../../utils/errors";
 import { ITEM_TYPES } from "../../utils/labels";
+import { hasPermission } from "../../utils/permissions";
 import { filterProducts } from "./productFilters";
 import { deleteProduct, getCategories, getItemUnits, getProducts } from "./productsApi";
 import ProductFormModal from "./components/ProductFormModal";
@@ -45,6 +48,7 @@ function Products() {
   // List (+ categories and units for the filter and the form): loaded on mount.
   // reload() = retry (shows LoadingState), refresh() = silent (after add / edit / delete).
   const { data, loading, error, refreshError, reload, refresh } = useLoadData(loadPageData);
+  const canManage = hasPermission(useSessionUser(), "products.manage");
   const products = data?.products ?? [];
   const categories = data?.categories ?? [];
   const units = data?.units ?? [];
@@ -122,7 +126,7 @@ function Products() {
   const loaded = !loading && !error;
   const noCategories = loaded && categories.length === 0;
   const noUnits = loaded && units.length === 0;
-  const cannotAdd = noCategories || noUnits;
+  const cannotAdd = canManage && (noCategories || noUnits);
 
   let addDisabledTitle;
   if (noCategories && noUnits) addDisabledTitle = "أضف تصنيفاً ووحدة أولاً";
@@ -136,6 +140,7 @@ function Products() {
 
   // The same add button in the header and in the empty state.
   function renderAddButton() {
+    if (!canManage) return null;
     return (
       <Button onClick={openAdd} disabled={cannotAdd} title={addDisabledTitle}>
         <Plus size={18} />
@@ -180,8 +185,8 @@ function Products() {
           <ProductsTable
             products={filteredProducts}
             onUnits={setUnitsProduct}
-            onEdit={openEdit}
-            onDelete={setProductToDelete}
+            onEdit={canManage ? openEdit : null}
+            onDelete={canManage ? setProductToDelete : null}
           />
         )}
       </>
@@ -199,14 +204,14 @@ function Products() {
           لإضافة صنف يجب إضافة تصنيف ووحدة أولاً.{" "}
           <span className="inline-flex gap-3">
             {noCategories && (
-              <Link to="/categories" className={linkClass}>
+              <PageLink to="/categories" className={linkClass} fallback={null}>
                 إضافة تصنيف
-              </Link>
+              </PageLink>
             )}
             {noUnits && (
-              <Link to="/units" className={linkClass}>
+              <PageLink to="/units" className={linkClass} fallback={null}>
                 إضافة وحدة
-              </Link>
+              </PageLink>
             )}
           </span>
         </Alert>
@@ -243,6 +248,7 @@ function Products() {
       {unitsProduct && (
         <ProductUnitsModal
           product={unitsProduct}
+          canManage={canManage}
           onClose={() => setUnitsProduct(null)}
           onProductMissing={handleProductMissing}
         />

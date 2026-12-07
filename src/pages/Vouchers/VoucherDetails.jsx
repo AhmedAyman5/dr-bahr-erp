@@ -8,6 +8,7 @@
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
+import AuditLogButton from "../../components/documents/AuditLogButton";
 import DocumentActions from "../../components/documents/DocumentActions";
 import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
 import Alert from "../../components/ui/Alert";
@@ -138,6 +139,7 @@ function VoucherDetails({ type }) {
             <>
               <DocumentActions key={voucher.status} actions={actions} />
               <DocumentEntriesButton sourceType={config.sourceType} document={voucher} />
+              <AuditLogButton entityType="Voucher" record={voucher} />
             </>
           )
         }

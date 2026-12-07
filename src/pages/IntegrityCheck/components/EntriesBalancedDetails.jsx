@@ -1,8 +1,8 @@
 // ENTRIES_BALANCED: "عدد القيود غير المتوازنة: N" + (N > 0) the entries the server listed (at most 50):
 // رقم القيد (→ the entry) · إجمالي المدين · إجمالي الدائن (the header) · مدين السطور · دائن السطور (the lines' sums).
-import { Link } from "react-router-dom";
 import AmountCell from "../../../components/ui/AmountCell";
 import DataTable from "../../../components/ui/DataTable";
+import PageLink from "../../../components/ui/PageLink";
 import { formatNumber } from "../../../utils/format";
 import { DetailRows } from "./DetailRows";
 
@@ -15,13 +15,13 @@ const COLUMNS = [
     key: "code",
     label: "رقم القيد",
     render: (row) => (
-      <Link
+      <PageLink
         to={`/journal-entries/${row.id}`}
         dir="ltr"
         className="rounded font-medium whitespace-nowrap text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40"
       >
         {row.code}
-      </Link>
+      </PageLink>
     ),
   },
   { key: "totalDebit", label: "إجمالي المدين", render: money("totalDebit") },

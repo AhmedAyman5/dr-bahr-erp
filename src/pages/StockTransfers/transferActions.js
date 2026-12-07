@@ -2,6 +2,7 @@
 //   DRAFT  تعديل · ترحيل · حذف       POSTED  إلغاء التحويل       CANCELLED  (nothing)
 // ONE step: no "in transit" / "received". A plain function: the page passes what the buttons do.
 // → the `actions` of components/documents/DocumentActions.
+// Week 5: each action carries its permission key(s) (week5flow §6.6); DocumentActions hides it without them.
 import { Pencil, Send, Trash2, XCircle } from "lucide-react";
 
 // shortStockText: "" or why ترحيل is disabled (lines that need more pieces than "من مخزن" has now).
@@ -11,6 +12,7 @@ export function getTransferActions(transfer, shortStockText, { onPost, onCancel,
   const to = transfer.toWarehouse?.name ?? "المخزن المحوَّل إليه";
   const edit = {
     key: "edit",
+    permission: "stock-transfers.create",
     label: "تعديل",
     icon: Pencil,
     variant: "secondary",
@@ -18,6 +20,7 @@ export function getTransferActions(transfer, shortStockText, { onPost, onCancel,
   };
   const post = {
     key: "post",
+    permission: "stock-transfers.post",
     label: "ترحيل",
     icon: Send,
     variant: "primary",
@@ -33,6 +36,7 @@ export function getTransferActions(transfer, shortStockText, { onPost, onCancel,
   };
   const remove = {
     key: "delete",
+    permission: "stock-transfers.create",
     label: "حذف",
     icon: Trash2,
     variant: "danger-ghost",
@@ -45,6 +49,7 @@ export function getTransferActions(transfer, shortStockText, { onPost, onCancel,
   };
   const cancel = {
     key: "cancel",
+    permission: "stock-transfers.cancel",
     label: "إلغاء التحويل",
     icon: XCircle,
     variant: "danger-ghost",

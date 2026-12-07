@@ -8,9 +8,11 @@
 // save / refresh never needs to copy the server's lines into state. After a save the server's count is shown
 // (setData) and the overlay is emptied. 409 INVALID_STATUS / 404 (posted or deleted meanwhile) → the Arabic message +
 // a silent refresh, so the sheet follows the real status. Leaving with unsaved counts asks (useUnsavedChanges).
+// Week 5: without stock-counts.create the DRAFT sheet is read only (the saved counts, no "حفظ العد").
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
+import AuditLogButton from "../../components/documents/AuditLogButton";
 import DocumentActions from "../../components/documents/DocumentActions";
 import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
 import Alert from "../../components/ui/Alert";
@@ -22,10 +24,12 @@ import StatusBadge from "../../components/ui/StatusBadge";
 import UnsavedChangesDialog from "../../components/ui/UnsavedChangesDialog";
 import useLoadData from "../../hooks/useLoadData";
 import useRouteMessage from "../../hooks/useRouteMessage";
+import useSessionUser from "../../hooks/useSessionUser";
 import useUnsavedChanges from "../../hooks/useUnsavedChanges";
 import { getDefaultCurrency } from "../../utils/documents";
 import { getErrorMessage, getLineError, isNotFoundError } from "../../utils/errors";
 import { formatNumber } from "../../utils/format";
+import { hasPermission } from "../../utils/permissions";
 import {
   countSavedLines,
   getDirtyLines,
@@ -71,6 +75,7 @@ async function loadDetails(id) {
 function StockCountDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const canCount = hasPermission(useSessionUser(), "stock-counts.create");
   const { data, loading, error, refreshError, reload, refresh, setData } = useLoadData(() => loadDetails(id), [id]);
   const [successMessage, showSuccessMessage, hideSuccessMessage] = useRouteMessage();
   const [actionError, setActionError] = useState("");
@@ -197,6 +202,7 @@ function StockCountDetails() {
               saving={saving}
               onSave={handleSave}
               serverError={serverError}
+              readOnly={!canCount}
             />
           </>
         ) : (
@@ -237,6 +243,7 @@ function StockCountDetails() {
             <>
               <DocumentActions key={count.status} actions={actions} />
               <DocumentEntriesButton sourceType="SC" document={count} />
+              <AuditLogButton entityType="StockCount" record={count} />
             </>
           )
         }

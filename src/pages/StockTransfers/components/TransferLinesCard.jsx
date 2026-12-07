@@ -7,6 +7,8 @@ import ItemCardButton from "../../../components/ui/ItemCardButton";
 import SectionCard from "../../../components/documents/SectionCard";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
+import useSessionUser from "../../../hooks/useSessionUser";
+import { canOpenPage } from "../../../routes/pagePermissions";
 import { formatMoney4, formatNumber, formatQuantity } from "../../../utils/format";
 
 // The product + its code + the line notes.
@@ -25,6 +27,8 @@ function renderProduct(line) {
 }
 
 function TransferLinesCard({ transfer, primaryUnits, defaultSymbol, errorLineIndex }) {
+  // "كارت الصنف" of each line: no column when the item card is refused (Week 5).
+  const canOpenItemCard = canOpenPage(useSessionUser(), "/item-card");
   const moved = transfer.status !== "DRAFT";
   const columns = [
     { key: "number", label: "#", render: (_, index) => <span className="text-slate-500">{index + 1}</span> },
@@ -84,7 +88,7 @@ function TransferLinesCard({ transfer, primaryUnits, defaultSymbol, errorLineInd
       <DataTable
         columns={columns}
         rows={transfer.lines}
-        renderActions={moved ? renderLineActions : undefined}
+        renderActions={moved && canOpenItemCard ? renderLineActions : undefined}
         rowClassName={(_, index) => (index === errorLineIndex ? "bg-red-50" : "")}
       />
     </SectionCard>

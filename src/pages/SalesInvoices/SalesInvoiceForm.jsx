@@ -5,13 +5,14 @@
 // Edit: only a DRAFT invoice (week3flow §6.2); another status → a message + "عرض التفاصيل".
 // An unknown / deleted id → "فاتورة البيع غير موجودة أو محذوفة".
 // A draft made from a quotation shows "من عرض السعر SQ-…" (a link) under the title.
-import { Link, useParams } from "react-router-dom";
+import { useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
+import PageLink from "../../components/ui/PageLink";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import { loadLinesUnits } from "../../hooks/useProductUnits";
@@ -79,9 +80,9 @@ function SalesInvoiceForm() {
   const subtitle = quotation ? (
     <>
       من عرض السعر{" "}
-      <Link to={`/sales-quotations/${quotation.id}`} dir="ltr" className="font-medium text-primary hover:underline">
+      <PageLink to={`/sales-quotations/${quotation.id}`} dir="ltr" className="font-medium text-primary hover:underline">
         {quotation.code}
-      </Link>
+      </PageLink>
     </>
   ) : null;
   const back =

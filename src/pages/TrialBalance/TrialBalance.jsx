@@ -2,7 +2,6 @@
 // number is the SERVER's (statements.txt section 4). Filters: حتى تاريخ (empty = everything) + "إظهار الحسابات بدون
 // حركة" (includeZero). A filter change loads again WITHOUT the full spinner: the last table stays (dimmed) meanwhile.
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import ClearFiltersButton from "../../components/ui/ClearFiltersButton";
@@ -11,6 +10,7 @@ import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import FiltersStatusRow from "../../components/ui/FiltersStatusRow";
 import LoadingState from "../../components/ui/LoadingState";
+import PageLink from "../../components/ui/PageLink";
 import useLoadData from "../../hooks/useLoadData";
 import { formatMoney } from "../../utils/format";
 import { getTrialBalance } from "./trialBalanceApi";
@@ -33,12 +33,13 @@ function BalancedAlert({ trialBalance }) {
   return (
     <Alert type="error" className="mb-4">
       الميزان غير متوازن — راجع فحص السلامة.{" "}
-      <Link
+      <PageLink
         to="/integrity-check"
         className="rounded font-semibold underline outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+        fallback={null}
       >
         فتح فحص السلامة
-      </Link>
+      </PageLink>
     </Alert>
   );
 }

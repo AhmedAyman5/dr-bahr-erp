@@ -3,10 +3,10 @@
 // convention), never "0.00". The customer / supplier / warehouse of a line shows under its account; the account
 // name links to its ledger (كشف حساب).
 // errorLineIndex: the row of a failed post ("lines.N" = the N-th saved line = lineNo N + 1), tinted red.
-import { Link } from "react-router-dom";
 import SectionCard from "../../../components/documents/SectionCard";
 import AmountCell from "../../../components/ui/AmountCell";
 import DataTable from "../../../components/ui/DataTable";
+import PageLink from "../../../components/ui/PageLink";
 import StackedCell from "../../../components/ui/StackedCell";
 
 // The last row of the table (not a line): rendered by the same columns, told apart by isTotal.
@@ -37,13 +37,13 @@ const COLUMNS = [
           main={
             <span className="block max-w-72 whitespace-normal">
               <span dir="ltr">{row.account?.code}</span> —{" "}
-              <Link
+              <PageLink
                 to={`/accounts/${row.accountId}/ledger`}
                 title="كشف الحساب"
                 className="rounded font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 {row.account?.name ?? "-"}
-              </Link>
+              </PageLink>
             </span>
           }
           sub={getLineParty(row)}

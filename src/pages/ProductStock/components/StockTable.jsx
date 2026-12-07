@@ -1,9 +1,13 @@
 // The stock table of ONE warehouse (pages/ProductStock): the columns (quantity with a "below the reorder limit" badge,
-// the average cost) and the row actions كارت الصنف · تسوية الرصيد · إزالة من المخزن.
+// the average cost) and the row actions كارت الصنف · تسوية الرصيد · السجل · إزالة من المخزن.
 // <StockTable rows={filteredStock} inventoryId={activeId} onAdjust={openEdit} onRemove={setRecordToRemove} />
-import { ClipboardList, SlidersHorizontal, Trash2 } from "lucide-react";
+// onAdjust / onRemove = null → not shown (no stock.adjust); كارت الصنف / السجل hide themselves (Button `to`).
+import { SlidersHorizontal, Trash2 } from "lucide-react";
+import AuditLogButton from "../../../components/documents/AuditLogButton";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
+import ItemCardButton from "../../../components/ui/ItemCardButton";
+import StackedCell from "../../../components/ui/StackedCell";
 import { formatMoney } from "../../../utils/format";
 
 // Quantity and cost are Decimal(18,4): at least 2, at most 4 decimals.
@@ -30,10 +34,19 @@ function renderQuantity(record) {
   );
 }
 
+// The category is stacked under the product name (StackedCell): with the 5 row actions the table fits 1280px.
 const COLUMNS = [
   { key: "productCode", label: "كود الصنف", render: (row) => row.product?.code ?? "-" },
-  { key: "productName", label: "الصنف", render: (row) => row.product?.name ?? "-" },
-  { key: "category", label: "التصنيف", render: (row) => row.product?.category?.name ?? "-" },
+  {
+    key: "productName",
+    label: "الصنف",
+    render: (row) => (
+      <StackedCell
+        main={<span className="block max-w-56 whitespace-normal">{row.product?.name ?? "-"}</span>}
+        sub={row.product?.category?.name}
+      />
+    ),
+  },
   { key: "unit", label: "الوحدة", render: (row) => row.product?.primaryItemUnit?.name ?? "-" },
   { key: "quantity", label: "الكمية", render: renderQuantity },
   // Week 2: the weighted average cost of one unit (purchases change it, stock out does not).
@@ -48,33 +61,41 @@ function StockTable({ rows, inventoryId, onAdjust, onRemove }) {
       renderActions={(record) => (
         <>
           {/* Every movement of this product in this warehouse (pages/ItemCard). */}
-          <Button
-            variant="ghost"
-            size="icon"
-            to={`/item-card?product=${record.productId}&inventory=${inventoryId}`}
-            title="كارت الصنف"
-            aria-label={`كارت الصنف: ${record.product?.name}`}
-          >
-            <ClipboardList size={16} />
-          </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            title="تسوية الرصيد"
-            aria-label={`تسوية رصيد ${record.product?.name}`}
-            onClick={() => onAdjust(record)}
-          >
-            <SlidersHorizontal size={16} />
-          </Button>
-          <Button
-            variant="danger-ghost"
-            size="icon"
-            title="إزالة من المخزن"
-            aria-label={`إزالة ${record.product?.name}`}
-            onClick={() => onRemove(record)}
-          >
-            <Trash2 size={16} />
-          </Button>
+          <ItemCardButton
+            productId={record.productId}
+            warehouseId={inventoryId}
+            label={`كارت الصنف: ${record.product?.name}`}
+          />
+          {onAdjust && (
+            <Button
+              variant="ghost"
+              size="icon"
+              title="تسوية الرصيد"
+              aria-label={`تسوية رصيد ${record.product?.name}`}
+              onClick={() => onAdjust(record)}
+            >
+              <SlidersHorizontal size={16} />
+            </Button>
+          )}
+          {/* ProductInventory lines: entityCode = the product's code (audit.txt). */}
+          <AuditLogButton
+            entityType="ProductInventory"
+            record={record}
+            entityCode={record.product?.code}
+            icon
+            label={`السجل — ${record.product?.name}`}
+          />
+          {onRemove && (
+            <Button
+              variant="danger-ghost"
+              size="icon"
+              title="إزالة من المخزن"
+              aria-label={`إزالة ${record.product?.name}`}
+              onClick={() => onRemove(record)}
+            >
+              <Trash2 size={16} />
+            </Button>
+          )}
         </>
       )}
     />

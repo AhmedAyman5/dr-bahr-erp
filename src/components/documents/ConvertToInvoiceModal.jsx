@@ -20,7 +20,6 @@
 // The body (built by the page's API function): paymentType + invoiceDate, and warehouseId ONLY when the quotation
 // has no warehouse (then required). The payment type has NO default.
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import Alert from "../ui/Alert";
 import Button from "../ui/Button";
 import DateInput from "../ui/DateInput";
@@ -28,6 +27,7 @@ import ErrorState from "../ui/ErrorState";
 import Input from "../ui/Input";
 import LoadingState from "../ui/LoadingState";
 import Modal from "../ui/Modal";
+import PageLink from "../ui/PageLink";
 import RadioCards from "../ui/RadioCards";
 import Select from "../ui/Select";
 import useLoadData from "../../hooks/useLoadData";
@@ -114,9 +114,9 @@ function ConvertToInvoiceModal({ quotation, title, intro, convert, loadInventori
       return (
         <Alert type="warning">
           لا توجد مخازن في فرع هذا العرض. أضف مخزنًا أولًا.{" "}
-          <Link to="/inventories" className="font-medium text-primary underline hover:text-primary-hover">
+          <PageLink to="/inventories" className="font-medium text-primary underline hover:text-primary-hover" fallback={null}>
             صفحة المخازن
-          </Link>
+          </PageLink>
         </Alert>
       );
     }

@@ -13,11 +13,11 @@
 // reason when quantity or cost changes. Only the changed values are sent; حفظ is disabled while
 // nothing changed.
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import Alert from "../../../components/ui/Alert";
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import Modal from "../../../components/ui/Modal";
+import PageLink from "../../../components/ui/PageLink";
 import Select from "../../../components/ui/Select";
 import { getErrorMessage } from "../../../utils/errors";
 import { validateMoney } from "../../../utils/money";
@@ -185,9 +185,9 @@ function StockFormModal({
           ) : (
             <>
               لا توجد أصناف مخزنية بعد.{" "}
-              <Link to="/products" className="font-medium text-primary underline hover:text-primary-hover">
+              <PageLink to="/products" className="font-medium text-primary underline hover:text-primary-hover" fallback={null}>
                 إضافة صنف
-              </Link>
+              </PageLink>
             </>
           )}
         </Alert>

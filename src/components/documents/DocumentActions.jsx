@@ -20,11 +20,24 @@
 //   the dialog closes when it ends. The page catches and shows its own errors (onClick should not throw).
 // - disabled + title: the button stays visible but can't be used; `title` says why (a tooltip on a wrapper,
 //   because a disabled button shows no tooltip in every browser), e.g. "عليها مرتجع مُرحّل، ألغِ المرتجع أولًا".
+// - permission: "sales-invoices.post" (one key) or permissions: ["…", "…"] (ALL needed, e.g. تحويل لفاتورة):
+//   without it the action is NOT shown at all (week5flow §6.6). Hidden = no permission; disabled = the status /
+//   data forbids it now. A `to` action is also hidden when its page is refused (Button's own rule).
 import { useState } from "react";
+import useSessionUser from "../../hooks/useSessionUser";
+import { hasPermission } from "../../utils/permissions";
 import Button from "../ui/Button";
 import ConfirmDialog from "../ui/ConfirmDialog";
 
-function DocumentActions({ actions }) {
+// May the session user use this action? (its permission / permissions)
+function isAllowed(user, action) {
+  const keys = action.permissions ?? (action.permission ? [action.permission] : []);
+  return keys.every((key) => hasPermission(user, key));
+}
+
+function DocumentActions({ actions: allActions }) {
+  const user = useSessionUser();
+  const actions = allActions.filter((action) => isAllowed(user, action));
   const [runningKey, setRunningKey] = useState(null);
   const [pending, setPending] = useState(null); // the action waiting for its confirmation
   const busy = runningKey !== null;

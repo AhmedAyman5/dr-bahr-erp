@@ -2,12 +2,14 @@
 //   DRAFT     تعديل · إرسال · حذف          SENT      تعديل · قبول · رفض · حذف
 //   ACCEPTED  تحويل لفاتورة · حذف          REJECTED  حذف          CONVERTED  (nothing)
 // A plain function: the page passes what the buttons do. → the `actions` of components/documents/DocumentActions.
+// Week 5: each action carries its permission key(s) (week5flow §6.6); DocumentActions hides it without them.
 import { Check, FileOutput, Pencil, Send, Trash2, X } from "lucide-react";
 
 // handlers = { onChangeStatus(status, successMessage), onDelete(), onConvert() }
 export function getQuotationActions(quotation, { onChangeStatus, onDelete, onConvert }) {
   const edit = {
     key: "edit",
+    permission: "sales-quotations.create",
     label: "تعديل",
     icon: Pencil,
     variant: "secondary",
@@ -15,6 +17,7 @@ export function getQuotationActions(quotation, { onChangeStatus, onDelete, onCon
   };
   const remove = {
     key: "delete",
+    permission: "sales-quotations.create",
     label: "حذف",
     icon: Trash2,
     variant: "danger-ghost",
@@ -27,6 +30,7 @@ export function getQuotationActions(quotation, { onChangeStatus, onDelete, onCon
   };
   const send = {
     key: "send",
+    permission: "sales-quotations.create",
     label: "إرسال",
     icon: Send,
     variant: "primary",
@@ -40,6 +44,7 @@ export function getQuotationActions(quotation, { onChangeStatus, onDelete, onCon
   };
   const accept = {
     key: "accept",
+    permission: "sales-quotations.create",
     label: "قبول",
     icon: Check,
     variant: "primary",
@@ -53,6 +58,7 @@ export function getQuotationActions(quotation, { onChangeStatus, onDelete, onCon
   };
   const reject = {
     key: "reject",
+    permission: "sales-quotations.create",
     label: "رفض",
     icon: X,
     variant: "danger-ghost",
@@ -66,6 +72,7 @@ export function getQuotationActions(quotation, { onChangeStatus, onDelete, onCon
   // No confirm: it opens ConvertToInvoiceModal (the payment type + the invoice date are chosen there).
   const convert = {
     key: "convert",
+    permissions: ["sales-quotations.create", "sales-invoices.create"],
     label: "تحويل لفاتورة",
     icon: FileOutput,
     variant: "primary",

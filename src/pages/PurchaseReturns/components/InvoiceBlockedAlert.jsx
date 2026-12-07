@@ -2,8 +2,8 @@
 // when useReturnFormData says `blocked` (حفظ is disabled then).
 // - edit: the saved draft can only be deleted (INVOICE_NOT_POSTED);
 // - new (the invoice from ?invoice=<id> or the picker): why + "عرض الفاتورة".
-import { Link } from "react-router-dom";
 import Alert from "../../../components/ui/Alert";
+import PageLink from "../../../components/ui/PageLink";
 import { DOCUMENT_STATUSES, getLabel } from "../../../utils/labels";
 import { INVOICE_NOT_POSTED } from "../returnForm";
 
@@ -16,9 +16,9 @@ function InvoiceBlockedAlert({ isEdit, invoiceId, invoice, invoiceMissing }) {
     );
   }
   const invoiceLink = (
-    <Link to={`/purchase-invoices/${invoiceId}`} className="ms-1 font-medium underline">
+    <PageLink to={`/purchase-invoices/${invoiceId}`} className="ms-1 font-medium underline" fallback={null}>
       عرض الفاتورة
-    </Link>
+    </PageLink>
   );
   return (
     <Alert type="warning" className="mb-4">

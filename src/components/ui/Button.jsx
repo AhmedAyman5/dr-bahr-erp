@@ -14,6 +14,9 @@
 //   icon p-2                 → a square button whose only child is an icon (32 × 32 with a 16 px icon)
 // to: opens another page → a real link (react-router Link) that looks like a button
 //     (middle-click / new tab work). A link has no disabled / loading state.
+//     Week 5: a link to a page the session user may NOT open (routes/pagePermissions.js canOpenPage, the "?…"
+//     part ignored) renders NOTHING — no permission check is needed around it ("تعديل", "عمل مرتجع", "كشف حساب",
+//     "سند قبض", "إضافة …", "عرض القيد", "كارت الصنف" ...). The parent must look right without it.
 // variants:
 //   primary      → main / safe action (blue)
 //   secondary    → neutral / cancel (white with border)
@@ -22,6 +25,8 @@
 //   ghost        → quiet neutral action
 import { Link } from "react-router-dom";
 import { Loader2 } from "lucide-react";
+import useSessionUser from "../../hooks/useSessionUser";
+import { canOpenPage } from "../../routes/pagePermissions";
 
 const VARIANT_CLASSES = {
   primary: "bg-primary text-white hover:bg-primary-hover focus-visible:ring-primary/40",
@@ -40,6 +45,17 @@ const SIZE_CLASSES = {
   icon: "p-2",
 };
 
+// A link button, shown only when the session user may open its page.
+function LinkButton({ to, children, ...rest }) {
+  const user = useSessionUser();
+  if (!canOpenPage(user, to)) return null;
+  return (
+    <Link to={to} {...rest}>
+      {children}
+    </Link>
+  );
+}
+
 function Button({
   children,
   variant = "primary",
@@ -55,9 +71,9 @@ function Button({
 
   if (to) {
     return (
-      <Link to={to} className={classes} {...rest}>
+      <LinkButton to={to} className={classes} {...rest}>
         {children}
-      </Link>
+      </LinkButton>
     );
   }
 

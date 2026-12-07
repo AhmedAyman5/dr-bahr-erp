@@ -1,6 +1,7 @@
 // Chart of accounts (دليل الحسابات): the tree of accounts with balances; add / rename / mark as cash / delete.
 // Docs: ../backend/doc/week4/accounts.txt + week4flow.txt §11.1. The tree helpers: accountTree.js.
 // Expand / collapse: a Set of COLLAPSED group ids (empty = everything open, also for groups added later).
+// Week 5: add / edit / delete need accounts.manage (without it: the tree, كشف حساب and السجل only).
 import { useState } from "react";
 import { ChevronsDownUp, ChevronsUpDown, Plus } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
@@ -14,8 +15,10 @@ import LoadingState from "../../components/ui/LoadingState";
 import SearchInput from "../../components/ui/SearchInput";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
+import useSessionUser from "../../hooks/useSessionUser";
 import { accountLabel } from "../../utils/accounts";
 import { getErrorMessage } from "../../utils/errors";
+import { hasPermission } from "../../utils/permissions";
 import {
   ACCOUNT_NOT_FOUND,
   getBranchCashNames,
@@ -45,6 +48,7 @@ function getDeleteErrorMessage(err) {
 
 function ChartOfAccounts() {
   const { data, loading, error, refreshError, reload, refresh } = useLoadData(loadPageData);
+  const canManage = hasPermission(useSessionUser(), "accounts.manage");
   const tree = data?.tree ?? [];
   const branchCashNames = getBranchCashNames(data?.branches ?? []);
 
@@ -147,6 +151,7 @@ function ChartOfAccounts() {
             rows={rows}
             branchCashNames={branchCashNames}
             onToggle={toggle}
+            canManage={canManage}
             onAddChild={(parent) => setForm({ account: null, parent })}
             onEdit={(account) => setForm({ account, parent: null })}
             onDelete={setAccountToDelete}
@@ -162,10 +167,12 @@ function ChartOfAccounts() {
         title="دليل الحسابات"
         subtitle="شجرة الحسابات: الحسابات الرئيسية تجمع ما تحتها، والقيود تُسجَّل على الحسابات الفرعية فقط"
         action={
-          <Button onClick={() => setForm({ account: null, parent: null })}>
-            <Plus size={18} />
-            إضافة حساب
-          </Button>
+          canManage && (
+            <Button onClick={() => setForm({ account: null, parent: null })}>
+              <Plus size={18} />
+              إضافة حساب
+            </Button>
+          )
         }
       />
 

@@ -2,6 +2,7 @@
 //   DRAFT      تعديل · ترحيل · حذف       POSTED  عمل مرتجع · إلغاء الفاتورة (not while a POSTED return exists)
 //   CANCELLED  (nothing)
 // A plain function: the page passes what the buttons do. → the `actions` of components/documents/DocumentActions.
+// Week 5: each action carries its permission key(s) (week5flow §6.6); DocumentActions hides it without them.
 import { Pencil, Send, Trash2, Undo2, XCircle } from "lucide-react";
 
 const RETURN_BLOCKS_CANCEL = "عليها مرتجع مُرحّل، ألغِ المرتجع أولًا";
@@ -12,6 +13,7 @@ export function getInvoiceActions(invoice, missingExpiryText, { onPost, onCancel
   const warehouse = invoice.warehouse?.name ?? "المخزن";
   const edit = {
     key: "edit",
+    permission: "purchase-invoices.create",
     label: "تعديل",
     icon: Pencil,
     variant: "secondary",
@@ -19,6 +21,7 @@ export function getInvoiceActions(invoice, missingExpiryText, { onPost, onCancel
   };
   const post = {
     key: "post",
+    permission: "purchase-invoices.post",
     label: "ترحيل",
     icon: Send,
     variant: "primary",
@@ -37,6 +40,7 @@ export function getInvoiceActions(invoice, missingExpiryText, { onPost, onCancel
     : "";
   const remove = {
     key: "delete",
+    permission: "purchase-invoices.create",
     label: "حذف",
     icon: Trash2,
     variant: "danger-ghost",
@@ -50,6 +54,7 @@ export function getInvoiceActions(invoice, missingExpiryText, { onPost, onCancel
   const hasPostedReturn = (invoice.purchaseReturns ?? []).some((item) => item.status === "POSTED");
   const cancel = {
     key: "cancel",
+    permission: "purchase-invoices.cancel",
     label: "إلغاء الفاتورة",
     icon: XCircle,
     variant: "danger-ghost",
@@ -66,6 +71,7 @@ export function getInvoiceActions(invoice, missingExpiryText, { onPost, onCancel
   // A return of this invoice (the new return form starts with this invoice chosen and locked).
   const makeReturn = {
     key: "return",
+    permission: "purchase-returns.create",
     label: "عمل مرتجع",
     icon: Undo2,
     variant: "secondary",

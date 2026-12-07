@@ -3,7 +3,7 @@
 // The selected warehouse lives in the URL (?inventory=<id>), so a refresh keeps it.
 // No totals / stock value here: calculations belong to the backend. The table: components/StockTable.
 import { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 import { Plus } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
@@ -12,11 +12,14 @@ import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
+import PageLink from "../../components/ui/PageLink";
 import SearchInput from "../../components/ui/SearchInput";
 import Select from "../../components/ui/Select";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
+import useSessionUser from "../../hooks/useSessionUser";
 import { getErrorMessage } from "../../utils/errors";
+import { hasPermission } from "../../utils/permissions";
 import { getBranches, getInventories, getProducts, getStock, removeStock } from "./productStockApi";
 import StockFormModal from "./components/StockFormModal";
 import StockTable from "./components/StockTable";
@@ -29,9 +32,13 @@ function matchesSearch(record, search) {
   return [name, code, barcode].some((value) => (value || "").toLowerCase().includes(text));
 }
 
-// Warehouses (+ branches for their labels) and products (for the add form), loaded together.
-async function loadBaseData() {
-  const [inventories, branches, products] = await Promise.all([getInventories(), getBranches(), getProducts()]);
+// Warehouses (+ branches for their labels) and products (for the add form: only with stock.adjust), loaded together.
+async function loadBaseData(canAdjust) {
+  const [inventories, branches, products] = await Promise.all([
+    getInventories(),
+    getBranches(),
+    canAdjust ? getProducts() : [],
+  ]);
   return { inventories, branches, products };
 }
 
@@ -39,6 +46,8 @@ function ProductStock() {
   // Selected warehouse id from the URL ("" = none).
   const [searchParams, setSearchParams] = useSearchParams();
   const selectedId = searchParams.get("inventory") || "";
+  // Week 5: add / تسوية الرصيد / إزالة need stock.adjust (without it: the balances + كارت الصنف only).
+  const canAdjust = hasPermission(useSessionUser(), "stock.adjust");
 
   // Base data, loaded on mount. reload = retry, refreshBase = silent (a chosen product was deleted meanwhile).
   const {
@@ -48,7 +57,7 @@ function ProductStock() {
     refreshError: baseRefreshError,
     reload,
     refresh: refreshBase,
-  } = useLoadData(loadBaseData);
+  } = useLoadData(() => loadBaseData(canAdjust), [canAdjust]);
   const inventories = baseData?.inventories ?? [];
   const branches = baseData?.branches ?? [];
   const products = baseData?.products ?? [];
@@ -156,6 +165,7 @@ function ProductStock() {
 
   // The same add button in the header and in the empty state.
   function renderAddButton() {
+    if (!canAdjust) return null;
     return (
       <Button
         onClick={openAdd}
@@ -189,8 +199,8 @@ function ProductStock() {
           <StockTable
             rows={filteredStock}
             inventoryId={activeId}
-            onAdjust={openEdit}
-            onRemove={setRecordToRemove}
+            onAdjust={canAdjust ? openEdit : null}
+            onRemove={canAdjust ? setRecordToRemove : null}
           />
         )}
       </>
@@ -224,9 +234,9 @@ function ProductStock() {
       {noInventories && (
         <Alert type="warning" className="mb-4">
           لعرض أرصدة المخزون يجب إضافة مخزن أولاً.{" "}
-          <Link to="/inventories" className="font-medium text-primary underline hover:text-primary-hover">
+          <PageLink to="/inventories" className="font-medium text-primary underline hover:text-primary-hover" fallback={null}>
             إضافة مخزن
-          </Link>
+          </PageLink>
         </Alert>
       )}
       {successMessage && (

@@ -9,12 +9,16 @@ import DataTable from "../../../components/ui/DataTable";
 import EmptyState from "../../../components/ui/EmptyState";
 import ItemCardButton from "../../../components/ui/ItemCardButton";
 import StackedCell from "../../../components/ui/StackedCell";
+import useSessionUser from "../../../hooks/useSessionUser";
+import { canOpenPage } from "../../../routes/pagePermissions";
 import { formatMoney4, formatNumber, formatQuantity } from "../../../utils/format";
 import { POSTED_FILTERS, filterLines } from "../countForm";
 import DifferenceText from "./DifferenceText";
 import SheetToolbar from "./SheetToolbar";
 
 function CountResultTable({ count, primaryUnits, defaultSymbol }) {
+  // "كارت الصنف" of each line: no column when the item card is refused (Week 5).
+  const canOpenItemCard = canOpenPage(useSessionUser(), "/item-card");
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
   const rows = filterLines(count.lines, search, filter, true).map(({ line, index }) => ({ id: line.id, line, index }));
@@ -95,7 +99,12 @@ function CountResultTable({ count, primaryUnits, defaultSymbol }) {
       {rows.length === 0 ? (
         <EmptyState message="لا توجد أصناف تطابق البحث" />
       ) : (
-        <DataTable columns={columns} rows={rows} renderActions={renderActions} actionsLabel="كارت الصنف" />
+        <DataTable
+          columns={columns}
+          rows={rows}
+          renderActions={canOpenItemCard ? renderActions : undefined}
+          actionsLabel="كارت الصنف"
+        />
       )}
     </SectionCard>
   );

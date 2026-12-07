@@ -1,7 +1,7 @@
 // "المرتجعات" under a posted / cancelled invoice's totals: its returns (any status), the number opens the return,
 // + "عرض في قائمة المرتجعات" (/purchase-returns?invoice=<id>). A DRAFT invoice shows nothing.
-import { Link } from "react-router-dom";
 import DataTable from "../../../components/ui/DataTable";
+import PageLink from "../../../components/ui/PageLink";
 import StatusBadge from "../../../components/ui/StatusBadge";
 import { formatDay, formatMoney } from "../../../utils/format";
 
@@ -10,9 +10,9 @@ const RETURN_COLUMNS = [
     key: "code",
     label: "رقم المرتجع",
     render: (row) => (
-      <Link to={`/purchase-returns/${row.id}`} dir="ltr" className="font-medium text-primary hover:underline">
+      <PageLink to={`/purchase-returns/${row.id}`} dir="ltr" className="font-medium text-primary hover:underline">
         {row.code}
-      </Link>
+      </PageLink>
     ),
   },
   { key: "returnDate", label: "التاريخ", render: (row) => formatDay(row.returnDate) },
@@ -36,9 +36,9 @@ function InvoiceReturnsSection({ invoice }) {
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-slate-900">المرتجعات</h2>
         {returns.length > 0 && (
-          <Link to={`/purchase-returns?invoice=${invoice.id}`} className="text-sm font-medium text-primary hover:underline">
+          <PageLink to={`/purchase-returns?invoice=${invoice.id}`} className="text-sm font-medium text-primary hover:underline" fallback={null}>
             عرض في قائمة المرتجعات
-          </Link>
+          </PageLink>
         )}
       </div>
       {returns.length === 0 ? (

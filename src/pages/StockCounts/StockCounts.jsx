@@ -4,7 +4,7 @@
 //
 // Filters: المخزن, الحالة (DRAFT / POSTED only: a count is never cancelled), date range (countDate is a DATE-ONLY
 // column: plain "YYYY-MM-DD", see utils/dates.js). The API has no search. A success message from the sheet (e.g.
-// after a delete) arrives through the router state.
+// after a delete) arrives through the router state. Week 5: "فتح جرد جديد" needs stock-counts.create.
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Plus } from "lucide-react";
@@ -22,7 +22,9 @@ import useDateRangeFilter from "../../hooks/useDateRangeFilter";
 import useLoadData from "../../hooks/useLoadData";
 import usePaginatedData from "../../hooks/usePaginatedData";
 import useRouteMessage from "../../hooks/useRouteMessage";
+import useSessionUser from "../../hooks/useSessionUser";
 import { DOCUMENT_STATUSES } from "../../utils/labels";
+import { hasPermission } from "../../utils/permissions";
 import { toWarehouseOptions } from "./countForm";
 import { getBranches, getInventories, getStockCounts } from "./stockCountsApi";
 import CountsTable from "./components/CountsTable";
@@ -42,6 +44,7 @@ function StockCounts() {
   const navigate = useNavigate();
   const [successMessage, , hideSuccessMessage] = useRouteMessage();
   const [openModal, setOpenModal] = useState(false);
+  const canCount = hasPermission(useSessionUser(), "stock-counts.create");
 
   const {
     data: warehouseOptions,
@@ -72,6 +75,7 @@ function StockCounts() {
   }
 
   function renderNewButton() {
+    if (!canCount) return null;
     return (
       <Button onClick={() => setOpenModal(true)} disabled={!warehouseOptions}>
         <Plus size={18} />
@@ -122,7 +126,7 @@ function StockCounts() {
     }
     return (
       <>
-        <CountsTable rows={items} />
+        <CountsTable rows={items} canCount={canCount} />
         <Pagination meta={meta} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </>
     );

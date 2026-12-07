@@ -3,13 +3,17 @@
 //
 // Usage:
 //   <AccountsTreeTable rows={rows} branchCashNames={branchCashNames} onToggle={toggle}
-//     onAddChild={openAddChild} onEdit={openEdit} onDelete={setAccountToDelete} />
+//     canManage={canManage} onAddChild={openAddChild} onEdit={openEdit} onDelete={setAccountToDelete} />
 // A blocked action stays visible but disabled, its reason as the tooltip (on a wrapper: a disabled button shows
-// no tooltip in every browser).
+// no tooltip in every browser). canManage false (no accounts.manage) → no add / edit / delete at all; كشف حساب and
+// السجل hide themselves when their page is refused.
 import { ChevronDown, ChevronLeft, FileText, Folder, Lock, Pencil, Plus, Store, Trash2, Wallet } from "lucide-react";
+import AuditLogButton from "../../../components/documents/AuditLogButton";
 import BalanceCell from "../../../components/ui/BalanceCell";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
+import useSessionUser from "../../../hooks/useSessionUser";
+import { canOpenAnyPage } from "../../../routes/pagePermissions";
 import { ACCOUNT_TYPES, getLabel } from "../../../utils/labels";
 import { getAddChildBlock, getDeleteBlock } from "../accountTree";
 
@@ -50,7 +54,8 @@ function AccountCell({ row, branchCashNames, onToggle }) {
         // Keeps a leaf's code under its parent's code.
         <span className="w-4.5 shrink-0" aria-hidden="true" />
       )}
-      <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+      {/* max-w: an account with several badges wraps them (the table fits 1280px with the row actions). */}
+      <div className="flex max-w-xs flex-wrap items-center gap-x-2 gap-y-1">
         <span dir="ltr" className="text-sm text-slate-500">
           {row.code}
         </span>
@@ -82,7 +87,8 @@ function RowAction({ blockedTitle, title, ariaLabel, variant = "ghost", onClick,
   );
 }
 
-function AccountsTreeTable({ rows, branchCashNames, onToggle, onAddChild, onEdit, onDelete }) {
+function AccountsTreeTable({ rows, branchCashNames, onToggle, canManage, onAddChild, onEdit, onDelete }) {
+  const user = useSessionUser();
   const columns = [
     {
       key: "account",
@@ -97,33 +103,37 @@ function AccountsTreeTable({ rows, branchCashNames, onToggle, onAddChild, onEdit
     },
   ];
 
-  return (
-    <DataTable
-      columns={columns}
-      rows={rows}
-      renderActions={(account) => (
-        <>
-          {/* Every account, groups too (a group's ledger = the lines of all its sub-accounts). */}
-          <Button
-            variant="ghost"
-            size="icon"
-            to={`/accounts/${account.id}/ledger`}
-            title="كشف حساب"
-            aria-label={`كشف حساب ${account.name}`}
-          >
-            <FileText size={16} />
-          </Button>
-          <RowAction
-            blockedTitle={getAddChildBlock(account, branchCashNames)}
-            title="إضافة حساب فرعي"
-            ariaLabel={`إضافة حساب فرعي تحت ${account.name}`}
-            onClick={() => onAddChild(account)}
-          >
-            <Plus size={16} />
-          </RowAction>
-          <RowAction title="تعديل" ariaLabel={`تعديل ${account.name}`} onClick={() => onEdit(account)}>
-            <Pencil size={16} />
-          </RowAction>
+  // كشف حساب · إضافة حساب فرعي · تعديل · السجل · حذف.
+  function renderActions(account) {
+    return (
+      <>
+        {/* Every account, groups too (a group's ledger = the lines of all its sub-accounts). */}
+        <Button
+          variant="ghost"
+          size="icon"
+          to={`/accounts/${account.id}/ledger`}
+          title="كشف حساب"
+          aria-label={`كشف حساب ${account.name}`}
+        >
+          <FileText size={16} />
+        </Button>
+        {canManage && (
+          <>
+            <RowAction
+              blockedTitle={getAddChildBlock(account, branchCashNames)}
+              title="إضافة حساب فرعي"
+              ariaLabel={`إضافة حساب فرعي تحت ${account.name}`}
+              onClick={() => onAddChild(account)}
+            >
+              <Plus size={16} />
+            </RowAction>
+            <RowAction title="تعديل" ariaLabel={`تعديل ${account.name}`} onClick={() => onEdit(account)}>
+              <Pencil size={16} />
+            </RowAction>
+          </>
+        )}
+        <AuditLogButton entityType="Account" record={account} icon label={`السجل — ${account.name}`} />
+        {canManage && (
           <RowAction
             variant="danger-ghost"
             blockedTitle={getDeleteBlock(account, branchCashNames)}
@@ -133,8 +143,19 @@ function AccountsTreeTable({ rows, branchCashNames, onToggle, onAddChild, onEdit
           >
             <Trash2 size={16} />
           </RowAction>
-        </>
-      )}
+        )}
+      </>
+    );
+  }
+
+  // No action left (no accounts.manage, ledger and audit refused) → no actions column.
+  const hasActions = canManage || canOpenAnyPage(user, ["/accounts/x/ledger", "/audit-logs"]);
+
+  return (
+    <DataTable
+      columns={columns}
+      rows={rows}
+      renderActions={hasActions ? renderActions : undefined}
     />
   );
 }

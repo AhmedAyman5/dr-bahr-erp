@@ -3,6 +3,7 @@
 //   POSTED     إلغاء <سند قبض / سند صرف>   (the entry is reversed with the same date)
 //   CANCELLED  (nothing; "عرض القيود" is DocumentEntriesButton)
 // A plain function: the page passes what the buttons do. → the `actions` of components/documents/DocumentActions.
+// Week 5: each action carries its permission key(s) (week5flow §6.6); DocumentActions hides it without them.
 import { Pencil, Send, Trash2, XCircle } from "lucide-react";
 import { formatMoney } from "../../utils/format";
 import { getVoucherParty } from "./voucherTypes";
@@ -19,8 +20,10 @@ function partyText(config, voucher) {
 
 // handlers = { onPost(), onCancel(), onDelete() }
 export function getVoucherActions(config, voucher, { onPost, onCancel, onDelete }) {
+  const module = config.basePath.slice(1); // "receipt-vouchers" / "payment-vouchers" (the permission keys)
   const edit = {
     key: "edit",
+    permission: `${module}.create`,
     label: "تعديل",
     icon: Pencil,
     variant: "secondary",
@@ -28,6 +31,7 @@ export function getVoucherActions(config, voucher, { onPost, onCancel, onDelete 
   };
   const post = {
     key: "post",
+    permission: `${module}.post`,
     label: "ترحيل",
     icon: Send,
     variant: "primary",
@@ -41,6 +45,7 @@ export function getVoucherActions(config, voucher, { onPost, onCancel, onDelete 
   };
   const remove = {
     key: "delete",
+    permission: `${module}.create`,
     label: "حذف",
     icon: Trash2,
     variant: "danger-ghost",
@@ -53,6 +58,7 @@ export function getVoucherActions(config, voucher, { onPost, onCancel, onDelete 
   };
   const cancel = {
     key: "cancel",
+    permission: `${module}.cancel`,
     label: `إلغاء ${config.singular}`,
     icon: XCircle,
     variant: "danger-ghost",

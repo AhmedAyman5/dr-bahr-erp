@@ -1,7 +1,7 @@
 // The amber "تجاوز الحد الائتماني" alert of a DRAFT sales invoice's details (ترحيل is disabled meanwhile).
 // excess = getCreditLimitExcess(invoice, customer) (creditLimit.js), never null here.
-import { Link } from "react-router-dom";
 import Alert from "../../../components/ui/Alert";
+import PageLink from "../../../components/ui/PageLink";
 import { formatMoney } from "../../../utils/format";
 
 function Amount({ value }) {
@@ -15,9 +15,9 @@ function CreditLimitAlert({ invoice, excess }) {
       من هذه الفاتورة <Amount value={excess.base} /> = <Amount value={excess.total} />، وهذا أكبر من الحد الائتماني{" "}
       <Amount value={excess.limit} />. قلّل الفاتورة أو زوّد المدفوع، أو سجّل سند قبض للعميل، أو ارفع حده الائتماني ثم
       رحّل.{" "}
-      <Link to={`/sales-invoices/${invoice.id}/edit`} className="font-medium underline">
+      <PageLink to={`/sales-invoices/${invoice.id}/edit`} className="font-medium underline" fallback={null}>
         تعديل الفاتورة
-      </Link>
+      </PageLink>
     </Alert>
   );
 }

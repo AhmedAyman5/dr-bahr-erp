@@ -8,6 +8,8 @@ import LineDiscountText from "../../../components/documents/LineDiscountText";
 import SectionCard from "../../../components/documents/SectionCard";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
+import useSessionUser from "../../../hooks/useSessionUser";
+import { canOpenPage } from "../../../routes/pagePermissions";
 import { formatMoney, formatMoney4, formatNumber, formatQuantity } from "../../../utils/format";
 
 // The product + its code + the line notes.
@@ -26,6 +28,8 @@ function renderProduct(line) {
 }
 
 function InvoiceLinesCard({ invoice, primaryUnits, defaultSymbol, errorLineIndex }) {
+  // "كارت الصنف" of each line: no column when the item card is refused (Week 5).
+  const canOpenItemCard = canOpenPage(useSessionUser(), "/item-card");
   // Under the price: the saved cost once posted; SERVICE: no stock. A DRAFT has no cost yet.
   function renderPriceSub(line) {
     if (line.product?.itemType === "SERVICE") return "خدمة — لا تخرج من المخزن";
@@ -107,7 +111,7 @@ function InvoiceLinesCard({ invoice, primaryUnits, defaultSymbol, errorLineIndex
       <DataTable
         columns={columns}
         rows={invoice.lines}
-        renderActions={invoice.status !== "DRAFT" ? renderLineActions : undefined}
+        renderActions={invoice.status !== "DRAFT" && canOpenItemCard ? renderLineActions : undefined}
         rowClassName={(_, index) => (index === errorLineIndex ? "bg-red-50" : "")}
       />
     </SectionCard>

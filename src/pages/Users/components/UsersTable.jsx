@@ -1,8 +1,9 @@
 // The users table (pages/Users): username + email (+ "(أنت)"), role badge, employee, branch, last login, and the row
-// actions تعديل · حذف. حذف is disabled on the logged-in user's own account; a non system administrator
+// actions تعديل · السجل · حذف. حذف is disabled on the logged-in user's own account; a non system administrator
 // (canManageSuperAdmins false) gets both disabled on a system administrator's row. Names come from the page's lists:
 // findEmployeeName / findBranchName return undefined for a deleted record → "موظف محذوف" / "فرع محذوف".
 import { Pencil, Trash2 } from "lucide-react";
+import AuditLogButton from "../../../components/documents/AuditLogButton";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
@@ -91,6 +92,13 @@ function UsersTable({ rows, currentUserId, canManageSuperAdmins, findEmployeeNam
         >
           <Pencil size={16} />
         </Button>
+        <AuditLogButton
+          entityType="User"
+          record={user}
+          entityCode={user.username}
+          icon
+          label={`السجل — ${user.username}`}
+        />
         <Button
           variant="danger-ghost"
           size="icon"

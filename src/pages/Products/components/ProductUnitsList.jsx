@@ -2,6 +2,7 @@
 // lock: it is changed from the product's own data), then the other units with تعديل / حذف. "إضافة وحدة" sits above
 // the table, or in the empty box when the product has no other unit yet.
 // onEdit(unit) / onDelete(unit) / onAdd() = the modal's form view and delete confirmation.
+// readOnly (no products.manage): the table only — no actions column, no "إضافة وحدة".
 import { Lock, Pencil, Plus, Trash2 } from "lucide-react";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
@@ -9,7 +10,7 @@ import ErrorState from "../../../components/ui/ErrorState";
 import LoadingState from "../../../components/ui/LoadingState";
 import { formatMoney4, formatNumber } from "../../../utils/format";
 
-function ProductUnitsList({ units, primaryName, loading, error, onRetry, onAdd, onEdit, onDelete }) {
+function ProductUnitsList({ units, primaryName, loading, error, onRetry, readOnly = false, onAdd, onEdit, onDelete }) {
   const otherUnits = units.filter((unit) => !unit.isPrimary);
 
   const columns = [
@@ -72,6 +73,7 @@ function ProductUnitsList({ units, primaryName, loading, error, onRetry, onAdd, 
   }
 
   function renderAddButton() {
+    if (readOnly) return null;
     return (
       <Button onClick={onAdd}>
         <Plus size={18} />
@@ -85,11 +87,13 @@ function ProductUnitsList({ units, primaryName, loading, error, onRetry, onAdd, 
 
   return (
     <div className="space-y-4">
-      {otherUnits.length > 0 && <div className="flex justify-end">{renderAddButton()}</div>}
-      <DataTable columns={columns} rows={units} rowKey="itemUnitId" renderActions={renderActions} />
+      {otherUnits.length > 0 && !readOnly && <div className="flex justify-end">{renderAddButton()}</div>}
+      <DataTable columns={columns} rows={units} rowKey="itemUnitId" renderActions={readOnly ? undefined : renderActions} />
       {otherUnits.length === 0 && (
         <div className="flex flex-col items-center gap-3 rounded-lg border border-dashed border-slate-300 px-4 py-6 text-center">
-          <p className="text-sm text-slate-500">لا توجد وحدات أخرى. أضف وحدة مثل الكرتونة أو الدستة.</p>
+          <p className="text-sm text-slate-500">
+            {readOnly ? "لا توجد وحدات أخرى لهذا الصنف." : "لا توجد وحدات أخرى. أضف وحدة مثل الكرتونة أو الدستة."}
+          </p>
           {renderAddButton()}
         </div>
       )}

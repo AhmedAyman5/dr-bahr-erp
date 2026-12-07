@@ -2,11 +2,11 @@
 // (+ the exchange rate of another currency), the quotation it came from, who did what, notes.
 // defaultSymbol = the default currency's symbol (after the exchange rate).
 // customer = GET /customer/:id (Week 4: "رصيد العميل الآن"; null = deleted → "-").
-import { Link } from "react-router-dom";
 import AuditInfo from "../../../components/documents/AuditInfo";
 import { InfoGrid, InfoItem } from "../../../components/documents/InfoGrid";
 import SectionCard from "../../../components/documents/SectionCard";
 import BalanceCell from "../../../components/ui/BalanceCell";
+import PageLink from "../../../components/ui/PageLink";
 import StackedCell from "../../../components/ui/StackedCell";
 import { formatDay, formatMoney4 } from "../../../utils/format";
 import { PAYMENT_TYPES, getLabel } from "../../../utils/labels";
@@ -23,9 +23,9 @@ function InvoiceInfo({ invoice, customer, isDefaultCurrency, defaultSymbol }) {
           {customer ? (
             <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
               <BalanceCell value={customer.balance} party="customer" />
-              <Link to={`/customers/${customer.id}/statement`} className="rounded text-xs font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40">
+              <PageLink to={`/customers/${customer.id}/statement`} className="rounded text-xs font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40" fallback={null}>
                 كشف الحساب
-              </Link>
+              </PageLink>
             </div>
           ) : (
             "-"
@@ -51,9 +51,9 @@ function InvoiceInfo({ invoice, customer, isDefaultCurrency, defaultSymbol }) {
         )}
         {quotation && (
           <InfoItem label="من عرض السعر">
-            <Link to={`/sales-quotations/${quotation.id}`} dir="ltr" className="font-medium text-primary hover:underline">
+            <PageLink to={`/sales-quotations/${quotation.id}`} dir="ltr" className="font-medium text-primary hover:underline">
               {quotation.code}
-            </Link>
+            </PageLink>
           </InfoItem>
         )}
         <AuditInfo doc={invoice} feminine />

@@ -10,9 +10,10 @@
 // A POSTED invoice with a remaining amount: "تحصيل" → a new receipt voucher for its customer (the amount is NOT
 // prefilled: a voucher is not linked to an invoice, decision 9).
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import { HandCoins } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
+import AuditLogButton from "../../components/documents/AuditLogButton";
 import DocumentActions from "../../components/documents/DocumentActions";
 import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
 import TotalsBox from "../../components/documents/TotalsBox";
@@ -21,6 +22,7 @@ import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
+import PageLink from "../../components/ui/PageLink";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useRouteMessage from "../../hooks/useRouteMessage";
@@ -191,9 +193,9 @@ function SalesInvoiceDetails() {
           <Alert type="warning" className="mb-4">
             الكمية المتاحة في «{invoice.warehouse?.name}» الآن لا تكفي للبنود: {shortLines.join("، ")}. ترحيل الفاتورة
             يحتاج رصيدًا كافيًا.{" "}
-            <Link to={`/sales-invoices/${invoice.id}/edit`} className="font-medium underline">
+            <PageLink to={`/sales-invoices/${invoice.id}/edit`} className="font-medium underline" fallback={null}>
               تعديل الفاتورة
-            </Link>
+            </PageLink>
           </Alert>
         )}
         {creditExcess && <CreditLimitAlert invoice={invoice} excess={creditExcess} />}
@@ -255,6 +257,7 @@ function SalesInvoiceDetails() {
             <>
               <DocumentActions key={invoice.status} actions={actions} />
               <DocumentEntriesButton sourceType="SI" document={invoice} />
+              <AuditLogButton entityType="SalesInvoice" record={invoice} />
               {invoice.status === "POSTED" && Number(invoice.remainingAmount) > 0 && (
                 <Button
                   variant="secondary"

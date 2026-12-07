@@ -21,15 +21,23 @@ export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
 }
 
+// The parsed user is kept while the stored text stays the same: every caller gets the SAME object (cheap for the
+// many link buttons that check a permission, and a stable value for useSessionUser). Never mutate it.
+let cachedText = null;
+let cachedUser = null;
+
 export function getUser() {
   const saved = localStorage.getItem(USER_KEY);
   if (!saved) return null;
+  if (saved === cachedText) return cachedUser;
 
   try {
-    return JSON.parse(saved);
+    cachedUser = JSON.parse(saved);
   } catch {
-    return null;
+    cachedUser = null;
   }
+  cachedText = saved;
+  return cachedUser;
 }
 
 export function clearSession() {

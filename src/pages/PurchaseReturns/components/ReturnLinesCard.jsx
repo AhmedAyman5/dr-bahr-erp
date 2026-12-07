@@ -6,6 +6,8 @@ import ItemCardButton from "../../../components/ui/ItemCardButton";
 import SectionCard from "../../../components/documents/SectionCard";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
+import useSessionUser from "../../../hooks/useSessionUser";
+import { canOpenPage } from "../../../routes/pagePermissions";
 import { formatMoney4, formatNumber, formatQuantity } from "../../../utils/format";
 
 function renderProduct(line) {
@@ -24,6 +26,8 @@ function renderProduct(line) {
 }
 
 function ReturnLinesCard({ ret, primaryUnits, errorLineIndex }) {
+  // "كارت الصنف" of each line: no column when the item card is refused (Week 5).
+  const canOpenItemCard = canOpenPage(useSessionUser(), "/item-card");
   // Under the quantity: "= 24 قطعة" (factor ≠ 1) and, for a linked line, what the invoice line bought.
   function renderQuantity(line) {
     const pieces =
@@ -87,7 +91,7 @@ function ReturnLinesCard({ ret, primaryUnits, errorLineIndex }) {
       <DataTable
         columns={columns}
         rows={ret.lines}
-        renderActions={ret.status !== "DRAFT" ? renderLineActions : undefined}
+        renderActions={ret.status !== "DRAFT" && canOpenItemCard ? renderLineActions : undefined}
         rowClassName={(_, index) => (index === errorLineIndex ? "bg-red-50" : "")}
       />
     </SectionCard>

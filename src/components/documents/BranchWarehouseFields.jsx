@@ -10,7 +10,7 @@
 //     disabled={saving}
 //     onBranchChange={changeBranch} onWarehouseChange={(warehouseId) => onChange({ warehouseId })}
 //   />
-import { Link } from "react-router-dom";
+import PageLink from "../ui/PageLink";
 import Select from "../ui/Select";
 import { getBranchWarehouses, withMissing } from "../../utils/documents";
 
@@ -65,9 +65,9 @@ function BranchWarehouseFields({
         {form.branchId && branchWarehouses.length === 0 && (
           <p className="mt-1 text-xs text-amber-700">
             لا توجد مخازن في هذا الفرع.{" "}
-            <Link to="/inventories" className="font-medium underline">
+            <PageLink to="/inventories" className="font-medium underline" fallback={null}>
               صفحة المخازن
-            </Link>
+            </PageLink>
           </p>
         )}
       </div>

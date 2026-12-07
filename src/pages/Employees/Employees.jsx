@@ -1,9 +1,10 @@
 // Employees (الموظفين) — list page, same structure as pages/Inventories.
 // Every employee belongs to a branch; the API returns only branchId, so the branch
 // names come from the branches list (loaded together with the employees).
+// Week 5: add / edit / delete need employees.manage (محاسب has employees.view only: the list + السجل).
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import AuditLogButton from "../../components/documents/AuditLogButton";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
@@ -12,13 +13,17 @@ import DataTable from "../../components/ui/DataTable";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
+import PageLink from "../../components/ui/PageLink";
 import SearchInput from "../../components/ui/SearchInput";
 import Select from "../../components/ui/Select";
 import StackedCell from "../../components/ui/StackedCell";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
+import useSessionUser from "../../hooks/useSessionUser";
+import { canOpenPage } from "../../routes/pagePermissions";
 import { getErrorMessage } from "../../utils/errors";
 import { formatDay } from "../../utils/format";
+import { hasPermission } from "../../utils/permissions";
 import { deleteEmployee, getBranches, getEmployees } from "./employeesApi";
 import EmployeeFormModal from "./components/EmployeeFormModal";
 
@@ -44,6 +49,9 @@ function Employees() {
   const { data, loading, error, refreshError, reload, refresh } = useLoadData(loadPageData);
   const employees = data?.employees ?? [];
   const branches = data?.branches ?? [];
+  const user = useSessionUser();
+  const canManage = hasPermission(user, "employees.manage");
+  const hasRowActions = canManage || canOpenPage(user, "/audit-logs");
   const [search, setSearch] = useState("");
   const [branchFilter, setBranchFilter] = useState(""); // "" = all branches
 
@@ -122,7 +130,7 @@ function Employees() {
     { key: "hireDate", label: "تاريخ التعيين", render: (row) => formatDay(row.hireDate) },
   ];
 
-  const noBranches = !loading && !error && branches.length === 0;
+  const noBranches = canManage && !loading && !error && branches.length === 0;
   const branchOptions = branches.map((branch) => ({ value: branch.id, label: branch.name }));
 
   // Branch filter and search work together.
@@ -132,11 +140,43 @@ function Employees() {
 
   // The same add button in the header and in the empty state.
   function renderAddButton() {
+    if (!canManage) return null;
     return (
       <Button onClick={openAdd} disabled={noBranches} title={noBranches ? "أضف فرعاً أولاً" : undefined}>
         <Plus size={18} />
         إضافة موظف
       </Button>
+    );
+  }
+
+  // تعديل · السجل · حذف
+  function renderRowActions(employee) {
+    return (
+      <>
+        {canManage && (
+          <Button
+            variant="ghost"
+            size="icon"
+            title="تعديل"
+            aria-label={`تعديل ${employee.fullName}`}
+            onClick={() => openEdit(employee)}
+          >
+            <Pencil size={16} />
+          </Button>
+        )}
+        <AuditLogButton entityType="Employee" record={employee} icon label={`السجل — ${employee.fullName}`} />
+        {canManage && (
+          <Button
+            variant="danger-ghost"
+            size="icon"
+            title="حذف"
+            aria-label={`حذف ${employee.fullName}`}
+            onClick={() => setEmployeeToDelete(employee)}
+          >
+            <Trash2 size={16} />
+          </Button>
+        )}
+      </>
     );
   }
 
@@ -172,28 +212,7 @@ function Employees() {
           <DataTable
             columns={columns}
             rows={filteredEmployees}
-            renderActions={(employee) => (
-              <>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  title="تعديل"
-                  aria-label={`تعديل ${employee.fullName}`}
-                  onClick={() => openEdit(employee)}
-                >
-                  <Pencil size={16} />
-                </Button>
-                <Button
-                  variant="danger-ghost"
-                  size="icon"
-                  title="حذف"
-                  aria-label={`حذف ${employee.fullName}`}
-                  onClick={() => setEmployeeToDelete(employee)}
-                >
-                  <Trash2 size={16} />
-                </Button>
-              </>
-            )}
+            renderActions={hasRowActions ? renderRowActions : undefined}
           />
         )}
       </>
@@ -207,9 +226,9 @@ function Employees() {
       {noBranches && (
         <Alert type="warning" className="mb-4">
           لإضافة موظف يجب إضافة فرع أولاً.{" "}
-          <Link to="/branches" className="font-medium text-primary underline hover:text-primary-hover">
+          <PageLink to="/branches" className="font-medium text-primary underline hover:text-primary-hover" fallback={null}>
             إضافة فرع
-          </Link>
+          </PageLink>
         </Alert>
       )}
       {successMessage && (

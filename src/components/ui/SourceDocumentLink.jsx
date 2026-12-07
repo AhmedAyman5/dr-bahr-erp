@@ -10,9 +10,10 @@
 //   sourceType "PV" (payment voucher)  → a link to /payment-vouchers/:sourceId (journal entries only)
 //   another document type (no details page) → the number as plain text
 //   no document (OPENING / ADJUSTMENT) → "-"
+// A page the session user may not open → the number as plain text (PageLink).
 // Usage: <SourceDocumentLink movement={row} />   (row: sourceType, sourceId, sourceCode)
-import { Link } from "react-router-dom";
 import { formatSourceCode } from "../../utils/format";
+import PageLink from "./PageLink";
 
 // The document types that have a details page.
 const DOCUMENT_PAGES = {
@@ -32,13 +33,9 @@ function SourceDocumentLink({ movement }) {
   const basePath = DOCUMENT_PAGES[movement.sourceType];
   if (!basePath || !movement.sourceId) return <span dir="ltr">{text}</span>;
   return (
-    <Link
-      to={`${basePath}/${movement.sourceId}`}
-      dir="ltr"
-      className="rounded font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40"
-    >
+    <PageLink to={`${basePath}/${movement.sourceId}`} dir="ltr">
       {text}
-    </Link>
+    </PageLink>
   );
 }
 

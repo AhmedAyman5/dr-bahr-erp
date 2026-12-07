@@ -6,6 +6,7 @@ import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
 import ConvertToInvoiceModal from "../../components/documents/ConvertToInvoiceModal";
+import AuditLogButton from "../../components/documents/AuditLogButton";
 import DocumentActions from "../../components/documents/DocumentActions";
 import TotalsBox from "../../components/documents/TotalsBox";
 import Alert from "../../components/ui/Alert";
@@ -168,7 +169,14 @@ function PurchaseQuotationDetails() {
       <PageHeader
         title={title}
         back={{ to: LIST_LINK, label: "عروض أسعار الشراء" }}
-        action={ready && <DocumentActions key={quotation.status} actions={actions} />}
+        action={
+          ready && (
+            <>
+              <DocumentActions key={quotation.status} actions={actions} />
+              <AuditLogButton entityType="PurchaseQuotation" record={quotation} />
+            </>
+          )
+        }
       />
       {successMessage && (
         <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>

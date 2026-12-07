@@ -3,11 +3,11 @@
 // the journal entry (a link once posted; after a cancel it is the original entry, its reversal is linked there).
 // Then who did what. The party links to its statement (customer / supplier) or ledger (account), the cash box to
 // its ledger.
-import { Link } from "react-router-dom";
 import AuditInfo from "../../../components/documents/AuditInfo";
 import { InfoGrid, InfoItem } from "../../../components/documents/InfoGrid";
 import SectionCard from "../../../components/documents/SectionCard";
 import BalanceCell from "../../../components/ui/BalanceCell";
+import PageLink from "../../../components/ui/PageLink";
 import { formatDay, formatMoney } from "../../../utils/format";
 import { VOUCHER_PARTY_TYPES, getLabel } from "../../../utils/labels";
 import { getVoucherParty } from "../voucherTypes";
@@ -27,9 +27,9 @@ function PartyName({ voucher }) {
   if (!party) return "-";
   return (
     <>
-      <Link to={getPartyStatementPath(voucher)} title="كشف الحساب" className={LINK_CLASSES}>
+      <PageLink to={getPartyStatementPath(voucher)} title="كشف الحساب" className={LINK_CLASSES}>
         {party.name}
-      </Link>{" "}
+      </PageLink>{" "}
       <span dir="ltr" className="text-xs text-slate-500">
         {party.code}
       </span>
@@ -41,22 +41,22 @@ function CashAccountName({ voucher }) {
   const cash = voucher.cashAccount;
   if (!cash) return "-";
   return (
-    <Link to={`/accounts/${voucher.cashAccountId}/ledger`} title="كشف الحساب" className={LINK_CLASSES}>
+    <PageLink to={`/accounts/${voucher.cashAccountId}/ledger`} title="كشف الحساب" className={LINK_CLASSES}>
       {cash.code} — {cash.name}
-    </Link>
+    </PageLink>
   );
 }
 
 function EntryLink({ voucher }) {
   if (!voucher.journalEntry) return <span className="text-slate-500">يُنشأ عند الترحيل</span>;
   return (
-    <Link
+    <PageLink
       to={`/journal-entries/${voucher.journalEntry.id}`}
       dir="ltr"
       className={LINK_CLASSES}
     >
       {voucher.journalEntry.code}
-    </Link>
+    </PageLink>
   );
 }
 

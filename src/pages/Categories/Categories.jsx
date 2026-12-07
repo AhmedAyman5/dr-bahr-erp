@@ -1,6 +1,7 @@
 // Categories (التصنيفات) — list page, same structure as pages/Branches.
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
+import AuditLogButton from "../../components/documents/AuditLogButton";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
@@ -140,6 +141,7 @@ function Categories() {
                 >
                   <Pencil size={16} />
                 </Button>
+                <AuditLogButton entityType="Categories" record={category} icon label={`السجل — ${category.name}`} />
                 <Button
                   variant="danger-ghost"
                   size="icon"

@@ -8,8 +8,9 @@
 // - a linked return whose invoice is no longer POSTED (cancelled / deleted meanwhile): it can only be deleted;
 // - STOCK lines that need more pieces than the warehouse has now (posting would refuse them).
 import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useNavigate, useParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
+import AuditLogButton from "../../components/documents/AuditLogButton";
 import DocumentActions from "../../components/documents/DocumentActions";
 import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
 import TotalsBox from "../../components/documents/TotalsBox";
@@ -18,6 +19,7 @@ import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
+import PageLink from "../../components/ui/PageLink";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useRouteMessage from "../../hooks/useRouteMessage";
@@ -194,9 +196,9 @@ function PurchaseReturnDetails() {
           <Alert type="warning" className="mb-4">
             الكمية المتاحة في «{ret.warehouse?.name}» الآن لا تكفي للبنود: {shortLines.join("، ")}. ترحيل المرتجع
             يحتاج رصيدًا كافيًا.{" "}
-            <Link to={`/purchase-returns/${ret.id}/edit`} className="font-medium underline">
+            <PageLink to={`/purchase-returns/${ret.id}/edit`} className="font-medium underline" fallback={null}>
               تعديل المرتجع
-            </Link>
+            </PageLink>
           </Alert>
         )}
         <ReturnInfo ret={ret} currency={currency} />
@@ -245,6 +247,7 @@ function PurchaseReturnDetails() {
             <>
               <DocumentActions key={ret.status} actions={actions} />
               <DocumentEntriesButton sourceType="PR" document={ret} />
+              <AuditLogButton entityType="PurchaseReturn" record={ret} />
             </>
           )
         }

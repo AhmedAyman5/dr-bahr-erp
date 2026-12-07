@@ -1,6 +1,8 @@
-// The products table: columns + row actions (الوحدات · تعديل · حذف). The page keeps the filters and the modals.
+// The products table: columns + row actions (الوحدات · تعديل · السجل · حذف). The page keeps the filters and the modals.
 // Usage: <ProductsTable products={filteredProducts} onUnits={setUnitsProduct} onEdit={openEdit} onDelete={setProductToDelete} />
+// onEdit / onDelete = null → that button is not shown (no products.manage).
 import { Boxes, Pencil, Trash2 } from "lucide-react";
+import AuditLogButton from "../../../components/documents/AuditLogButton";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
@@ -72,24 +74,29 @@ function ProductsTable({ products, onUnits, onEdit, onDelete }) {
           >
             <Boxes size={16} />
           </Button>
-          <Button
-            variant="ghost"
-            size="icon"
-            title="تعديل"
-            aria-label={`تعديل ${product.name}`}
-            onClick={() => onEdit(product)}
-          >
-            <Pencil size={16} />
-          </Button>
-          <Button
-            variant="danger-ghost"
-            size="icon"
-            title="حذف"
-            aria-label={`حذف ${product.name}`}
-            onClick={() => onDelete(product)}
-          >
-            <Trash2 size={16} />
-          </Button>
+          {onEdit && (
+            <Button
+              variant="ghost"
+              size="icon"
+              title="تعديل"
+              aria-label={`تعديل ${product.name}`}
+              onClick={() => onEdit(product)}
+            >
+              <Pencil size={16} />
+            </Button>
+          )}
+          <AuditLogButton entityType="Product" record={product} icon label={`السجل — ${product.name}`} />
+          {onDelete && (
+            <Button
+              variant="danger-ghost"
+              size="icon"
+              title="حذف"
+              aria-label={`حذف ${product.name}`}
+              onClick={() => onDelete(product)}
+            >
+              <Trash2 size={16} />
+            </Button>
+          )}
         </>
       )}
     />

@@ -2,6 +2,7 @@
 //   DRAFT      تعديل · ترحيل · حذف       POSTED  عمل مرتجع · إلغاء الفاتورة (not while a POSTED sales return exists)
 //   CANCELLED  (nothing)
 // A plain function: the page passes what the buttons do. → the `actions` of components/documents/DocumentActions.
+// Week 5: each action carries its permission key(s) (week5flow §6.6); DocumentActions hides it without them.
 import { Pencil, Send, Trash2, Undo2, XCircle } from "lucide-react";
 
 const RETURN_BLOCKS_CANCEL = "عليها مرتجع مُرحّل، ألغِ المرتجع أولًا";
@@ -12,6 +13,7 @@ export function getInvoiceActions(invoice, postBlockReason, { onPost, onCancel, 
   const warehouse = invoice.warehouse?.name ?? "المخزن";
   const edit = {
     key: "edit",
+    permission: "sales-invoices.create",
     label: "تعديل",
     icon: Pencil,
     variant: "secondary",
@@ -19,6 +21,7 @@ export function getInvoiceActions(invoice, postBlockReason, { onPost, onCancel, 
   };
   const post = {
     key: "post",
+    permission: "sales-invoices.post",
     label: "ترحيل",
     icon: Send,
     variant: "primary",
@@ -37,6 +40,7 @@ export function getInvoiceActions(invoice, postBlockReason, { onPost, onCancel, 
     : "";
   const remove = {
     key: "delete",
+    permission: "sales-invoices.create",
     label: "حذف",
     icon: Trash2,
     variant: "danger-ghost",
@@ -50,6 +54,7 @@ export function getInvoiceActions(invoice, postBlockReason, { onPost, onCancel, 
   const hasPostedReturn = (invoice.salesReturns ?? []).some((item) => item.status === "POSTED");
   const cancel = {
     key: "cancel",
+    permission: "sales-invoices.cancel",
     label: "إلغاء الفاتورة",
     icon: XCircle,
     variant: "danger-ghost",
@@ -65,6 +70,7 @@ export function getInvoiceActions(invoice, postBlockReason, { onPost, onCancel, 
   };
   const makeReturn = {
     key: "return",
+    permission: "sales-returns.create",
     label: "عمل مرتجع",
     icon: Undo2,
     variant: "secondary",

@@ -8,12 +8,12 @@
 // - NOT LINKED: المورد* · الفرع* · المخزن* (the branch's only warehouse is chosen by itself).
 // - Both: تاريخ المرتجع* · سبب الإرجاع (quick chips fill it) · ملاحظات.
 // A saved supplier / branch / warehouse that is no longer active shows as "<name> (محذوف)" in gray.
-import { Link } from "react-router-dom";
 import BranchWarehouseFields from "../../../components/documents/BranchWarehouseFields";
 import { InfoItem } from "../../../components/documents/InfoGrid";
 import SectionCard from "../../../components/documents/SectionCard";
 import DateInput from "../../../components/ui/DateInput";
 import Input from "../../../components/ui/Input";
+import PageLink from "../../../components/ui/PageLink";
 import RadioCards from "../../../components/ui/RadioCards";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import Textarea from "../../../components/ui/Textarea";
@@ -156,9 +156,9 @@ function ReturnHeaderFields({
         <>
           <ReadOnlyField label="فاتورة الشراء">
             {code ? (
-              <Link to={`/purchase-invoices/${form.purchaseInvoiceId}`} dir="ltr" className="font-medium text-primary hover:underline">
+              <PageLink to={`/purchase-invoices/${form.purchaseInvoiceId}`} dir="ltr" className="font-medium text-primary hover:underline">
                 {code}
-              </Link>
+              </PageLink>
             ) : (
               "—"
             )}
