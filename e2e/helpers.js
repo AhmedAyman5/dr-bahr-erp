@@ -14,8 +14,37 @@ import { test as base, expect } from "@playwright/test";
 const TOKEN_KEY = "drbahr_token";
 const USER_KEY = "drbahr_user";
 
-export const FAKE_USER = { id: "e2e-user", username: "e2e-admin", role: "SUPERADMIN" };
+// The session user of Week 5 (login answer / GET /auth/me). The system administrator passes every check by
+// role.isSuperAdmin, so its permissions list may be empty here.
+export const FAKE_USER = {
+  id: "e2e-user",
+  username: "e2e-admin",
+  branchId: null,
+  role: { id: "role-superadmin", name: "مدير النظام", isSuperAdmin: true },
+  permissions: [],
+};
 const FAKE_TOKEN = "e2e-fake-token";
+
+// The permissions of two default roles (../backend/doc/week5/00-overview.txt "The default roles"), sorted A-Z.
+export const SALES_PERMISSIONS = [
+  "customers.manage",
+  "customers.view",
+  "products.view",
+  "sales-invoices.create",
+  "sales-invoices.post",
+  "sales-invoices.view",
+  "sales-quotations.create",
+  "sales-quotations.view",
+  "stock.view",
+];
+export const VIEWER_PERMISSIONS = [
+  "customers.view",
+  "products.view",
+  "purchase-invoices.view",
+  "sales-invoices.view",
+  "stock.view",
+  "suppliers.view",
+];
 
 function isFromExtension(text = "") {
   return /(chrome|moz|safari-web)-extension:\/\//.test(text);
@@ -104,8 +133,18 @@ export async function setSession(page, token, user) {
   );
 }
 
-// Creates a logged-in session with a fake token (no backend needed).
+// Creates a logged-in session with a fake token (no backend needed). The app calls GET /auth/me on every full page
+// load, so it is mocked too and answers `user`. A test that wants another answer registers its own route AFTER this
+// call (the newest route wins).
 export async function setFakeSession(page, user = FAKE_USER) {
+  await page.route(
+    (url) => url.origin === API_URL && url.pathname === "/auth/me",
+    (route) =>
+      route.fulfill({
+        json: { message: "User returned successfully", data: user },
+        headers: { "Access-Control-Allow-Origin": "*" },
+      }),
+  );
   await setSession(page, FAKE_TOKEN, user);
 }
 
@@ -343,7 +382,7 @@ export async function expectStackedCell(cell, main, sub) {
   }
 }
 
-// Every Week 4 screen (accounting) with its page heading: the cross-page specs (console errors, font size, roles,
+// Every Week 4 screen (accounting) with its page heading: the cross-page specs (console errors, font size, permissions,
 // sticky actions) loop over them. A statement / ledger route stands for the 3 statement screens (ONE component).
 export const WEEK4_PAGES = [
   { path: "/accounts", heading: "دليل الحسابات" },

@@ -1,6 +1,6 @@
 // Side navigation. Links are grouped in NAV_GROUPS.
 // To add a page link, add one item to the right group.
-// Only the links the user's role may open are shown (routes/rolePages.js); empty groups are hidden.
+// Only the links the user may open are shown (routes/pagePermissions.js: canOpenPage); empty groups are hidden.
 // On tablets (below lg) only the icons are shown: group titles are hidden and a thin
 // divider separates the groups instead.
 import { NavLink } from "react-router-dom";
@@ -32,8 +32,8 @@ import {
   Warehouse,
 } from "lucide-react";
 import logo from "../../assets/logo.png";
-import { canAccess } from "../../routes/rolePages";
-import { getUser } from "../../services/session";
+import useSessionUser from "../../hooks/useSessionUser";
+import { canOpenPage } from "../../routes/pagePermissions";
 
 const NAV_GROUPS = [
   {
@@ -108,10 +108,10 @@ const NAV_GROUPS = [
 ];
 
 function Sidebar() {
-  const role = getUser()?.role;
+  const user = useSessionUser();
   const visibleGroups = NAV_GROUPS.map((group) => ({
     ...group,
-    items: group.items.filter((item) => canAccess(role, item.path)),
+    items: group.items.filter((item) => canOpenPage(user, item.path)),
   })).filter((group) => group.items.length > 0);
 
   return (

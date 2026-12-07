@@ -1,7 +1,7 @@
 // The ONLY axios instance in the app. Page API files import it:
 //   import api from "../../services/api";
 import axios from "axios";
-import { clearSession, getToken } from "./session";
+import { clearSession, getToken, markSessionExpired } from "./session";
 
 const LOGIN_URL = "/auth/login";
 
@@ -19,8 +19,9 @@ api.interceptors.request.use((config) => {
   return config;
 });
 
-// 401 = the session is no longer valid → log out and go to the login page.
-// The login request itself is skipped: there a 401 means "wrong username/password".
+// 401 = the session is no longer valid (token expired after 12 hours, user deleted) → log out and go to the login
+// page, which shows "انتهت الجلسة" once (markSessionExpired). The login request itself is skipped: there a 401 means
+// "wrong username/password". A 403 (no permission) never logs out: the page shows the error itself.
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -30,6 +31,7 @@ api.interceptors.response.use(
     if (status === 401 && !isLoginRequest) {
       clearSession();
       if (window.location.pathname !== "/login") {
+        markSessionExpired();
         window.location.assign("/login");
       }
     }

@@ -8,7 +8,7 @@ export const ERROR_AR = {
   DOES_NOT_EXIST: "{field} غير موجود أو محذوف",
   BAD_REQUEST: "لا يمكن تنفيذ الطلب، راجع البيانات وحاول مرة أخرى",
   UNAUTHORIZED: "يجب تسجيل الدخول أولاً",
-  FORBIDDEN: "ليس لديك صلاحية للقيام بهذا الإجراء",
+  FORBIDDEN: "ليس لديك صلاحية لتنفيذ هذه العملية",
   NOT_FOUND: "العنصر المطلوب غير موجود أو تم حذفه",
   ALREADY_EXISTS: "{field} مستخدم بالفعل، اختر قيمة أخرى",
   BELONGS_TO_DELETED: "{field} مرتبط بسجل محذوف ولا يمكن استخدامه",

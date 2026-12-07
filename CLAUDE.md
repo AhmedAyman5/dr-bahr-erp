@@ -26,9 +26,9 @@ npm run test:e2e   # browser tests (Playwright) — backend tests need Docker
 npm run seed:demo  # demo data (بيانات تجربة) through the API — run once the backend is up; safe to re-run
 ```
 
-Backend (Ahmed runs it, from `../backend`): `docker compose up -d` → API on `http://localhost:3000`, the ONLY backend (no production server yet). Default local login: `admin` / `admin123` (SUPERADMIN).
+Backend (Ahmed runs it, from `../backend`): `docker compose up -d` → API on `http://localhost:3000`, the ONLY backend (no production server yet). Default local login: `admin` / `admin123` (مدير النظام, `role-superadmin`).
 
-**Demo data** (`scripts/seed-demo.mjs`, see its header): branches, warehouses, products + opening stock, customers, suppliers, employees, USD / EUR, product units (كرتونة / دستة / شوال on 8 STOCK products), 4 users (password `Demo@123`) and documents found by their notes:
+**Demo data** (`scripts/seed-demo.mjs`, see its header): branches, warehouses, products + opening stock, customers, suppliers, employees, USD / EUR, product units (كرتونة / دستة / شوال on 8 STOCK products), 5 users (below) and documents found by their notes:
 - 6 quotations "عرض تجريبي N — …": DRAFT, SENT, SENT expired, ACCEPTED, REJECTED, CONVERTED (→ one demo DRAFT invoice);
 - 5 invoices "فاتورة تجريبية N — …": POSTED آجل partly paid, POSTED نقدي, POSTED آجل in USD @ 50.5, CANCELLED, DRAFT with expiry dates + batches (posting moves demo stock, never the 4 LOW products);
 - 4 returns "مرتجع تجريبي N — …": POSTED linked to invoice 1, DRAFT linked to invoice 2, CANCELLED linked to invoice 1, POSTED not linked (never the USD invoice / the LOW products);
@@ -37,6 +37,7 @@ Backend (Ahmed runs it, from `../backend`): `docker compose up -d` → API on `h
 - 3 sales returns "مرتجع بيع تجريبي N — …" (Week 3, after the sales invoices, found by paging the list + notes): POSTED from sales invoice 1, DRAFT from sales invoice 2, CANCELLED from sales invoice 1 (1 carton / box each; reason = a chip text).
 - 3 stock transfers "تحويل تجريبي N — …" (Week 3, after the sales returns, found by `?search=` + notes): POSTED العبور (Cairo) → سموحة (Alexandria), DRAFT العبور → مدينة نصر, CANCELLED برج العرب → المنصورة (small quantities the source has, never the LOW products).
 - 2 stock counts "جرد تجريبي N — …" (Week 3, after the transfers, found by paging the list + notes: no search): POSTED برج العرب (3 lines counted: −2 عجز, +1 زيادة, 1 مطابق, the rest uncounted), DRAFT المنصورة (2 lines counted + saved); counted = the line's systemQuantity + offset; never the LOW products.
+- Users (sent with `roleId`, found by username): log in with `Demo@123` and see their role's pages — mohamed.ali مدير and sara.hassan محاسب (every branch); mahmoud.ibrahim بياع, youssef.adel عرض فقط and khaled.mahmoud أمين مخزن (limited to their employee's branch).
 - Week 4 (after the counts): 2 accounts "بنك مصر" (خزنة / بنك, under acc-1102) + "إيجار" (under acc-52) found by name + parentId in `GET /accounts?flat=true`; 1 POSTED manual entry "رأس المال — إيداع في الخزنة" (acc-1101 debit / acc-3101 credit 100,000, dated one day before the earliest demo document, found by `?sourceType=MANUAL&search=`); 3 POSTED vouchers of "فرع القاهرة - مدينة نصر" found by `?search=` + `reference`: "DEMO-RV-1" 1,000 from a demo customer with a debit balance ≥ 1,000, "DEMO-PV-1" 1,000 to a demo supplier with a credit balance ≥ 1,000, "DEMO-PV-2" 250 on acc-5201 "كهرباء" (no such party / parent → "skipped").
 
 Idempotent: it only creates what is missing (looked up by name / code / national ID / username / product + unit / notes; returns + counts: every page of the list, no search), never edits or deletes, never touches EGP or `admin`; a document left half way is moved on with its own actions (status / convert / post / cancel; a count with nothing counted is counted).
@@ -53,7 +54,7 @@ Idempotent: it only creates what is missing (looked up by name / code / national
 - **Never** create, edit, move or delete any file inside `../backend/` — not even a typo fix, a comment, a doc note or a `.env` file. This applies to every tool: file edits, shell commands (`sed`, `echo >`, `rm`, `mv`, ...), and git commands run inside it.
 - If something in the backend looks wrong or is missing, **stop and report it to Ahmed** (what, where, and a suggested fix). Never work around a backend bug by changing backend code.
 
-Before building or changing a page, read `doc/weekN/00-overview.txt`, then the week's flow file (Week 2: `week2flow.txt`, Week 3: `week3flow.txt`, all of it), then the module file(s). When two docs disagree, the flow file wins (it was checked against the code) — mention the conflict to Ahmed. Week 3 also has `doc/FRONTEND_WEEK3_READ_FIRST.txt` (what is new / changed; its PART 0 = changes to old screens, done — see §6). Week 4: `doc/FRONTEND_WEEK4_READ_FIRST.txt` (PART 0 = entries 0.1–0.11, old screens, done — see §6) + `doc/week4/week4flow.txt` (the Week 4 source of truth) + `CHANGES_TO_PREVIOUS_WEEKS.txt`. Mentions of older `FRONTEND_WEEK1` / `2` files are ignored.
+Before building or changing a page, read `doc/weekN/00-overview.txt`, then the week's flow file (Week 2: `week2flow.txt`, Week 3: `week3flow.txt`, all of it), then the module file(s). When two docs disagree, the flow file wins (it was checked against the code) — mention the conflict to Ahmed. Week 3 also has `doc/FRONTEND_WEEK3_READ_FIRST.txt` (what is new / changed; its PART 0 = changes to old screens, done — see §6). Week 4: `doc/FRONTEND_WEEK4_READ_FIRST.txt` (PART 0 = entries 0.1–0.11, old screens, done — see §6) + `doc/week4/week4flow.txt` (the Week 4 source of truth) + `CHANGES_TO_PREVIOUS_WEEKS.txt`. Week 5: `doc/FRONTEND_WEEK5_READ_FIRST.txt` + `doc/week5/week5flow.txt` + `doc/week5/permissions.txt` (every endpoint's key). Mentions of older `FRONTEND_WEEK1` / `2` files are ignored.
 
 - Never invent endpoints, fields, query params or business rules. Use exact URLs and field names as documented.
 - If something is missing or unclear in the docs, **stop and ask** instead of guessing.
@@ -67,7 +68,7 @@ Before building or changing a page, read `doc/weekN/00-overview.txt`, then the w
 4. Money / quantity values are **sent as numbers** but **returned as strings** (`"12.5"`): `Number(...)` before sending or calculating; display with `formatNumber` / `formatMoney`.
 5. Delete is always a soft delete. Deleted records disappear from lists and get-by-id returns 404.
 6. `PATCH` is partial — send only the editable fields. An optional field emptied on PATCH is sent as **`null`** (null clears it; `""` is never sent); on create it is **left out** — `optionalField(value, isEdit)` (`utils/body.js`). Never `null` for a required or money / number field (send `0`) → 400. Nullable fields: branch `address` · customer `taxNumber`, `commercialRecord`, `phone`, `address` · supplier `taxNumber`, `contactPerson`, `phone`, `email` · employee `nationalId`, `jobTitle`, `hireDate` · product `barcode` · user `email`, `employeeId`, `branchId`. Exception: a user's `employeeId` / `branchId` are sent on PATCH **only when changed in the form** (a deleted linked employee is never sent back → no 400).
-7. Only SUPERADMIN can call the API for now (others get 403).
+7. Every endpoint needs a permission (Week 5, `doc/week5/permissions.txt`): without it → 403 FORBIDDEN (Week 5 rules below).
 8. Enum fields (e.g. product `itemType`: `STOCK` / `SERVICE`) are **sent and compared as the English value** and **displayed with the Arabic label** from the docs.
 9. Every error body is `{ statusCode, message, error, code, field }`. `code` is stable; `message` may change. Translate errors with `code` + `field`, never by parsing `message`. Exception: the "in use" delete messages (BAD_REQUEST, field null) of item units / currencies / customers / suppliers are stable (Mazen, 2026-11-29; Week 4: customer "voucher", supplier "purchase invoice" / "purchase return" / "voucher"): those four pages may read `message` (includes), nothing else.
 
@@ -99,6 +100,14 @@ Before building or changing a page, read `doc/weekN/00-overview.txt`, then the w
 4. A voucher is NOT linked to an invoice (decision 9): an invoice keeps paid / remaining "at posting" ("المدفوع مع الفاتورة" / "المتبقي وقت الترحيل"); the current debt = the party's `balance`.
 5. مدين / دائن always through `BalanceCell` / `getBalanceSide`. Vouchers are in the base currency only.
 
+### Week 5 rules (permissions) — details in `week5flow.txt` §1.1, §11
+
+1. The session user (login `data.user` = `GET /auth/me` `data`): `{ id, username, branchId, role: { id, name, isSuperAdmin }, permissions: [62 keys max, sorted] }`. Read it with `useSessionUser()` (re-renders on change), never `user.role` as a string.
+2. Checks only through `utils/permissions.js`: `hasPermission(user, key)` (the system administrator passes by `role.isSuperAdmin`, whatever its list), `hasAnyPermission`, `isBranchScoped` (no `branches.all`), `canViewCost` (`cost.view`). An old-format stored user has no permission.
+3. Pages: ONE map `routes/pagePermissions.js` (`getPagePermission` / `canOpenPage`) for the Sidebar AND `PermissionRoute`; a route without a rule is refused. Documents: list + `/:id` = `<m>.view`, `/new` + `/:id/edit` = `<m>.create`.
+4. Every full page load runs `GET /auth/me` BEFORE the layout renders (`ProtectedRoute` → SessionCheck: full-screen loading / error + retry; `replaceSessionUser`); right after the login it is skipped.
+5. 401 (not the login) → `clearSession()` + `markSessionExpired()` + `/login`, which shows "انتهت الجلسة، من فضلك سجّل الدخول مرة أخرى" once. 403 never logs out: `FORBIDDEN` → "ليس لديك صلاحية لتنفيذ هذه العملية", shown inline by the page (no global toast).
+
 ---
 
 ## 4. Folder structure
@@ -109,14 +118,15 @@ scripts/seed-demo.mjs    # demo data (§2)
 src/
 ├── main.jsx · App.jsx · index.css (Tailwind + @theme tokens) · assets/ (global only)
 ├── services/            # api.js = the ONLY axios instance (baseURL, token, 401) · session.js = token + user (localStorage)
+│                        #   · authApi.js (GET /auth/me, PATCH /auth/password)
 ├── routes/              # AppRoutes.jsx (all routes, lazy pages, §6) · RouteError · ProtectedRoute · PublicOnlyRoute
-│                        #   · RoleRoute ("ليس لديك صلاحية") · rolePages.js (ROLE_PAGES + canAccess)
+│                        #   · PermissionRoute ("ليس لديك صلاحية") · pagePermissions.js (page → key, canOpenPage)
 ├── components/
-│   ├── layout/          # MainLayout (Suspense around the page) · Sidebar · Header (+ FontSizeMenu) · PageHeader
+│   ├── layout/          # MainLayout (Suspense around the page) · Sidebar · Header (+ FontSizeMenu, ChangePasswordModal) · PageHeader
 │   ├── ui/              # shared UI kit (§7)
 │   └── documents/       # shared document pieces (§7) — never call the API
 ├── hooks/               # useLoadData · usePaginatedData · useAutoHideMessage · useRouteMessage · useDebouncedCallback
-│                        #   · useUnsavedChanges · useDateRangeFilter · useProductUnits (§5)
+│                        #   · useUnsavedChanges · useDateRangeFilter · useProductUnits (§5) · useSessionUser
 ├── utils/
 │   ├── body.js               # optionalField
 │   ├── dates.js              # DD/MM/YYYY ↔ "YYYY-MM-DD", toDay, todayDay, localDayStartISO / localDayEndISO
@@ -134,6 +144,7 @@ src/
 │   ├── format.js             # formatNumber, formatMoney, formatMoney4, formatDate, formatDay, formatDateTime, ...
 │   ├── search.js             # matchesAllWords (Arabic-aware client search: SearchSelect, ChartOfAccounts)
 │   ├── accounts.js           # Week 4 fixed account ids, accountLabel, accountOption (SearchSelect), branchCashId
+│   ├── permissions.js        # hasPermission, hasAnyPermission, isBranchScoped, canViewCost (Week 5)
 │   └── fontSize.js · labels.js (enums + Arabic labels, getBalanceSide) · money.js (validateMoney, toMoneyNumber)
 └── pages/               # one folder per page (§5): Branches = reference CRUD page, StockMovements = first paginated list,
                          #   PurchaseQuotations = reference DOCUMENT page, StockCounts (list + modal + sheet), ChartOfAccounts
@@ -201,7 +212,7 @@ pages/PurchaseQuotations/
 **Use the shared pieces (§7)** — list: `DocumentRowActions`, `useDateRangeFilter` + `DateRangeInputs`, `ClearFiltersButton`, `toPartyOptions` · form: `useProductUnits`, `LinesTable`, `TotalsBox` (`editor`), `SectionCard`, `SaveErrorAlert`, `FormSaveBar`, `BranchWarehouseFields`, `RadioCards`, `clearChangedLineMarks`, `discountFromServer`, `validateDiscountAndTax`, `withMissing`, `autoWarehouseId` · details: `SectionCard`, `InfoGrid` / `InfoItem`, `AuditInfo`, `LineDiscountText`, `ItemCardButton`, `TotalsBox`, `DocumentActions`, `ConvertToInvoiceModal`, `formatMoney4`.
 **Per page on purpose**: columns, filters, texts, loaders, header fields, `getInitialForm` / `isFormDirty` / `validateForm`, each action handler + its confirm texts, `showUpdated` (each clears different data) and the save-error handling — in each editor (purchase returns: its page hook `useReturnSave`), in this order: INVALID_STATUS → a line error → field "lines" → a header field → DOES_NOT_EXIST clears that choice + refreshes the lists (merged into the errors shown before saving).
 
-- **Routes** inside the RoleRoute group, lazy: `/x`, `/x/new` (`key="new"`), `/x/:id`, `/x/:id/edit` (`key="edit"`). The Sidebar link is active on the sub-pages by itself.
+- **Routes** inside the PermissionRoute group (+ the rule in `pagePermissions.js`), lazy: `/x`, `/x/new` (`key="new"`), `/x/:id`, `/x/:id/edit` (`key="edit"`). The Sidebar link is active on the sub-pages by itself.
 - **Full-page form**: `useUnsavedChanges(isDirty)` + `<UnsavedChangesDialog guard={guard} />` (a Sidebar link, the back button and `beforeunload` ask; logout is never blocked). After a successful save: `guard.allowNavigation(); navigate(\`/x/${saved.id}\`, { state: { successMessage } })` — no question.
 - **Success messages between views** go through the router state, read with `useRouteMessage()` (shown once, then removed from the history entry: a refresh does not show it again).
 - **Lines**: `LinesTable` edits line objects (`utils/documentLines.js`; typed text; `price` = unitPrice / unitCost). Empty rows are ignored (not validated, not sent). EVERY save sends the FULL `lines` array, on edit too (PATCH `lines` REPLACES all lines). Server `lines.N` = the N-th SENT line → `filledLineIndexes(lines)[N]` is its row (highlight + the message under the field). Units per product: `useProductUnits` (the Form page preloads the saved lines' units: `loadLinesUnits`).
@@ -257,7 +268,7 @@ pages/PurchaseQuotations/
 
 1. Read the module doc(s) in `../backend/doc/`.
 2. Create `pages/<Name>/<Name>.jsx` and `pages/<Name>/<name>Api.js`.
-3. Add the route (lazy) inside the `RoleRoute` group in `routes/AppRoutes.jsx` (SUPERADMIN sees it automatically; other roles: `routes/rolePages.js`).
+3. Add the route (lazy) inside the `PermissionRoute` group in `routes/AppRoutes.jsx` + its rule (path → permission key, from `permissions.txt`) in `routes/pagePermissions.js` (without a rule the page is refused, even for the system administrator).
 4. Add the Arabic link to the right group in `NAV_GROUPS` (`components/layout/Sidebar.jsx`).
 5. Build the UI with `components/ui/` (+ `components/documents/` for a document).
 6. e2e per the TEMPORARY rule (§10): `e2e/<page>.spec.js` only where there is real risk.
@@ -268,17 +279,17 @@ pages/PurchaseQuotations/
 ## 6. Core infrastructure (built once — reuse it)
 
 **`services/api.js` + environment**
-- `baseURL` = `import.meta.env.VITE_API_URL` — never hard-code a URL. The request interceptor adds `Authorization: Bearer <token>` (`session.js`); a **401** (except the login request) → `clearSession()` + `/login`. Pages and API files never read the token or set headers.
+- `baseURL` = `import.meta.env.VITE_API_URL` — never hard-code a URL. The request interceptor adds `Authorization: Bearer <token>` (`session.js`); a **401** (except the login request) → `clearSession()` + `markSessionExpired()` + `/login`. Pages and API files never read the token or set headers.
 - `.env.local` (git-ignored, per developer) → `VITE_API_URL=http://localhost:3000`; `.env.example` (committed) = the template with safe values. There is **no deployed backend**: use the local Docker backend only; the Railway URL in the backend docs is dead. A future production URL goes in the hosting dashboard (e.g. Vercel), never in a committed file. Restart `npm run dev` after changing env vars. Everything `VITE_` ends up in the bundle → never secrets.
 
 **Routes (`routes/AppRoutes.jsx`)**: a data router (`createBrowserRouter` + `RouterProvider`), needed by `useBlocker`. **Pages are lazy** (`lazy(() => import(...))`, one file each in the build); `MainLayout` wraps `<Outlet />` in `<Suspense fallback={<LoadingState />}>`: a deep link shows Sidebar + Header + LoadingState, a link click keeps the current page until the next is ready, a failed download shows RouteError inside the layout. Login, Home, NotFound, the layout and the guards stay in the main file. Never raise `chunkSizeWarningLimit`.
 
 **Auth**
-- Login: `POST /auth/login` `{ username, password }` → `data = { access_token, user: { id, username, role } }`. `session.js`: `saveSession(token, user)`, `getToken()`, `getUser()`, `clearSession()`, `isLoggedIn()`.
-- `/login` is public and outside `MainLayout`; all other pages are behind `ProtectedRoute`. Logout lives in the Header only (`clearSession()` → `/login`). `/auth/signup` is TEMPORARY on the backend — never build a signup screen.
-- Access checks (logged in / out / role) live inside the guard components (`ProtectedRoute`, `PublicOnlyRoute`, `RoleRoute`) so they run on every render — never inline in `AppRoutes` JSX (stale value → redirect loops).
+- Login: `POST /auth/login` `{ username, password }` → `data = { access_token, user }` (the user object: §3 Week 5 rule 1). `session.js`: `saveSession(token, user)`, `getToken()`, `getUser()`, `clearSession()`, `isLoggedIn()`, `isSessionChecked()` (the user came from the server in this page load), `replaceSessionUser(user)` (GET /auth/me), `updateSessionUser(changes)` (Users page), `markSessionExpired()` / `takeSessionExpired()` (sessionStorage, read once by the login page).
+- `/login` is public and outside `MainLayout`; all other pages are behind `ProtectedRoute` (+ GET /auth/me once per full load). Logout lives in the Header only (`clearSession()` → `/login`). There is no signup (removed by the backend). Header: username + the role name (small gray) + حجم الخط + "تغيير كلمة المرور" (`ChangePasswordModal`: body ONLY `{ currentPassword, newPassword }`, errors under the field, success = "تم تغيير كلمة المرور", stays logged in).
+- Access checks (logged in / out / permission) live inside the guard components (`ProtectedRoute`, `PublicOnlyRoute`, `PermissionRoute`) so they run on every render — never inline in `AppRoutes` JSX (stale value → redirect loops).
 
-**Roles (`routes/rolePages.js`)**: `ROLE_PAGES = { SUPERADMIN: ["*"], ADMIN: [], ACCOUNTANT: [], SALES: [], USER: [] }` + `canAccess(role, path)`; `/` is always allowed. The Sidebar shows only allowed links (empty groups hidden); a non-allowed page by URL → "ليس لديك صلاحية لعرض هذه الصفحة" (`RoleRoute` → `pages/NoPermission`) + a link home. Until Week 5 only SUPERADMIN can use the API; **opening pages per role = edit `ROLE_PAGES` only** (e.g. `ACCOUNTANT: ["/customers", "/suppliers"]`). No role checks anywhere else; do not invent permissions.
+**Permissions (`routes/pagePermissions.js`)**: one table path → key (`:id` = any part, a rule covers its sub-pages, the longest match wins); `/` is always allowed, an unknown path refused. The Sidebar shows an item when `canOpenPage(user, item.path)` (empty groups hidden); a refused page by URL → "ليس لديك صلاحية لعرض هذه الصفحة" (`PermissionRoute` → `pages/NoPermission`, no page code / API call) + a link home. Buttons inside pages: `hasPermission(user, key)` (from Prompt 43). Never check `role.id` / a role name; do not invent permissions.
 
 **Postponed (the backend does it at the end — the frontend keeps blocking)**: a user deleting their own account or changing their own role (Users page: disabled + note); deleting or demoting the LAST SUPERADMIN; deleted users keep their `employeeId` / `email` (409 `BELONGS_TO_DELETED`: `employeeId` → "هذا الموظف مرتبط بمستخدم محذوف", `email` → "هذا البريد مرتبط بمستخدم محذوف", other fields → the generic message).
 
@@ -455,5 +466,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 2 | `doc/week2/` | Week 1 changes, Currencies, Product units, Stock movements + Item card, Purchase quotations / invoices / returns; closing refactor (shared document pieces, lazy pages) | ✅ |
 | 3 | `doc/week3/` | Old screens + movement types, Sales quotations / invoices / returns, Stock transfers, Stock counts; week-end test (403 tests green) + closing review | ✅ |
 | 4 | `doc/week4/` | Old screens (branch cash box, balances, delete rules, credit limit, payment labels), Chart of accounts, Journal entries (+ "عرض القيد", manual form), Receipt / payment vouchers, Statements, Trial balance, Integrity check; week-end test (445 green) + closing review (prompts 31–40) | ✅ |
+| 5 | `doc/week5/` | Foundation: session user + permissions, GET /auth/me on load, page → permission map, 401 / 403, change password (prompt 41) | 🔄 |
 
 Update this table when a page is finished.

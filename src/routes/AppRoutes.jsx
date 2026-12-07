@@ -1,11 +1,11 @@
 // All routes of the app in one place.
-// New pages go inside the RoleRoute group (and get a link in the right group of Sidebar NAV_GROUPS).
-// Which role may open which page: rolePages.js.
+// New pages go inside the PermissionRoute group (and get a link in the right group of Sidebar NAV_GROUPS).
+// Which permission each page needs: pagePermissions.js (a new page needs its rule there, else it is refused).
 //
 // A DATA router (createBrowserRouter + RouterProvider): needed by useBlocker (hooks/useUnsavedChanges), which
 // protects full-page forms from losing typed data. The route tree is written with <Route> elements as before
 // (createRoutesFromElements); the guards still check on every render (ProtectedRoute, PublicOnlyRoute,
-// RoleRoute). A page that crashes while rendering shows RouteError (Arabic) instead of the router's own screen.
+// PermissionRoute). ProtectedRoute also reloads the user (GET /auth/me) once per full page load. A page that crashes while rendering shows RouteError (Arabic) instead of the router's own screen.
 import { lazy } from "react";
 import { Route, RouterProvider, createBrowserRouter, createRoutesFromElements } from "react-router-dom";
 import MainLayout from "../components/layout/MainLayout";
@@ -14,7 +14,7 @@ import Login from "../pages/Login/Login";
 import NotFound from "../pages/NotFound/NotFound";
 import ProtectedRoute from "./ProtectedRoute";
 import PublicOnlyRoute from "./PublicOnlyRoute";
-import RoleRoute from "./RoleRoute";
+import PermissionRoute from "./PermissionRoute";
 import RouteError from "./RouteError";
 
 // Code splitting: every page below is its own file in the build, downloaded the first time it opens (MainLayout
@@ -89,9 +89,9 @@ const router = createBrowserRouter(
           </ProtectedRoute>
         }
       >
-        {/* A page the role may not open shows "ليس لديك صلاحية" instead.
+        {/* A page the user has no permission for shows "ليس لديك صلاحية" instead.
             A page that crashes shows RouteError inside the layout (Sidebar + Header stay). */}
-        <Route element={<RoleRoute />} errorElement={<RouteError />}>
+        <Route element={<PermissionRoute />} errorElement={<RouteError />}>
           <Route index element={<Home />} />
           <Route path="branches" element={<Branches />} />
           <Route path="inventories" element={<Inventories />} />

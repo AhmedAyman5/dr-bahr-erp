@@ -1,4 +1,4 @@
-// Shown inside the layout when the user's role may not open the current page (see routes/RoleRoute.jsx).
+// Shown inside the layout when the user has no permission for the current page (see routes/PermissionRoute.jsx).
 import { Link } from "react-router-dom";
 import { ArrowRight, ShieldX } from "lucide-react";
 

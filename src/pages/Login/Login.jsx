@@ -5,7 +5,7 @@ import logo from "../../assets/logo.png";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
-import { saveSession } from "../../services/session";
+import { saveSession, takeSessionExpired } from "../../services/session";
 import { getErrorMessage } from "../../utils/errors";
 import { login } from "./loginApi";
 
@@ -17,6 +17,8 @@ function Login() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+  // Came here after a 401 (services/api.js)? Read once: a reload of /login no longer shows it.
+  const [sessionExpired, setSessionExpired] = useState(takeSessionExpired);
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -35,6 +37,7 @@ function Login() {
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    setSessionExpired(false);
     if (!validate()) return;
 
     setLoading(true);
@@ -57,6 +60,11 @@ function Login() {
           <p className="text-sm text-slate-500">نظام د. بحر لإدارة الموارد</p>
         </div>
 
+        {sessionExpired && (
+          <Alert type="warning" className="mb-4">
+            انتهت الجلسة، من فضلك سجّل الدخول مرة أخرى
+          </Alert>
+        )}
         {error && <Alert type="error" className="mb-4">{error}</Alert>}
 
         <form onSubmit={handleSubmit} noValidate className="space-y-4">

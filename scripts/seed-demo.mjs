@@ -36,6 +36,10 @@
 // branch فرع القاهرة - مدينة نصر, cash = that branch's cash box (its cashAccountId, else 1101), dated 1–2 days ago.
 // No party with enough balance → "skipped". A DRAFT left half way is posted.
 //
+// Week 5 users (found by username): mohamed.ali مدير, sara.hassan محاسب (both see every branch), mahmoud.ibrahim بياع,
+// youssef.adel عرض فقط, khaled.mahmoud أمين مخزن (limited to their employee's branch); password Demo@123, each sees
+// only the pages of their role. Sent with roleId (never the old "role").
+//
 // Needs the backend running (../backend: docker compose up -d). The API URL comes from
 // VITE_API_URL in .env.local (fallback http://localhost:3000).
 import { readFileSync } from "node:fs";
@@ -225,12 +229,15 @@ const EMPLOYEES = [
   { fullName: "هبة مصطفى الجندي", nationalId: "29907161213426", jobTitle: "مندوبة مبيعات", hireDate: "2023-08-27", branch: "فرع المنصورة" },
 ];
 
-// Users: linked to an employee (by national ID) → the backend fills the branch from the employee.
+// Users (Week 5: roleId = one of the default roles, ../backend/doc/week5/00-overview.txt "The default roles"):
+// linked to an employee (by national ID) → the backend fills the branch from the employee. بياع / عرض فقط /
+// أمين مخزن work on that branch only (no "branches.all"); مدير and محاسب see every branch.
 const USERS = [
-  { username: "mohamed.ali", role: "ADMIN", employee: "28205120101234" },
-  { username: "sara.hassan", role: "ACCOUNTANT", employee: "29008230104562" },
-  { username: "mahmoud.ibrahim", role: "SALES", employee: "29306110214583" },
-  { username: "youssef.adel", role: "USER", employee: "29701041209851" },
+  { username: "mohamed.ali", roleId: "role-admin", employee: "28205120101234" }, // مدير
+  { username: "sara.hassan", roleId: "role-accountant", employee: "29008230104562" }, // محاسب
+  { username: "mahmoud.ibrahim", roleId: "role-sales", employee: "29306110214583" }, // بياع
+  { username: "youssef.adel", roleId: "role-viewer", employee: "29701041209851" }, // عرض فقط
+  { username: "khaled.mahmoud", roleId: "role-storekeeper", employee: "28803070117897" }, // أمين مخزن
 ];
 
 // Purchase quotations (عروض أسعار الشراء, Week 2): one of each status. Natural key = the notes text (unique,
@@ -901,10 +908,13 @@ async function seedUsers(employees) {
       count("users", "existed");
       continue;
     }
-    const body = { username: user.username, password: DEMO_PASSWORD, role: user.role };
-    // branchId is left out: the backend fills it from the employee.
+    // branchId is left out: the backend fills it from the employee (a branch-scoped role needs one).
     const employee = employees.get(user.employee);
-    if (employee) body.employeeId = employee.id;
+    if (!employee) {
+      count("users", "skipped", `${user.username}: employee missing`);
+      continue;
+    }
+    const body = { username: user.username, password: DEMO_PASSWORD, roleId: user.roleId, employeeId: employee.id };
     await createOrSkip("users", user.username, "/users", body);
   }
 }

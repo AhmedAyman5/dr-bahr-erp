@@ -34,7 +34,7 @@ test.describe("wrong password", () => {
   });
 });
 
-test("admin / admin123 lands on / and the Header shows admin", async ({ page }) => {
+test("admin / admin123 lands on / and the Header shows admin + the role name مدير النظام", async ({ page }) => {
   await page.goto("/login");
   await page.getByLabel("اسم المستخدم").fill("admin");
   await page.getByLabel("كلمة المرور").fill("admin123");
@@ -42,4 +42,11 @@ test("admin / admin123 lands on / and the Header shows admin", async ({ page }) 
 
   await expect(page).toHaveURL(/\/$/);
   await expect(page.getByRole("banner")).toContainText("admin");
+  // Week 5: the login answer's user.role is an object; the Header shows its name.
+  await expect(page.getByRole("banner")).toContainText("مدير النظام");
+
+  // A full reload rebuilds the user with GET /auth/me: same Header.
+  await page.reload();
+  await expect(page.getByRole("heading", { name: "الرئيسية" })).toBeVisible();
+  await expect(page.getByRole("banner")).toContainText("مدير النظام");
 });
