@@ -3,6 +3,7 @@
 //   at posting) · تكلفة القطعة (the average at posting) · كارت الصنف (counted lines only: they have an ADJUSTMENT)
 // Same search + filter toolbar as the DRAFT sheet.
 // Props: count (the posted count), primaryUnits (Map productId → unit name), defaultSymbol (stock costs are in it).
+// Without cost.view (canViewCost) the server leaves unitCost out: no "تكلفة القطعة" column.
 import { useState } from "react";
 import SectionCard from "../../../components/documents/SectionCard";
 import DataTable from "../../../components/ui/DataTable";
@@ -11,6 +12,7 @@ import ItemCardButton from "../../../components/ui/ItemCardButton";
 import StackedCell from "../../../components/ui/StackedCell";
 import useSessionUser from "../../../hooks/useSessionUser";
 import { canOpenPage } from "../../../routes/pagePermissions";
+import { canViewCost } from "../../../utils/permissions";
 import { formatMoney4, formatNumber, formatQuantity } from "../../../utils/format";
 import { POSTED_FILTERS, filterLines } from "../countForm";
 import DifferenceText from "./DifferenceText";
@@ -18,7 +20,9 @@ import SheetToolbar from "./SheetToolbar";
 
 function CountResultTable({ count, primaryUnits, defaultSymbol }) {
   // "كارت الصنف" of each line: no column when the item card is refused (Week 5).
-  const canOpenItemCard = canOpenPage(useSessionUser(), "/item-card");
+  const user = useSessionUser();
+  const canOpenItemCard = canOpenPage(user, "/item-card");
+  const showCost = canViewCost(user);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState("");
   const rows = filterLines(count.lines, search, filter, true).map(({ line, index }) => ({ id: line.id, line, index }));
@@ -31,7 +35,7 @@ function CountResultTable({ count, primaryUnits, defaultSymbol }) {
     );
   }
 
-  const columns = [
+  const allColumns = [
     { key: "number", label: "#", render: (row) => formatNumber(row.index + 1) },
     {
       key: "product",
@@ -73,6 +77,7 @@ function CountResultTable({ count, primaryUnits, defaultSymbol }) {
         ),
     },
   ];
+  const columns = showCost ? allColumns : allColumns.filter((column) => column.key !== "unitCost");
 
   function renderActions({ line }) {
     if (line.countedQuantity === null) return null;

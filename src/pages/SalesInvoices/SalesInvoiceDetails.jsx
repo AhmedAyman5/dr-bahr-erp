@@ -225,9 +225,7 @@ function SalesInvoiceDetails() {
               : `المبالغ بعملة: ${invoice.currency.name} (${invoice.currency.code})`
           }
         />
-        <div className="mt-4">
-          <InvoiceCostCard invoice={invoice} defaultSymbol={defaultSymbol} />
-        </div>
+        <InvoiceCostCard invoice={invoice} defaultSymbol={defaultSymbol} />
         <InvoiceReturnsSection invoice={invoice} />
       </>
     );

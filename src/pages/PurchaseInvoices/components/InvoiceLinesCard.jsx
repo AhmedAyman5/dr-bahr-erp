@@ -2,6 +2,8 @@
 // "= 120 قطعة" under the quantity and, once posted, the cost of one piece in the warehouse under the price.
 // A posted / cancelled invoice: "كارت الصنف" on each STOCK line. errorLineIndex: the line of a failed action (red).
 // primaryUnits = Map productId → primary unit name; defaultSymbol = the default currency's symbol (stock costs).
+// Without cost.view (canViewCost) the server leaves unitCost / stockUnitCost out: no "سعر شراء الوحدة" column (the
+// discount and the line total stay).
 import ItemCardButton from "../../../components/ui/ItemCardButton";
 import LineDiscountText from "../../../components/documents/LineDiscountText";
 import SectionCard from "../../../components/documents/SectionCard";
@@ -9,6 +11,7 @@ import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
 import useSessionUser from "../../../hooks/useSessionUser";
 import { canOpenPage } from "../../../routes/pagePermissions";
+import { canViewCost } from "../../../utils/permissions";
 import { dayToText } from "../../../utils/dates";
 import { formatMoney4, formatNumber, formatQuantity } from "../../../utils/format";
 
@@ -38,7 +41,9 @@ function renderProduct(line) {
 
 function InvoiceLinesCard({ invoice, primaryUnits, defaultSymbol, errorLineIndex }) {
   // "كارت الصنف" of each line: no column when the item card is refused (Week 5).
-  const canOpenItemCard = canOpenPage(useSessionUser(), "/item-card");
+  const user = useSessionUser();
+  const canOpenItemCard = canOpenPage(user, "/item-card");
+  const showCost = canViewCost(user);
   // Under the price: the cost of ONE piece in the warehouse (default currency) once posted; SERVICE: no stock.
   function renderPriceSub(line) {
     if (line.product?.itemType === "SERVICE") return "خدمة — لا تدخل المخزن";
@@ -50,7 +55,7 @@ function InvoiceLinesCard({ invoice, primaryUnits, defaultSymbol, errorLineIndex
     );
   }
 
-  const columns = [
+  const allColumns = [
     { key: "number", label: "#", render: (_, index) => <span className="text-slate-500">{index + 1}</span> },
     { key: "product", label: "الصنف", render: renderProduct },
     {
@@ -101,6 +106,7 @@ function InvoiceLinesCard({ invoice, primaryUnits, defaultSymbol, errorLineIndex
       ),
     },
   ];
+  const columns = showCost ? allColumns : allColumns.filter((column) => column.key !== "unitCost");
 
   // "كارت الصنف" of a STOCK line once its quantities moved (POSTED / CANCELLED).
   function renderLineActions(line, index) {

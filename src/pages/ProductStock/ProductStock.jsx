@@ -20,7 +20,7 @@ import useLoadData from "../../hooks/useLoadData";
 import useSessionUser from "../../hooks/useSessionUser";
 import { NO_BRANCH_TEXT, isScopedWithoutBranch, scopedWarehouses } from "../../utils/branchScope";
 import { getErrorMessage } from "../../utils/errors";
-import { hasPermission } from "../../utils/permissions";
+import { canViewCost, hasPermission } from "../../utils/permissions";
 import { getBranches, getInventories, getProducts, getStock, removeStock } from "./productStockApi";
 import StockFormModal from "./components/StockFormModal";
 import StockTable from "./components/StockTable";
@@ -206,6 +206,7 @@ function ProductStock() {
             inventoryId={activeId}
             onAdjust={canAdjust ? openEdit : null}
             onRemove={canAdjust ? setRecordToRemove : null}
+            showCost={canViewCost(user)}
           />
         )}
       </>
@@ -234,7 +235,11 @@ function ProductStock() {
 
   return (
     <div>
-      <PageHeader title="أرصدة المخزون" subtitle="كميات الأصناف وتكلفتها في كل مخزن" action={renderAddButton()} />
+      <PageHeader
+        title="أرصدة المخزون"
+        subtitle={canViewCost(user) ? "كميات الأصناف وتكلفتها في كل مخزن" : "كميات الأصناف في كل مخزن"}
+        action={renderAddButton()}
+      />
 
       {noInventories && noBranch && (
         <Alert type="warning" className="mb-4">
@@ -277,6 +282,7 @@ function ProductStock() {
           onClose={closeForm}
           onSaved={handleSaved}
           onRefreshLists={refreshBase}
+          showCost={canViewCost(user)}
         />
       )}
 

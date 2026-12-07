@@ -3,12 +3,14 @@
 // post, in the default currency; the server sends no per-line total, so none is shown).
 // A posted / cancelled transfer: "كارت الصنف" of the line in "من مخزن". errorLineIndex: the line of a failed action.
 // primaryUnits = Map productId → primary unit name; defaultSymbol = the default currency's symbol.
+// Without cost.view (canViewCost) the server leaves unitCost out: no "تكلفة القطعة" column.
 import ItemCardButton from "../../../components/ui/ItemCardButton";
 import SectionCard from "../../../components/documents/SectionCard";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
 import useSessionUser from "../../../hooks/useSessionUser";
 import { canOpenPage } from "../../../routes/pagePermissions";
+import { canViewCost } from "../../../utils/permissions";
 import { formatMoney4, formatNumber, formatQuantity } from "../../../utils/format";
 
 // The product + its code + the line notes.
@@ -28,8 +30,10 @@ function renderProduct(line) {
 
 function TransferLinesCard({ transfer, primaryUnits, defaultSymbol, errorLineIndex }) {
   // "كارت الصنف" of each line: no column when the item card is refused (Week 5).
-  const canOpenItemCard = canOpenPage(useSessionUser(), "/item-card");
+  const user = useSessionUser();
+  const canOpenItemCard = canOpenPage(user, "/item-card");
   const moved = transfer.status !== "DRAFT";
+  const showCost = canViewCost(user) && moved;
   const columns = [
     { key: "number", label: "#", render: (_, index) => <span className="text-slate-500">{index + 1}</span> },
     { key: "product", label: "الصنف", render: renderProduct },
@@ -57,7 +61,7 @@ function TransferLinesCard({ transfer, primaryUnits, defaultSymbol, errorLineInd
         />
       ),
     },
-    ...(moved
+    ...(showCost
       ? [
           {
             key: "unitCost",

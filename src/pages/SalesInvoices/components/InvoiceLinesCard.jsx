@@ -3,6 +3,7 @@
 // set by the server on post, in the default currency). SERVICE lines: "خدمة — لا تخرج من المخزن".
 // A posted / cancelled invoice: "كارت الصنف" on each STOCK line. errorLineIndex: the line of a failed action (red).
 // primaryUnits = Map productId → primary unit name; defaultSymbol = the default currency's symbol (costs).
+// Without cost.view (canViewCost) the server leaves stockUnitCost / lineCost out: no cost lines under the price.
 import ItemCardButton from "../../../components/ui/ItemCardButton";
 import LineDiscountText from "../../../components/documents/LineDiscountText";
 import SectionCard from "../../../components/documents/SectionCard";
@@ -10,6 +11,7 @@ import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
 import useSessionUser from "../../../hooks/useSessionUser";
 import { canOpenPage } from "../../../routes/pagePermissions";
+import { canViewCost } from "../../../utils/permissions";
 import { formatMoney, formatMoney4, formatNumber, formatQuantity } from "../../../utils/format";
 
 // The product + its code + the line notes.
@@ -29,11 +31,13 @@ function renderProduct(line) {
 
 function InvoiceLinesCard({ invoice, primaryUnits, defaultSymbol, errorLineIndex }) {
   // "كارت الصنف" of each line: no column when the item card is refused (Week 5).
-  const canOpenItemCard = canOpenPage(useSessionUser(), "/item-card");
+  const user = useSessionUser();
+  const canOpenItemCard = canOpenPage(user, "/item-card");
+  const showCost = canViewCost(user);
   // Under the price: the saved cost once posted; SERVICE: no stock. A DRAFT has no cost yet.
   function renderPriceSub(line) {
     if (line.product?.itemType === "SERVICE") return "خدمة — لا تخرج من المخزن";
-    if (invoice.status === "DRAFT") return null;
+    if (invoice.status === "DRAFT" || !showCost) return null;
     return (
       <>
         <span className="block">

@@ -19,6 +19,7 @@ import useSessionUser from "../../hooks/useSessionUser";
 import { inScopeWarehouseId, scopedWarehouses } from "../../utils/branchScope";
 import { formatDate, formatMoney, formatQuantity, formatTime } from "../../utils/format";
 import { getMovementReason } from "../../utils/labels";
+import { canViewCost } from "../../utils/permissions";
 import { getBranches, getInventories, getItemCard, getProducts } from "./itemCardApi";
 import ItemCardSummary from "./components/ItemCardSummary";
 
@@ -39,7 +40,7 @@ function renderOut(movement) {
   return quantity < 0 ? <span dir="ltr" className="text-red-700">{formatQuantity(-quantity)}</span> : "";
 }
 
-// 7 columns that fit the screen: secondary info is stacked under the main value (StackedCell).
+// 7 columns that fit the screen (6 without cost.view: the server leaves unitCost / avgCostAfter out): secondary info is stacked under the main value (StackedCell).
 const COLUMNS = [
   {
     key: "movementDate",
@@ -130,6 +131,8 @@ function findMissing(productId, warehouseId, products, inventories) {
 
 function ItemCard() {
   const user = useSessionUser();
+  const showCost = canViewCost(user);
+  const columns = showCost ? COLUMNS : COLUMNS.filter((column) => column.key !== "unitCost");
   const [searchParams, setSearchParams] = useSearchParams();
   const productId = searchParams.get("product") || "";
 
@@ -226,11 +229,11 @@ function ItemCard() {
             الرصيد لا يطابق آخر حركة، أبلغ الدعم الفني
           </Alert>
         )}
-        <ItemCardSummary card={card} unitName={unitName} />
+        <ItemCardSummary card={card} unitName={unitName} showCost={showCost} />
         {movements.length === 0 ? (
           <EmptyState message="لا توجد حركات لهذا الصنف في هذا المخزن" />
         ) : (
-          <DataTable columns={COLUMNS} rows={movements} />
+          <DataTable columns={columns} rows={movements} />
         )}
       </>
     );

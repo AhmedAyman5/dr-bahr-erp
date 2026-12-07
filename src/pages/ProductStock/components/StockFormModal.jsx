@@ -8,6 +8,8 @@
 //   record = null → add mode, record = stock record (with product) → adjustment mode.
 //   availableProducts: STOCK products that are not in this warehouse yet (add mode only).
 //   onRefreshLists() reloads the product list silently (called when the chosen product was deleted).
+//   showCost false (no cost.view: the server leaves costPrice out): add mode keeps the متوسط التكلفة input (POST
+//   needs it) but it starts empty; an adjustment has NO cost input and changes the quantity only (never sends costPrice).
 //
 // Adjustment (Week 2): the server writes an ADJUSTMENT movement with the difference, and needs a
 // reason when quantity or cost changes. Only the changed values are sent; حفظ is disabled while
@@ -38,11 +40,12 @@ function productLabel(product) {
 }
 
 // Starting values. Both numbers are required, so they start empty in add mode.
-function getInitialForm(record) {
+// Without cost.view the saved cost is never put in the form (the server does not send it anyway).
+function getInitialForm(record, showCost) {
   return {
     productId: record?.productId ?? "",
     quantity: String(record?.quantity ?? ""),
-    costPrice: String(record?.costPrice ?? ""),
+    costPrice: showCost ? String(record?.costPrice ?? "") : "",
     reason: "",
   };
 }
@@ -62,9 +65,12 @@ function StockFormModal({
   onClose,
   onSaved,
   onRefreshLists,
+  showCost,
 }) {
   const isEdit = Boolean(record);
-  const initialForm = getInitialForm(record);
+  const initialForm = getInitialForm(record, showCost);
+  // The cost input: always on add (required by the server), on an adjustment only with cost.view.
+  const showCostInput = !isEdit || showCost;
 
   const [form, setForm] = useState(initialForm);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -76,7 +82,7 @@ function StockFormModal({
   // Adjustment: what changed compared to the saved stock.
   const changed = {
     quantity: isEdit && isNumberChanged(form.quantity, record.quantity),
-    costPrice: isEdit && isNumberChanged(form.costPrice, record.costPrice),
+    costPrice: isEdit && showCost && isNumberChanged(form.costPrice, record.costPrice),
   };
   const nothingChanged = isEdit && !changed.quantity && !changed.costPrice;
 
@@ -104,8 +110,11 @@ function StockFormModal({
 
     const quantityError = form.quantity.trim() === "" ? "الكمية مطلوبة" : validateMoney(form.quantity, DECIMAL_RULES);
     if (quantityError) errors.quantity = quantityError;
-    const costError = form.costPrice.trim() === "" ? "متوسط التكلفة مطلوب" : validateMoney(form.costPrice, DECIMAL_RULES);
-    if (costError) errors.costPrice = costError;
+    if (showCostInput) {
+      const costError =
+        form.costPrice.trim() === "" ? "متوسط التكلفة مطلوب" : validateMoney(form.costPrice, DECIMAL_RULES);
+      if (costError) errors.costPrice = costError;
+    }
 
     if (isEdit) {
       const reason = form.reason.trim();
@@ -166,7 +175,7 @@ function StockFormModal({
           form={FORM_ID}
           loading={saving}
           disabled={noProductToAdd || nothingChanged}
-          title={nothingChanged ? "غيّر الكمية أو متوسط التكلفة أولاً" : undefined}
+          title={nothingChanged ? (showCost ? "غيّر الكمية أو متوسط التكلفة أولاً" : "غيّر الكمية أولاً") : undefined}
         >
           حفظ
         </Button>
@@ -226,16 +235,18 @@ function StockFormModal({
           required
           autoFocus={isEdit}
         />
-        <Input
-          label="متوسط التكلفة"
-          name="costPrice"
-          inputMode="decimal"
-          dir="ltr"
-          value={form.costPrice}
-          onChange={handleChange}
-          error={fieldErrors.costPrice}
-          required
-        />
+        {showCostInput && (
+          <Input
+            label="متوسط التكلفة"
+            name="costPrice"
+            inputMode="decimal"
+            dir="ltr"
+            value={form.costPrice}
+            onChange={handleChange}
+            error={fieldErrors.costPrice}
+            required
+          />
+        )}
 
         {isEdit && (
           <div>

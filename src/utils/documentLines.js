@@ -60,6 +60,7 @@ export function newLine() {
 
 // A saved line from the API → a form line. price = the line's price field (quotation: line.unitPrice,
 // invoice: line.unitCost). An API day "2027-06-30T00:00:00.000Z" → "2027-06-30" (never through a Date).
+// A price the server left out (a purchase unitCost for a user without cost.view) → an empty input, never prefilled.
 export function lineFromServer(line, price) {
   const hasPercent = line.discountPercent !== null && line.discountPercent !== undefined;
   const hasAmount = line.discountValue !== null && line.discountValue !== undefined;
@@ -68,7 +69,7 @@ export function lineFromServer(line, price) {
     productId: line.productId,
     itemUnitId: line.itemUnitId,
     quantity: String(line.quantity),
-    price: String(price),
+    price: price === undefined || price === null ? "" : String(price),
     discountType: !hasPercent && hasAmount ? "amount" : "percent",
     discount: hasPercent ? String(line.discountPercent) : hasAmount ? String(line.discountValue) : "",
     notes: line.notes ?? "",

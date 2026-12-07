@@ -2,6 +2,7 @@
 // the average cost) and the row actions كارت الصنف · تسوية الرصيد · السجل · إزالة من المخزن.
 // <StockTable rows={filteredStock} inventoryId={activeId} onAdjust={openEdit} onRemove={setRecordToRemove} />
 // onAdjust / onRemove = null → not shown (no stock.adjust); كارت الصنف / السجل hide themselves (Button `to`).
+// showCost false (no cost.view: the server leaves costPrice out) → no متوسط التكلفة column.
 import { SlidersHorizontal, Trash2 } from "lucide-react";
 import AuditLogButton from "../../../components/documents/AuditLogButton";
 import Button from "../../../components/ui/Button";
@@ -53,10 +54,11 @@ const COLUMNS = [
   { key: "costPrice", label: "متوسط التكلفة", render: (row) => renderNumber(row.costPrice) },
 ];
 
-function StockTable({ rows, inventoryId, onAdjust, onRemove }) {
+function StockTable({ rows, inventoryId, onAdjust, onRemove, showCost }) {
+  const columns = showCost ? COLUMNS : COLUMNS.filter((column) => column.key !== "costPrice");
   return (
     <DataTable
-      columns={COLUMNS}
+      columns={columns}
       rows={rows}
       renderActions={(record) => (
         <>

@@ -2,12 +2,14 @@
 // order its post errors use). Under the quantity: "= 24 قطعة" and, for a linked line, what the invoice line bought.
 // A posted / cancelled return: "كارت الصنف" on each STOCK line. errorLineIndex: the line of a failed action (red).
 // primaryUnits = Map productId → primary unit name.
+// Without cost.view (canViewCost) the server leaves unitCost out: no "سعر الوحدة" column (the line total stays).
 import ItemCardButton from "../../../components/ui/ItemCardButton";
 import SectionCard from "../../../components/documents/SectionCard";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
 import useSessionUser from "../../../hooks/useSessionUser";
 import { canOpenPage } from "../../../routes/pagePermissions";
+import { canViewCost } from "../../../utils/permissions";
 import { formatMoney4, formatNumber, formatQuantity } from "../../../utils/format";
 
 function renderProduct(line) {
@@ -27,7 +29,9 @@ function renderProduct(line) {
 
 function ReturnLinesCard({ ret, primaryUnits, errorLineIndex }) {
   // "كارت الصنف" of each line: no column when the item card is refused (Week 5).
-  const canOpenItemCard = canOpenPage(useSessionUser(), "/item-card");
+  const user = useSessionUser();
+  const canOpenItemCard = canOpenPage(user, "/item-card");
+  const showCost = canViewCost(user);
   // Under the quantity: "= 24 قطعة" (factor ≠ 1) and, for a linked line, what the invoice line bought.
   function renderQuantity(line) {
     const pieces =
@@ -52,7 +56,7 @@ function ReturnLinesCard({ ret, primaryUnits, errorLineIndex }) {
     );
   }
 
-  const columns = [
+  const allColumns = [
     { key: "number", label: "#", render: (_, index) => <span className="text-slate-500">{index + 1}</span> },
     { key: "product", label: "الصنف", render: renderProduct },
     {
@@ -77,6 +81,7 @@ function ReturnLinesCard({ ret, primaryUnits, errorLineIndex }) {
       ),
     },
   ];
+  const columns = showCost ? allColumns : allColumns.filter((column) => column.key !== "unitCost");
 
   // "كارت الصنف" of a STOCK line once its quantities moved (POSTED / CANCELLED).
   function renderLineActions(line, index) {

@@ -1,6 +1,7 @@
 // The table of the stock transfers list: 7 columns + the row actions (عرض / تعديل); the branch is stacked under each
 // warehouse (StackedCell) and long names wrap (max-w-*) so the table fits 1280×720.
 // rows = one page of transfers (usePaginatedData's items); defaultSymbol = the default currency's symbol (the value).
+// Without cost.view (canViewCost) the server leaves totalCost out: no "قيمة التحويل" column (6 columns).
 import { Link } from "react-router-dom";
 import DocumentRowActions from "../../../components/documents/DocumentRowActions";
 import DataTable from "../../../components/ui/DataTable";
@@ -9,6 +10,7 @@ import StatusBadge from "../../../components/ui/StatusBadge";
 import useSessionUser from "../../../hooks/useSessionUser";
 import { formatDay, formatMoney, formatNumber } from "../../../utils/format";
 import { DOCUMENT_STATUSES, getLabel } from "../../../utils/labels";
+import { canViewCost } from "../../../utils/permissions";
 import { isOtherBranchTransfer } from "../transferActions";
 import { EDITABLE_STATUSES } from "../transferForm";
 
@@ -37,7 +39,7 @@ function TransfersTable({ rows, defaultSymbol }) {
     );
   }
 
-  const columns = [
+  const allColumns = [
     {
       key: "code",
       label: "رقم التحويل",
@@ -70,6 +72,7 @@ function TransfersTable({ rows, defaultSymbol }) {
     },
     { key: "status", label: "الحالة", render: (row) => <StatusBadge status={row.status} /> },
   ];
+  const columns = canViewCost(user) ? allColumns : allColumns.filter((column) => column.key !== "totalCost");
   return <DataTable columns={columns} rows={rows} renderActions={renderActions} />;
 }
 

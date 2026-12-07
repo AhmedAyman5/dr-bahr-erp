@@ -2,6 +2,7 @@
 // الرصيد الحالي and متوسط التكلفة come from the server. قيمة المخزون (quantity × average cost) and the
 // in / out totals (sums of the + / − movements) are worked out here for DISPLAY only: never sent anywhere.
 // unitName: the product's primary unit ("قطعة"), "" when unknown (deleted product).
+// showCost false (no cost.view: the server leaves avgCost out) → متوسط التكلفة and قيمة المخزون are not shown.
 import { formatMoney, formatQuantity } from "../../../utils/format";
 
 function SummaryCard({ label, value, unit }) {
@@ -16,17 +17,20 @@ function SummaryCard({ label, value, unit }) {
   );
 }
 
-function ItemCardSummary({ card, unitName }) {
+function ItemCardSummary({ card, unitName, showCost }) {
   const quantities = card.movements.map((movement) => Number(movement.quantity));
   const totalIn = quantities.filter((quantity) => quantity > 0).reduce((sum, quantity) => sum + quantity, 0);
   const totalOut = quantities.filter((quantity) => quantity < 0).reduce((sum, quantity) => sum - quantity, 0);
-  const stockValue = Number(card.quantity) * Number(card.avgCost);
 
   return (
-    <div className="mb-4 grid grid-cols-2 gap-4 md:grid-cols-3 xl:grid-cols-5">
+    <div className={`mb-4 grid grid-cols-2 gap-4 md:grid-cols-3 ${showCost ? "xl:grid-cols-5" : ""}`}>
       <SummaryCard label="الرصيد الحالي" value={formatQuantity(card.quantity)} unit={unitName} />
-      <SummaryCard label="متوسط التكلفة" value={formatMoney(card.avgCost, { maxDecimals: 4 })} />
-      <SummaryCard label="قيمة المخزون" value={formatMoney(stockValue)} />
+      {showCost && (
+        <>
+          <SummaryCard label="متوسط التكلفة" value={formatMoney(card.avgCost, { maxDecimals: 4 })} />
+          <SummaryCard label="قيمة المخزون" value={formatMoney(Number(card.quantity) * Number(card.avgCost))} />
+        </>
+      )}
       <SummaryCard label="إجمالي الوارد" value={formatQuantity(totalIn)} unit={unitName} />
       <SummaryCard label="إجمالي المنصرف" value={formatQuantity(totalOut)} unit={unitName} />
     </div>

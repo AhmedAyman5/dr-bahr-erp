@@ -7,17 +7,22 @@
 //   SERVICE: "خدمة — لا تخرج من المخزن".
 // stock = the product's entry of utils/documentStock.toStockMap ({ quantity, costPrice }) or undefined (not in the
 // warehouse = 0). stockReady false (loading / failed / deleted warehouse) → nothing for STOCK products.
+// Hidden cost (Week 5): without cost.view (canViewCost) the "متوسط التكلفة" part is not shown at all (the server
+// leaves costPrice out); the quantity stays.
 import { AlertTriangle } from "lucide-react";
+import useSessionUser from "../../hooks/useSessionUser";
 import { formatMoney, formatQuantity } from "../../utils/format";
+import { canViewCost } from "../../utils/permissions";
 
 function StockHint({ itemType, stock, stockReady, unitName, short }) {
+  const showCost = canViewCost(useSessionUser());
   if (itemType === "SERVICE") return <p className="mt-1 text-xs text-slate-500">خدمة — لا تخرج من المخزن</p>;
   if (itemType !== "STOCK" || !stockReady) return null;
   return (
     <>
       <p className="mt-1 whitespace-normal text-xs text-slate-500">
         المتاح في المخزن: <span dir="ltr">{formatQuantity(stock?.quantity ?? 0)}</span> {unitName}
-        {stock && (
+        {showCost && stock && (
           <>
             {" "}
             · متوسط التكلفة <span dir="ltr">{formatMoney(stock.costPrice, { maxDecimals: 4 })}</span>

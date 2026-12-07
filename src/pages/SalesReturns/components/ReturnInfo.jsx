@@ -2,16 +2,20 @@
 // warehouse, currency (the invoice's), reason, the refund, the cost of the goods that came back (POSTED / CANCELLED
 // only, set by the server on post, in the default currency), who did what, notes.
 // currency = the invoice's currency or null; defaultSymbol = the default currency's symbol (the cost).
+// Without cost.view (canViewCost) the server leaves totalCost out: no "تكلفة البضاعة الراجعة".
 import AuditInfo from "../../../components/documents/AuditInfo";
 import { InfoGrid, InfoItem } from "../../../components/documents/InfoGrid";
 import SectionCard from "../../../components/documents/SectionCard";
 import PageLink from "../../../components/ui/PageLink";
 import StackedCell from "../../../components/ui/StackedCell";
+import useSessionUser from "../../../hooks/useSessionUser";
 import { formatDay, formatMoney } from "../../../utils/format";
+import { canViewCost } from "../../../utils/permissions";
 
 function ReturnInfo({ ret, currency, defaultSymbol }) {
   const invoice = ret.salesInvoice;
-  const hasCost = ret.status === "POSTED" || ret.status === "CANCELLED";
+  const showCost = canViewCost(useSessionUser());
+  const hasCost = showCost && (ret.status === "POSTED" || ret.status === "CANCELLED");
   return (
     <SectionCard title="بيانات المرتجع">
       <InfoGrid>
