@@ -106,6 +106,19 @@ export async function getPurchaseInvoice(id) {
 
 // ─── Lists for the form, the filters and the convert modal (plain arrays) ─────────────────────────────────────
 
+// One supplier (details page, only with suppliers.view): its phone / address / tax number on the printed quotation.
+export async function getSupplier(id) {
+  const response = await api.get(`/supplier/${id}`);
+  return response.data.data;
+}
+
+// All currencies (one has isDefault: true): a quotation is in the default one (the printed symbol + the amount in
+// words).
+export async function getCurrencies() {
+  const response = await api.get("/currency");
+  return response.data.data;
+}
+
 export async function getSuppliers() {
   const response = await api.get("/supplier");
   return response.data.data;

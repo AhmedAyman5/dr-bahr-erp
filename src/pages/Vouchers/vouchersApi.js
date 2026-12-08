@@ -128,3 +128,10 @@ export async function getSupplier(id) {
   const response = await api.get(`/supplier/${id}`);
   return response.data.data;
 }
+
+// All currencies (one has isDefault: true): vouchers are in the default one (the printed symbol + the amount in
+// words).
+export async function getCurrencies() {
+  const response = await api.get("/currency");
+  return response.data.data;
+}

@@ -16,6 +16,8 @@ import AuditLogButton from "../../components/documents/AuditLogButton";
 import DocumentActions from "../../components/documents/DocumentActions";
 import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
 import TotalsBox from "../../components/documents/TotalsBox";
+import PrintButton from "../../components/print/PrintButton";
+import PrintDocument from "../../components/print/PrintDocument";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
@@ -25,6 +27,7 @@ import PageLink from "../../components/ui/PageLink";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useRouteMessage from "../../hooks/useRouteMessage";
+import { getPurchaseInvoicePrint } from "../../utils/documentPrint";
 import { getDefaultCurrency } from "../../utils/documents";
 import { getErrorMessage, getLineError, isNotFoundError } from "../../utils/errors";
 import {
@@ -57,7 +60,7 @@ async function loadDuplicate(invoice) {
   }
 }
 
-// The supplier (its current balance). A deleted supplier → null (balance "-").
+// The supplier (its current balance; its phone / tax number on the print). Deleted → null (balance "-").
 async function loadSupplier(supplierId) {
   try {
     return await getSupplier(supplierId);
@@ -248,47 +251,53 @@ function PurchaseInvoiceDetails() {
     : [];
 
   return (
-    <div>
-      <PageHeader
-        title={title}
-        back={{ to: LIST_LINK, label: "فواتير الشراء" }}
-        action={
-          ready && (
+    <>
+      <div className="print:hidden">
+        <PageHeader
+          title={title}
+          back={{ to: LIST_LINK, label: "فواتير الشراء" }}
+          action={
             <>
-              <DocumentActions key={invoice.status} actions={actions} />
-              <DocumentEntriesButton sourceType="PI" document={invoice} />
-              <AuditLogButton entityType="PurchaseInvoice" record={invoice} />
-              {invoice.status === "POSTED" && Number(invoice.remainingAmount) > 0 && (
-                <Button
-                  variant="secondary"
-                  to={`/payment-vouchers/new?${new URLSearchParams({ supplier: invoice.supplierId, source: invoice.code })}`}
-                  title="سند صرف جديد لمورد الفاتورة"
-                >
-                  <HandCoins size={16} />
-                  سداد
-                </Button>
+              {ready && (
+                <>
+                  <DocumentActions key={invoice.status} actions={actions} />
+                  <DocumentEntriesButton sourceType="PI" document={invoice} />
+                  <AuditLogButton entityType="PurchaseInvoice" record={invoice} />
+                  {invoice.status === "POSTED" && Number(invoice.remainingAmount) > 0 && (
+                    <Button
+                      variant="secondary"
+                      to={`/payment-vouchers/new?${new URLSearchParams({ supplier: invoice.supplierId, source: invoice.code })}`}
+                      title="سند صرف جديد لمورد الفاتورة"
+                    >
+                      <HandCoins size={16} />
+                      سداد
+                    </Button>
+                  )}
+                </>
               )}
+              <PrintButton disabled={!ready} />
             </>
-          )
-        }
-      />
-      {successMessage && (
-        <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
-          {successMessage}
-        </Alert>
-      )}
-      {actionError && (
-        <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
-          {actionError}
-        </Alert>
-      )}
-      {refreshError && (
-        <Alert type="error" className="mb-4">
-          {refreshError}
-        </Alert>
-      )}
-      {renderContent(missingExpiry)}
-    </div>
+          }
+        />
+        {successMessage && (
+          <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
+            {successMessage}
+          </Alert>
+        )}
+        {actionError && (
+          <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
+            {actionError}
+          </Alert>
+        )}
+        {refreshError && (
+          <Alert type="error" className="mb-4">
+            {refreshError}
+          </Alert>
+        )}
+        {renderContent(missingExpiry)}
+      </div>
+      {ready && <PrintDocument {...getPurchaseInvoicePrint(invoice, { party: data.supplier })} />}
+    </>
   );
 }
 

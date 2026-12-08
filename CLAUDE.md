@@ -126,11 +126,13 @@ src/
 │   ├── layout/          # MainLayout (Suspense around the page) · Sidebar · Header (+ FontSizeMenu, ChangePasswordModal) · PageHeader
 │   ├── ui/              # shared UI kit (§7)
 │   ├── documents/       # shared document pieces (§7) — never call the API
-│   └── reports/         # shared report pieces (§7, Week 6): ReportScopeFilters · ReportActions · PrintHeader · ReportFrame
-│                        #   · PeriodPresets
+│   ├── reports/         # shared report pieces (§7, Week 6): ReportScopeFilters · ReportActions · PrintHeader · ReportFrame
+│   │                    #   · PeriodPresets
+│   └── print/           # printed documents (§7, prompt 55): CompanyPrintBlock · PrintDocument · PrintVoucher · PrintButton
+│                        #   · PrintParts
 ├── hooks/               # useLoadData · usePaginatedData · useAutoHideMessage · useRouteMessage · useDebouncedCallback
 │                        #   · useUnsavedChanges · useDateRangeFilter · useProductUnits (§5) · useSessionUser
-│                        #   · useReport + useReportExport (Week 6 reports)
+│                        #   · useReport + useReportExport (Week 6 reports) · useCompanySettings (print: settings or null)
 ├── utils/
 │   ├── body.js               # optionalField
 │   ├── dates.js              # DD/MM/YYYY ↔ "YYYY-MM-DD", toDay, todayDay, localDayStartISO / localDayEndISO, addDaysToDay
@@ -152,6 +154,8 @@ src/
 │   │                         #   isScopedWithoutBranch + NO_BRANCH_TEXT, inScopeWarehouseId · eta.js: the ETA fields (§5)
 │   ├── reports.js            # Week 6: getReportErrorMessage, isReportReady, hasReport, scopeFilterLines
 │   │                         #   · excelExport.js: exportToExcel (lazy package)
+│   ├── documentPrint.js      # prompt 55: the printed sheet's props per document (get<X>Print, getVoucherPrint, stamps,
+│   │                         #   loadForPrint) · amountInWords.js: "ألف وخمسمائة … جنيه مصري و 88/100"
 │   └── fontSize.js · labels.js (enums + Arabic labels, getBalanceSide) · money.js (validateMoney, toMoneyNumber)
 └── pages/               # one folder per page (§5): Branches = reference CRUD page, StockMovements = first paginated list,
                          #   PurchaseQuotations = reference DOCUMENT page, StockCounts (list + modal + sheet), ChartOfAccounts
@@ -287,6 +291,7 @@ pages/PurchaseQuotations/
 
 **Dashboard + backups** (prompt 54; dashboard.txt, system.txt, FRONTEND_WEEK6_READ_FIRST 6.2 + PART 7):
 - **Dashboard** on "/": `pages/Home` (main bundle, heading "الرئيسية") renders the LAZY `pages/Dashboard` (own Suspense) with dashboard.view, else the welcome card. Filters اليوم (today, always sent) + الفرع (`ReportScopeFilters`), `useReport` + `FiltersCard` / `ReportBody`; no print / Excel (each card links to its report). Draw ONLY the blocks in the answer: KPI cards (profit / الخزن only with `profit` / `money`), `SalesChart` (plain inline SVG, 30 bars, oldest on the RIGHT, the chosen day darker, all zero → gray text), `TopProducts`, `MoneyCard`, `LowStockCard`. `BackupWarning` (GET /system/status) is rendered ONLY for backup.manage. Mocked specs: `mockOtherApi` answers GET /branch `[]`, /dashboard (`emptyDashboard()`) and /system/status (`SYSTEM_STATUS_OK`). Tests: `e2e/dashboard.spec.js`.
+- **Printing documents** (prompt 55): the 7 details pages (sales / purchase quotation, invoice, return; vouchers = one) wrap their screen content in `print:hidden` and render `PrintDocument` / `PrintVoucher` (`hidden print:block`) from the SAME loaded document + `PrintButton` in the header. Extra loads, print only, through `loadForPrint` (any failure → null, never a page error): the default currency (quotations, vouchers: symbol + words) and the full customer / supplier (quotations, returns; only with customers.view / suppliers.view; invoices reuse the one they load). A quotation prints "عرض سعر" / "عرض سعر شراء" + "عرض سعر — ليس فاتورة ضريبية", no stamp, no invoiceFooter, "فاتورة" nowhere else; invoices / returns / vouchers: DRAFT / CANCELLED stamp; only the sales invoice gets the settings' invoiceFooter. Tests: `e2e/print-documents.spec.js` (mocked, print media) + `e2e/amount-words.spec.js` (Node).
 - **Backups** `/backups` (backup.manage, last item of "الإدارة"): ONE loader (status + list), "نسخة احتياطية دلوقتي" = POST with no body (no confirm) → then a silent `refresh()`; 409 INVALID_STATUS = the page's own text (`backupTexts.js`), BACKUP_FAILED via `ERROR_AR`; sizes `formatFileSize` (1024-based); lastError shown as is (ltr). Read only list, no restore. Tests: `e2e/backups.spec.js`.
 
 ### Adding a new page — checklist
@@ -389,8 +394,18 @@ Always check these folders before writing UI; reuse instead of re-creating. Usag
 | `ReportScopeFilters` | الفرع (+ المخزن with `showWarehouse`) grid items of a branch-scoped report: `branches`, `warehouses` (FULL lists), `value { branchId, warehouseId }`, `onChange(changes)`, `disabled`. Scoped user: الفرع disabled on his branch (the page sends no branchId), `NO_BRANCH_TEXT` without a branch; others: "كل الفروع". المخزن = `scopedWarehouses` of the chosen branch, "كل المخازن"; a branch change clears a warehouse of another branch. Print / Excel lines: `scopeFilterLines` (`utils/reports.js`) |
 | `ReportActions` | "طباعة" (`window.print()`) + "تصدير Excel" (`onExport`, `exporting` = spinner), `print:hidden`; `disabled` (no answer / loading / error) → both disabled, title "استنى لما التقرير يحمل". The page shows an export failure ("تعذر تصدير الملف، حاول تاني") |
 | `PeriodPresets` | "الشهر ده" · "الشهر اللي فات" · "من أول السنة" chips (`range` = `useDateRangeFilter`; a click = `range.set(dates)`; the matching one `aria-pressed`; `print:hidden`): a grid item right after `DateRangeInputs` (income statement, VAT) |
-| `PrintHeader` | `hidden print:block` top of a printed report: company logo / name / tax number / address (`getCompanySettings()`, a failure → no company block), `title`, `lines` (the active filters), "طُبع في … بواسطة <username>" |
+| `PrintHeader` | `hidden print:block` top of a printed report: `CompanyPrintBlock` (logo / name / contacts / tax number), `title`, `lines` (the active filters), "طُبع في … بواسطة <username>" |
 | `ReportFrame` | `FiltersCard` (the white filters grid, `print:hidden`, + `FiltersStatusRow`: `filtersSet`, `onClear`, `loading`) · `ReportBar` (`summary` + `ReportActions`; `ready`, `exporter` = `useReportExport()`, `onExport`; the export error under it) · `ReportBody` (`report` = `useReport`, `noBranch`, `loadingText`, children = `(data) => …`: LoadingState / ErrorState + retry / the answer dimmed while loading) |
+
+**`components/print/`** (prompt 55) — the printed documents, never call a page's API:
+
+| Component | Use |
+| --- | --- |
+| `CompanyPrintBlock` | the company block on top of EVERY printed page (documents + `PrintHeader`): logo (`max-h-20`, start side) + name + English name + address · phone · email + الرقم الضريبي / السجل التجاري, each only when set (`useCompanySettings`; no settings → nothing) |
+| `PrintDocument` | the A4 sheet of a quotation / invoice / return (`hidden print:block`, props from `utils/documentPrint.js`): title (+ disclaimer / subtitle) · رقم المستند / التاريخ DD/MM/YYYY / extraInfo · the party box · lines table (م · الصنف · الوحدة · الكمية · السعر · الخصم · الإجمالي; thead repeats, rows whole; purchase `priceKey="unitCost"` → no السعر column without cost.view) · the SERVER's totals + `extraTotals` + المبلغ بالحروف · ملاحظات · footer (`companyFooter` = the settings' invoiceFooter) · stamp · طُبع في / بواسطة. Never a cost / profit / stock / balance |
+| `PrintVoucher` | the A4 sheet of a voucher: استلمنا من / صرفنا إلى · مبلغ وقدره + "(فقط … لا غير)" · في / من خزنة / بنك · وذلك عن · الفرع · stamp · signatures (قبض: المحاسب / المُسلِّم; صرف: المستلم / المحاسب) |
+| `PrintButton` | "طباعة" (secondary, Printer, title "طباعة أو حفظ PDF", `window.print()`, `print:hidden`) in a details header after the actions, every status; `disabled` without a document |
+| `PrintParts` | `PrintSheet` · `PrintStamp` (red rotated "مسودة — غير معتمدة" / "ملغاة") · `PrintMoney` ("974.70 ج.م") · `PrintedBy` |
 
 Layout: `MainLayout` (Sidebar + Header + `<Outlet />`; in print: no Sidebar / Header, nothing clipped), `PageHeader` (title (may be JSX), subtitle, action slot, `back={{ to, label }}`). Pages never import or render `MainLayout`, Sidebar or Header.
 
@@ -495,6 +510,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 3 | `doc/week3/` | Old screens + movement types, Sales quotations / invoices / returns, Stock transfers, Stock counts; week-end test (403 tests green) + closing review | ✅ |
 | 4 | `doc/week4/` | Old screens (branch cash box, balances, delete rules, credit limit, payment labels), Chart of accounts, Journal entries (+ "عرض القيد", manual form), Receipt / payment vouchers, Statements, Trial balance, Integrity check; week-end test (445 green) + closing review (prompts 31–40) | ✅ |
 | 5 | `doc/week5/` | Foundation: session user + permissions, GET /auth/me on load, page → permission map, 401 / 403, change password (prompt 41); Users on roles, Roles, Audit log (prompt 42); buttons / links by permission + "السجل" on every record (prompt 43); branch scope on the old screens (prompt 44); hidden cost (prompt 45); company settings, default tax, barcode scan box + 409, 413 (prompt 46); import from Excel, ETA fields, branch delete refusal (prompt 47); week-end test: real-API roles / session / audit specs (539 green, prompt 48); closing review (prompt 49) | ✅ |
-| 6 | `doc/week6/` | Prep (PART 0: integrity stockValue hidden, 68 keys; Week 5 leftovers: audit user click, settings "بواسطة"); the report kit (`components/reports`, print CSS, `excelExport.js`, `getReportErrorMessage`); Stock reports (value / reorder / expiry) (prompt 50); Sales + purchases reports (one component, two routes; report pieces shared: `ReportFrame`, `useReport`, `useReportExport`) (prompt 51); Daily report (prompt 52); Accounting reports: income statement, balance sheet, VAT, aging (`PeriodPresets`; statements read their dates from a link) (prompt 53); Dashboard on "/" + Backups screen (prompt 54) | 🚧 |
+| 6 | `doc/week6/` | Prep (PART 0: integrity stockValue hidden, 68 keys; Week 5 leftovers: audit user click, settings "بواسطة"); the report kit (`components/reports`, print CSS, `excelExport.js`, `getReportErrorMessage`); Stock reports (value / reorder / expiry) (prompt 50); Sales + purchases reports (one component, two routes; report pieces shared: `ReportFrame`, `useReport`, `useReportExport`) (prompt 51); Daily report (prompt 52); Accounting reports: income statement, balance sheet, VAT, aging (`PeriodPresets`; statements read their dates from a link) (prompt 53); Dashboard on "/" + Backups screen (prompt 54); Document printing with the company logo (`components/print`, `amountInWords`) (prompt 55) | 🚧 |
 
 Update this table when a page is finished.

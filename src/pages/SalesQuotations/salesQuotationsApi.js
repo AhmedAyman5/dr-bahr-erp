@@ -105,6 +105,19 @@ export async function getSalesInvoice(id) {
 
 // ─── Lists for the form, the filters and the convert modal (plain arrays) ─────────────────────────────────────
 
+// One customer (details page, only with customers.view): its phone / address / tax number on the printed quotation.
+export async function getCustomer(id) {
+  const response = await api.get(`/customer/${id}`);
+  return response.data.data;
+}
+
+// All currencies (one has isDefault: true): a quotation is in the default one (the printed symbol + the amount in
+// words).
+export async function getCurrencies() {
+  const response = await api.get("/currency");
+  return response.data.data;
+}
+
 export async function getCustomers() {
   const response = await api.get("/customer");
   return response.data.data;

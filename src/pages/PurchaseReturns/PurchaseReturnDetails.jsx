@@ -14,6 +14,8 @@ import AuditLogButton from "../../components/documents/AuditLogButton";
 import DocumentActions from "../../components/documents/DocumentActions";
 import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
 import TotalsBox from "../../components/documents/TotalsBox";
+import PrintButton from "../../components/print/PrintButton";
+import PrintDocument from "../../components/print/PrintDocument";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
@@ -23,8 +25,11 @@ import PageLink from "../../components/ui/PageLink";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useRouteMessage from "../../hooks/useRouteMessage";
+import useSessionUser from "../../hooks/useSessionUser";
+import { getPurchaseReturnPrint, loadForPrint } from "../../utils/documentPrint";
 import { getDefaultCurrency } from "../../utils/documents";
 import { getErrorMessage, getLineError, isNotFoundError } from "../../utils/errors";
+import { hasPermission } from "../../utils/permissions";
 import {
   cancelPurchaseReturn,
   deletePurchaseReturn,
@@ -32,6 +37,7 @@ import {
   getProducts,
   getPurchaseInvoice,
   getPurchaseReturn,
+  getSupplier,
   getWarehouseStock,
   postPurchaseReturn,
 } from "./purchaseReturnsApi";
@@ -65,8 +71,9 @@ async function loadStock(warehouseId) {
 }
 
 // The return (null = not found) + the default currency + the primary unit name of every product ("= 24 قطعة")
-// + the linked invoice (currency, status) + the stock of a DRAFT's warehouse.
-async function loadDetails(id) {
+// + the linked invoice (currency, status) + the stock of a DRAFT's warehouse + for the print, the supplier (only
+// with suppliers.view; any failure → null).
+async function loadDetails(id, canSeeParty) {
   let ret;
   try {
     ret = await getPurchaseReturn(id);
@@ -74,11 +81,12 @@ async function loadDetails(id) {
     if (isNotFoundError(err)) return { ret: null };
     throw err;
   }
-  const [currencies, products, linked, stockRows] = await Promise.all([
+  const [currencies, products, linked, stockRows, party] = await Promise.all([
     getCurrencies(),
     getProducts(),
     ret.purchaseInvoiceId ? loadInvoice(ret.purchaseInvoiceId) : { invoice: null },
     ret.status === "DRAFT" ? loadStock(ret.warehouseId) : null,
+    canSeeParty ? loadForPrint(() => getSupplier(ret.supplierId)) : null,
   ]);
   const primaryUnits = new Map(products.map((product) => [product.id, product.primaryItemUnit?.name ?? ""]));
   return {
@@ -88,13 +96,18 @@ async function loadDetails(id) {
     invoice: linked.invoice,
     invoiceMissing: Boolean(linked.missing),
     stockRows,
+    party,
   };
 }
 
 function PurchaseReturnDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { data, loading, error, refreshError, reload, refresh, setData } = useLoadData(() => loadDetails(id), [id]);
+  const canSeeParty = hasPermission(useSessionUser(), "suppliers.view");
+  const { data, loading, error, refreshError, reload, refresh, setData } = useLoadData(
+    () => loadDetails(id, canSeeParty),
+    [id, canSeeParty],
+  );
   const [successMessage, showSuccessMessage, hideSuccessMessage] = useRouteMessage();
   const [actionError, setActionError] = useState("");
   const [errorLineIndex, setErrorLineIndex] = useState(null);
@@ -238,37 +251,43 @@ function PurchaseReturnDetails() {
     : [];
 
   return (
-    <div>
-      <PageHeader
-        title={title}
-        back={{ to: LIST_LINK, label: "مرتجعات الشراء" }}
-        action={
-          ready && (
+    <>
+      <div className="print:hidden">
+        <PageHeader
+          title={title}
+          back={{ to: LIST_LINK, label: "مرتجعات الشراء" }}
+          action={
             <>
-              <DocumentActions key={ret.status} actions={actions} />
-              <DocumentEntriesButton sourceType="PR" document={ret} />
-              <AuditLogButton entityType="PurchaseReturn" record={ret} />
+              {ready && (
+                <>
+                  <DocumentActions key={ret.status} actions={actions} />
+                  <DocumentEntriesButton sourceType="PR" document={ret} />
+                  <AuditLogButton entityType="PurchaseReturn" record={ret} />
+                </>
+              )}
+              <PrintButton disabled={!ready} />
             </>
-          )
-        }
-      />
-      {successMessage && (
-        <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
-          {successMessage}
-        </Alert>
-      )}
-      {actionError && (
-        <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
-          {actionError}
-        </Alert>
-      )}
-      {refreshError && (
-        <Alert type="error" className="mb-4">
-          {refreshError}
-        </Alert>
-      )}
-      {renderContent()}
-    </div>
+          }
+        />
+        {successMessage && (
+          <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
+            {successMessage}
+          </Alert>
+        )}
+        {actionError && (
+          <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
+            {actionError}
+          </Alert>
+        )}
+        {refreshError && (
+          <Alert type="error" className="mb-4">
+            {refreshError}
+          </Alert>
+        )}
+        {renderContent()}
+      </div>
+      {ready && <PrintDocument {...getPurchaseReturnPrint(ret, { party: data.party, currency: currencyOf() })} />}
+    </>
   );
 }
 

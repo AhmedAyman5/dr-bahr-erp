@@ -13,6 +13,8 @@ import AuditLogButton from "../../components/documents/AuditLogButton";
 import DocumentActions from "../../components/documents/DocumentActions";
 import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
 import TotalsBox from "../../components/documents/TotalsBox";
+import PrintButton from "../../components/print/PrintButton";
+import PrintDocument from "../../components/print/PrintDocument";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
@@ -21,12 +23,16 @@ import LoadingState from "../../components/ui/LoadingState";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useRouteMessage from "../../hooks/useRouteMessage";
+import useSessionUser from "../../hooks/useSessionUser";
+import { getSalesReturnPrint, loadForPrint } from "../../utils/documentPrint";
 import { getDefaultCurrency } from "../../utils/documents";
 import { getErrorMessage, getLineError, isNotFoundError } from "../../utils/errors";
+import { hasPermission } from "../../utils/permissions";
 import {
   cancelSalesReturn,
   deleteSalesReturn,
   getCurrencies,
+  getCustomer,
   getProducts,
   getSalesInvoice,
   getSalesReturn,
@@ -52,8 +58,9 @@ async function loadInvoice(invoiceId) {
 }
 
 // The return (null = not found) + the invoice (currency, status) + the default currency (its symbol: costs are in
-// it) + the primary unit name of every product ("= 12 قطعة").
-async function loadDetails(id) {
+// it) + the primary unit name of every product ("= 12 قطعة") + for the print, the customer (only with
+// customers.view; any failure → null).
+async function loadDetails(id, canSeeParty) {
   let ret;
   try {
     ret = await getSalesReturn(id);
@@ -61,10 +68,11 @@ async function loadDetails(id) {
     if (isNotFoundError(err)) return { ret: null };
     throw err;
   }
-  const [currencies, products, linked] = await Promise.all([
+  const [currencies, products, linked, party] = await Promise.all([
     getCurrencies(),
     getProducts(),
     loadInvoice(ret.salesInvoiceId),
+    canSeeParty ? loadForPrint(() => getCustomer(ret.customerId)) : null,
   ]);
   const primaryUnits = new Map(products.map((product) => [product.id, product.primaryItemUnit?.name ?? ""]));
   return {
@@ -73,13 +81,18 @@ async function loadDetails(id) {
     primaryUnits,
     invoice: linked.invoice,
     invoiceMissing: Boolean(linked.missing),
+    party,
   };
 }
 
 function SalesReturnDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { data, loading, error, refreshError, reload, refresh, setData } = useLoadData(() => loadDetails(id), [id]);
+  const canSeeParty = hasPermission(useSessionUser(), "customers.view");
+  const { data, loading, error, refreshError, reload, refresh, setData } = useLoadData(
+    () => loadDetails(id, canSeeParty),
+    [id, canSeeParty],
+  );
   const [successMessage, showSuccessMessage, hideSuccessMessage] = useRouteMessage();
   const [actionError, setActionError] = useState("");
   const [errorLineIndex, setErrorLineIndex] = useState(null);
@@ -211,37 +224,47 @@ function SalesReturnDetails() {
     : [];
 
   return (
-    <div>
-      <PageHeader
-        title={title}
-        back={{ to: LIST_LINK, label: "مرتجعات البيع" }}
-        action={
-          ready && (
+    <>
+      <div className="print:hidden">
+        <PageHeader
+          title={title}
+          back={{ to: LIST_LINK, label: "مرتجعات البيع" }}
+          action={
             <>
-              <DocumentActions key={ret.status} actions={actions} />
-              <DocumentEntriesButton sourceType="SR" document={ret} />
-              <AuditLogButton entityType="SalesReturn" record={ret} />
+              {ready && (
+                <>
+                  <DocumentActions key={ret.status} actions={actions} />
+                  <DocumentEntriesButton sourceType="SR" document={ret} />
+                  <AuditLogButton entityType="SalesReturn" record={ret} />
+                </>
+              )}
+              <PrintButton disabled={!ready} />
             </>
-          )
-        }
-      />
-      {successMessage && (
-        <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
-          {successMessage}
-        </Alert>
+          }
+        />
+        {successMessage && (
+          <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
+            {successMessage}
+          </Alert>
+        )}
+        {actionError && (
+          <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
+            {actionError}
+          </Alert>
+        )}
+        {refreshError && (
+          <Alert type="error" className="mb-4">
+            {refreshError}
+          </Alert>
+        )}
+        {renderContent()}
+      </div>
+      {ready && (
+        <PrintDocument
+          {...getSalesReturnPrint(ret, { party: data.party, currency: data.invoice?.currency ?? data.defaultCurrency })}
+        />
       )}
-      {actionError && (
-        <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
-          {actionError}
-        </Alert>
-      )}
-      {refreshError && (
-        <Alert type="error" className="mb-4">
-          {refreshError}
-        </Alert>
-      )}
-      {renderContent()}
-    </div>
+    </>
   );
 }
 

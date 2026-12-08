@@ -147,6 +147,12 @@ export async function getReturnable(invoiceId) {
 
 // ─── Lists (plain arrays) ─────────────────────────────────────────────────────────────────────────────────────
 
+// One supplier (details page, only with suppliers.view): its phone / address / tax number on the printed return.
+export async function getSupplier(id) {
+  const response = await api.get(`/supplier/${id}`);
+  return response.data.data;
+}
+
 export async function getSuppliers() {
   const response = await api.get("/supplier");
   return response.data.data;

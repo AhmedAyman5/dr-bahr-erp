@@ -11,6 +11,8 @@ import PageHeader from "../../components/layout/PageHeader";
 import AuditLogButton from "../../components/documents/AuditLogButton";
 import DocumentActions from "../../components/documents/DocumentActions";
 import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
+import PrintButton from "../../components/print/PrintButton";
+import PrintVoucher from "../../components/print/PrintVoucher";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
@@ -19,11 +21,21 @@ import LoadingState from "../../components/ui/LoadingState";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useRouteMessage from "../../hooks/useRouteMessage";
+import { getVoucherPrint, loadForPrint } from "../../utils/documentPrint";
+import { getDefaultCurrency } from "../../utils/documents";
 import { isNotFoundError } from "../../utils/errors";
 import { getVoucherActions } from "./voucherActions";
 import { getVoucherErrorMessage } from "./voucherFormHelpers";
 import { getVoucherType } from "./voucherTypes";
-import { cancelVoucher, deleteVoucher, getCustomer, getSupplier, getVoucher, postVoucher } from "./vouchersApi";
+import {
+  cancelVoucher,
+  deleteVoucher,
+  getCurrencies,
+  getCustomer,
+  getSupplier,
+  getVoucher,
+  postVoucher,
+} from "./vouchersApi";
 import VoucherInfo from "./components/VoucherInfo";
 
 // A record, or null when it does not exist / was deleted (a 404 is not a page error).
@@ -36,13 +48,16 @@ async function orNull(load) {
   }
 }
 
-// The voucher (null = not found) + its customer / supplier with the current balance (null for an ACCOUNT party).
+// The voucher (null = not found) + its customer / supplier with the current balance (null for an ACCOUNT party)
+// + the default currency for the print (symbol + amount in words; a failure → null).
 async function loadDetails(config, id) {
   const voucher = await orNull(() => getVoucher(config, id));
-  let party = null;
-  if (voucher?.partyType === "CUSTOMER" && voucher.customerId) party = await orNull(() => getCustomer(voucher.customerId));
-  if (voucher?.partyType === "SUPPLIER" && voucher.supplierId) party = await orNull(() => getSupplier(voucher.supplierId));
-  return { voucher, party };
+  if (!voucher) return { voucher: null, party: null };
+  let loadParty = null;
+  if (voucher.partyType === "CUSTOMER" && voucher.customerId) loadParty = () => getCustomer(voucher.customerId);
+  if (voucher.partyType === "SUPPLIER" && voucher.supplierId) loadParty = () => getSupplier(voucher.supplierId);
+  const [party, currencies] = await Promise.all([loadParty ? orNull(loadParty) : null, loadForPrint(getCurrencies)]);
+  return { voucher, party, defaultCurrency: currencies ? getDefaultCurrency(currencies) : null };
 }
 
 function VoucherDetails({ type }) {
@@ -130,37 +145,43 @@ function VoucherDetails({ type }) {
     : [];
 
   return (
-    <div>
-      <PageHeader
-        title={title}
-        back={{ to: listLink, label: config.title }}
-        action={
-          ready && (
+    <>
+      <div className="print:hidden">
+        <PageHeader
+          title={title}
+          back={{ to: listLink, label: config.title }}
+          action={
             <>
-              <DocumentActions key={voucher.status} actions={actions} />
-              <DocumentEntriesButton sourceType={config.sourceType} document={voucher} />
-              <AuditLogButton entityType="Voucher" record={voucher} />
+              {ready && (
+                <>
+                  <DocumentActions key={voucher.status} actions={actions} />
+                  <DocumentEntriesButton sourceType={config.sourceType} document={voucher} />
+                  <AuditLogButton entityType="Voucher" record={voucher} />
+                </>
+              )}
+              <PrintButton disabled={!ready} />
             </>
-          )
-        }
-      />
-      {successMessage && (
-        <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
-          {successMessage}
-        </Alert>
-      )}
-      {actionError && (
-        <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
-          {actionError}
-        </Alert>
-      )}
-      {refreshError && (
-        <Alert type="error" className="mb-4">
-          {refreshError}
-        </Alert>
-      )}
-      {renderContent()}
-    </div>
+          }
+        />
+        {successMessage && (
+          <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
+            {successMessage}
+          </Alert>
+        )}
+        {actionError && (
+          <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
+            {actionError}
+          </Alert>
+        )}
+        {refreshError && (
+          <Alert type="error" className="mb-4">
+            {refreshError}
+          </Alert>
+        )}
+        {renderContent()}
+      </div>
+      {ready && <PrintVoucher {...getVoucherPrint(voucher, type, data.defaultCurrency)} />}
+    </>
   );
 }
 

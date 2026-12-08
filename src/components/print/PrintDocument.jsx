@@ -1,0 +1,229 @@
+// The printed A4 sheet of a TRADE document (quotation / invoice / return), rendered by its details page next to the
+// screen content (which is print:hidden) and printed with window.print() (PrintButton). Built from the SAME loaded
+// document: every amount is the server's string (formatMoney / formatMoney4), nothing is recomputed. Never a cost,
+// profit, stock or balance. The texts per document kind come from utils/documentPrint.js.
+//
+// Usage: <PrintDocument {...getSalesInvoicePrint(invoice, { party: customer })} />
+// Props (texts are plain strings):
+//   title, subtitle?, disclaimer? (bold, under the title: "عرض سعر — ليس فاتورة ضريبية"), code, date (an API day),
+//   extraInfo [{ label, value }], party { label: "العميل" | "المورد", name, code, phone?, address?, taxNumber? },
+//   lines (the server's lines), priceKey ("unitPrice" | "unitCost": the purchase price — without cost.view the
+//   server leaves unitCost out → no السعر column; checked here with canViewCost, like StockHint), totals { subTotal, discountValue, discountPercent, taxValue,
+//   taxPercent, netTotal }, discountLabel ("خصم الفاتورة"), extraTotals [{ label, value }] (paid / remaining,
+//   refund), currency { name, symbol, code } (null → no symbol / unit), notes, footer (a fixed text),
+//   companyFooter (true → the settings' invoiceFooter), stamp ("مسودة — غير معتمدة" | "ملغاة" | null).
+import useCompanySettings from "../../hooks/useCompanySettings";
+import useSessionUser from "../../hooks/useSessionUser";
+import { amountInWords } from "../../utils/amountInWords";
+import { dayToText } from "../../utils/dates";
+import { formatMoney4, formatNumber, formatQuantity } from "../../utils/format";
+import { canViewCost } from "../../utils/permissions";
+import CompanyPrintBlock from "./CompanyPrintBlock";
+import { PrintMoney, PrintSheet, PrintStamp, PrintedBy } from "./PrintParts";
+
+const CELL = "border border-slate-300 px-2 py-1.5";
+
+// A line's own discount as on screen: "10%" or the amount; empty when none.
+function lineDiscount(line) {
+  if (line.discountPercent !== null && line.discountPercent !== undefined) return `${formatNumber(line.discountPercent)}%`;
+  if (line.discountValue !== null && line.discountValue !== undefined) return formatMoney4(line.discountValue);
+  return "";
+}
+
+function InfoRow({ label, children }) {
+  return (
+    <div className="flex gap-2 py-0.5">
+      <span className="shrink-0 text-slate-600">{label}:</span>
+      <span className="font-medium">{children}</span>
+    </div>
+  );
+}
+
+function PartyBox({ party }) {
+  if (!party) return null;
+  return (
+    <div className="rounded-lg border border-slate-300 p-3 text-sm">
+      <InfoRow label={party.label}>
+        {party.name || "-"}
+        {party.code && (
+          <span className="ms-2 text-xs font-normal text-slate-500">
+            <bdi dir="ltr">{party.code}</bdi>
+          </span>
+        )}
+      </InfoRow>
+      {party.phone && (
+        <InfoRow label="التليفون">
+          <bdi dir="ltr">{party.phone}</bdi>
+        </InfoRow>
+      )}
+      {party.address && <InfoRow label="العنوان">{party.address}</InfoRow>}
+      {party.taxNumber && (
+        <InfoRow label="الرقم الضريبي">
+          <bdi dir="ltr">{party.taxNumber}</bdi>
+        </InfoRow>
+      )}
+    </div>
+  );
+}
+
+function LinesTable({ lines, priceKey, hidePrice }) {
+  return (
+    <table className="mt-4 w-full border-collapse text-sm">
+      <thead className="bg-slate-100">
+        <tr>
+          <th className={`${CELL} w-8 text-center`}>م</th>
+          <th className={`${CELL} text-start`}>الصنف</th>
+          <th className={`${CELL} text-start`}>الوحدة</th>
+          <th className={`${CELL} text-center`}>الكمية</th>
+          {!hidePrice && <th className={`${CELL} text-center`}>السعر</th>}
+          <th className={`${CELL} text-center`}>الخصم</th>
+          <th className={`${CELL} text-center`}>الإجمالي</th>
+        </tr>
+      </thead>
+      <tbody>
+        {lines.map((line, index) => (
+          <tr key={line.id ?? index}>
+            <td className={`${CELL} text-center`}>{index + 1}</td>
+            <td className={CELL}>
+              <span className="block">{line.product?.name ?? "-"}</span>
+              {line.product?.code && (
+                <bdi dir="ltr" className="block text-xs text-slate-500">
+                  {line.product.code}
+                </bdi>
+              )}
+            </td>
+            <td className={CELL}>{line.itemUnit?.name ?? "-"}</td>
+            <td className={`${CELL} text-center`}>
+              <bdi dir="ltr">{formatQuantity(line.quantity)}</bdi>
+            </td>
+            {!hidePrice && (
+              <td className={`${CELL} text-center`}>
+                <bdi dir="ltr">{formatMoney4(line[priceKey])}</bdi>
+              </td>
+            )}
+            <td className={`${CELL} text-center`}>
+              <bdi dir="ltr">{lineDiscount(line)}</bdi>
+            </td>
+            <td className={`${CELL} text-center font-medium`}>
+              <bdi dir="ltr">{formatMoney4(line.lineTotal)}</bdi>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+function TotalRow({ label, value, symbol, strong = false }) {
+  return (
+    <div
+      className={`flex items-center justify-between gap-4 px-3 py-1.5 ${
+        strong ? "border-y-2 border-slate-800 text-base font-bold" : "text-sm"
+      }`}
+    >
+      <span>{label}</span>
+      <PrintMoney value={value} symbol={symbol} />
+    </div>
+  );
+}
+
+function PrintDocument({
+  title,
+  subtitle,
+  disclaimer,
+  code,
+  date,
+  extraInfo = [],
+  party,
+  lines = [],
+  priceKey = "unitPrice",
+  totals,
+  discountLabel = "الخصم",
+  extraTotals = [],
+  currency,
+  notes,
+  footer,
+  companyFooter = false,
+  stamp,
+}) {
+  const company = useCompanySettings();
+  const showCost = canViewCost(useSessionUser());
+  const hidePrice = priceKey === "unitCost" && !showCost;
+  const symbol = currency?.symbol || currency?.code || "";
+  const words = amountInWords(totals.netTotal, currency);
+  const footerText = companyFooter ? company?.invoiceFooter : footer;
+  const percent = (value) => `${formatNumber(value ?? 0)}%`;
+
+  return (
+    <PrintSheet label={title}>
+      <CompanyPrintBlock />
+      <PrintStamp text={stamp} />
+      <hr className="border-slate-400" />
+
+      <div className="mt-3 text-center">
+        <h2 className="text-2xl font-bold">{title}</h2>
+        {disclaimer && <p className="mt-1 text-base font-bold">{disclaimer}</p>}
+        {subtitle && <p className="mt-1 text-sm text-slate-700">{subtitle}</p>}
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-3">
+        <div className="rounded-lg border border-slate-300 p-3 text-sm">
+          <InfoRow label="رقم المستند">
+            <bdi dir="ltr">{code}</bdi>
+          </InfoRow>
+          <InfoRow label="التاريخ">
+            <bdi dir="ltr">{dayToText(date) || "-"}</bdi>
+          </InfoRow>
+          {extraInfo.map((item) => (
+            <InfoRow key={item.label} label={item.label}>
+              {/* <bdi> (dir auto): a code / date reads left to right, an Arabic value right to left. */}
+              <bdi>{item.value}</bdi>
+            </InfoRow>
+          ))}
+        </div>
+        <PartyBox party={party} />
+      </div>
+
+      <LinesTable lines={lines} priceKey={priceKey} hidePrice={hidePrice} />
+
+      <div className="mt-4 flex break-inside-avoid justify-end">
+        <div className="w-72 rounded-lg border border-slate-300 py-1">
+          <TotalRow label="الإجمالي قبل الخصم" value={totals.subTotal} symbol={symbol} />
+          {Number(totals.discountValue) !== 0 && (
+            <TotalRow
+              label={Number(totals.discountPercent) > 0 ? `${discountLabel} (${percent(totals.discountPercent)})` : discountLabel}
+              value={totals.discountValue}
+              symbol={symbol}
+            />
+          )}
+          <TotalRow label={`الضريبة (${percent(totals.taxPercent)})`} value={totals.taxValue} symbol={symbol} />
+          <TotalRow label="الإجمالي النهائي" value={totals.netTotal} symbol={symbol} strong />
+          {extraTotals.map((row) => (
+            <TotalRow key={row.label} label={row.label} value={row.value} symbol={symbol} />
+          ))}
+        </div>
+      </div>
+
+      {words && (
+        <p className="mt-3 break-inside-avoid rounded-lg bg-slate-100 px-3 py-2 text-sm">
+          <span className="font-bold">المبلغ بالحروف: </span>
+          {words}
+        </p>
+      )}
+      {notes && (
+        <p className="mt-3 break-inside-avoid whitespace-pre-line text-sm">
+          <span className="font-bold">ملاحظات: </span>
+          {notes}
+        </p>
+      )}
+      {footerText && (
+        <p className="mt-4 break-inside-avoid whitespace-pre-line text-center text-sm font-medium" data-print-footer>
+          {footerText}
+        </p>
+      )}
+      <PrintedBy />
+    </PrintSheet>
+  );
+}
+
+export default PrintDocument;

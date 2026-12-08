@@ -17,6 +17,8 @@ import AuditLogButton from "../../components/documents/AuditLogButton";
 import DocumentActions from "../../components/documents/DocumentActions";
 import DocumentEntriesButton from "../../components/documents/DocumentEntriesButton";
 import TotalsBox from "../../components/documents/TotalsBox";
+import PrintButton from "../../components/print/PrintButton";
+import PrintDocument from "../../components/print/PrintDocument";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
@@ -27,6 +29,7 @@ import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useRouteMessage from "../../hooks/useRouteMessage";
 import { getShortLines } from "../../utils/documentStock";
+import { getSalesInvoicePrint } from "../../utils/documentPrint";
 import { getDefaultCurrency } from "../../utils/documents";
 import { getErrorMessage, getLineError, isNotFoundError } from "../../utils/errors";
 import {
@@ -49,20 +52,12 @@ import InvoiceReturnsSection from "./components/InvoiceReturnsSection";
 
 const LIST_LINK = "/sales-invoices";
 
-// The warehouse stock (only a DRAFT needs it: the "not enough stock" alert). A deleted warehouse → null.
-async function loadStock(warehouseId) {
+// A record, or null when it was deleted (404): the warehouse stock (only a DRAFT needs it: the "not enough stock"
+// alert), the customer (balance + creditLimit; deleted → no warning, balance "-"; also its phone / address / tax
+// number on the printed invoice).
+async function orNull(load) {
   try {
-    return await getWarehouseStock(warehouseId);
-  } catch (err) {
-    if (isNotFoundError(err)) return null;
-    throw err;
-  }
-}
-
-// The customer (balance + creditLimit). A deleted customer → null (no warning, balance "-").
-async function loadCustomer(customerId) {
-  try {
-    return await getCustomer(customerId);
+    return await load();
   } catch (err) {
     if (isNotFoundError(err)) return null;
     throw err;
@@ -82,8 +77,8 @@ async function loadDetails(id) {
   const [currencies, products, stockRows, customer] = await Promise.all([
     getCurrencies(),
     getProducts(),
-    invoice.status === "DRAFT" ? loadStock(invoice.warehouseId) : null,
-    loadCustomer(invoice.customerId),
+    invoice.status === "DRAFT" ? orNull(() => getWarehouseStock(invoice.warehouseId)) : null,
+    orNull(() => getCustomer(invoice.customerId)),
   ]);
   const primaryUnits = new Map(products.map((product) => [product.id, product.primaryItemUnit?.name ?? ""]));
   return { invoice, defaultCurrency: getDefaultCurrency(currencies), primaryUnits, stockRows, customer };
@@ -246,47 +241,53 @@ function SalesInvoiceDetails() {
     : [];
 
   return (
-    <div>
-      <PageHeader
-        title={title}
-        back={{ to: LIST_LINK, label: "فواتير البيع" }}
-        action={
-          ready && (
+    <>
+      <div className="print:hidden">
+        <PageHeader
+          title={title}
+          back={{ to: LIST_LINK, label: "فواتير البيع" }}
+          action={
             <>
-              <DocumentActions key={invoice.status} actions={actions} />
-              <DocumentEntriesButton sourceType="SI" document={invoice} />
-              <AuditLogButton entityType="SalesInvoice" record={invoice} />
-              {invoice.status === "POSTED" && Number(invoice.remainingAmount) > 0 && (
-                <Button
-                  variant="secondary"
-                  to={`/receipt-vouchers/new?${new URLSearchParams({ customer: invoice.customerId, source: invoice.code })}`}
-                  title="سند قبض جديد من عميل الفاتورة"
-                >
-                  <HandCoins size={16} />
-                  تحصيل
-                </Button>
+              {ready && (
+                <>
+                  <DocumentActions key={invoice.status} actions={actions} />
+                  <DocumentEntriesButton sourceType="SI" document={invoice} />
+                  <AuditLogButton entityType="SalesInvoice" record={invoice} />
+                  {invoice.status === "POSTED" && Number(invoice.remainingAmount) > 0 && (
+                    <Button
+                      variant="secondary"
+                      to={`/receipt-vouchers/new?${new URLSearchParams({ customer: invoice.customerId, source: invoice.code })}`}
+                      title="سند قبض جديد من عميل الفاتورة"
+                    >
+                      <HandCoins size={16} />
+                      تحصيل
+                    </Button>
+                  )}
+                </>
               )}
+              <PrintButton disabled={!ready} />
             </>
-          )
-        }
-      />
-      {successMessage && (
-        <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
-          {successMessage}
-        </Alert>
-      )}
-      {actionError && (
-        <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
-          {actionError}
-        </Alert>
-      )}
-      {refreshError && (
-        <Alert type="error" className="mb-4">
-          {refreshError}
-        </Alert>
-      )}
-      {renderContent()}
-    </div>
+          }
+        />
+        {successMessage && (
+          <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
+            {successMessage}
+          </Alert>
+        )}
+        {actionError && (
+          <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
+            {actionError}
+          </Alert>
+        )}
+        {refreshError && (
+          <Alert type="error" className="mb-4">
+            {refreshError}
+          </Alert>
+        )}
+        {renderContent()}
+      </div>
+      {ready && <PrintDocument {...getSalesInvoicePrint(invoice, { party: data.customer })} />}
+    </>
   );
 }
 

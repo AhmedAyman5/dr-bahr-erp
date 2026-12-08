@@ -117,6 +117,12 @@ export async function getReturnable(invoiceId) {
 
 // ─── Lists (plain arrays) ─────────────────────────────────────────────────────────────────────────────────────
 
+// One customer (details page, only with customers.view): its phone / address / tax number on the printed return.
+export async function getCustomer(id) {
+  const response = await api.get(`/customer/${id}`);
+  return response.data.data;
+}
+
 export async function getCustomers() {
   const response = await api.get("/customer");
   return response.data.data;

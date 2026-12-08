@@ -9,6 +9,8 @@ import ConvertToInvoiceModal from "../../components/documents/ConvertToInvoiceMo
 import AuditLogButton from "../../components/documents/AuditLogButton";
 import DocumentActions from "../../components/documents/DocumentActions";
 import TotalsBox from "../../components/documents/TotalsBox";
+import PrintButton from "../../components/print/PrintButton";
+import PrintDocument from "../../components/print/PrintDocument";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
@@ -17,14 +19,20 @@ import LoadingState from "../../components/ui/LoadingState";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useRouteMessage from "../../hooks/useRouteMessage";
+import useSessionUser from "../../hooks/useSessionUser";
+import { getPurchaseQuotationPrint, loadForPrint } from "../../utils/documentPrint";
+import { getDefaultCurrency } from "../../utils/documents";
 import { getErrorMessage, isNotFoundError } from "../../utils/errors";
+import { hasPermission } from "../../utils/permissions";
 import {
   changePurchaseQuotationStatus,
   convertPurchaseQuotation,
   deletePurchaseQuotation,
+  getCurrencies,
   getInventories,
   getPurchaseInvoice,
   getPurchaseQuotation,
+  getSupplier,
 } from "./purchaseQuotationsApi";
 import { getQuotationActions } from "./quotationActions";
 import { showsExpired } from "./quotationForm";
@@ -37,7 +45,9 @@ const CONVERT_INTRO =
 
 // The quotation (null = not found) + the invoice it became (CONVERTED only): { code, status }, or
 // { deleted: true } when that invoice is gone (404) — only old data from before backend fix 402c4b2.
-async function loadDetails(id) {
+// For the print: the default currency (symbol + amount in words) and the supplier (only with suppliers.view; any
+// failure → null).
+async function loadDetails(id, canSeeParty) {
   let quotation;
   try {
     quotation = await getPurchaseQuotation(id);
@@ -54,13 +64,21 @@ async function loadDetails(id) {
       invoice = { deleted: true };
     }
   }
-  return { quotation, invoice };
+  const [currencies, party] = await Promise.all([
+    loadForPrint(getCurrencies),
+    canSeeParty ? loadForPrint(() => getSupplier(quotation.supplierId)) : null,
+  ]);
+  return { quotation, invoice, party, currency: currencies ? getDefaultCurrency(currencies) : null };
 }
 
 function PurchaseQuotationDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const { data, loading, error, refreshError, reload, refresh, setData } = useLoadData(() => loadDetails(id), [id]);
+  const canSeeParty = hasPermission(useSessionUser(), "suppliers.view");
+  const { data, loading, error, refreshError, reload, refresh, setData } = useLoadData(
+    () => loadDetails(id, canSeeParty),
+    [id, canSeeParty],
+  );
   const [successMessage, showSuccessMessage, hideSuccessMessage] = useRouteMessage();
   const [actionError, setActionError] = useState("");
   const [convertOpen, setConvertOpen] = useState(false);
@@ -79,7 +97,7 @@ function PurchaseQuotationDetails() {
   async function changeStatus(status, message) {
     try {
       const updated = await changePurchaseQuotationStatus(quotation.id, status);
-      setData({ quotation: updated, invoice });
+      setData({ ...data, quotation: updated });
       setActionError("");
       showSuccessMessage(message);
     } catch (err) {
@@ -165,49 +183,55 @@ function PurchaseQuotationDetails() {
     : [];
 
   return (
-    <div>
-      <PageHeader
-        title={title}
-        back={{ to: LIST_LINK, label: "عروض أسعار الشراء" }}
-        action={
-          ready && (
+    <>
+      <div className="print:hidden">
+        <PageHeader
+          title={title}
+          back={{ to: LIST_LINK, label: "عروض أسعار الشراء" }}
+          action={
             <>
-              <DocumentActions key={quotation.status} actions={actions} />
-              <AuditLogButton entityType="PurchaseQuotation" record={quotation} />
+              {ready && (
+                <>
+                  <DocumentActions key={quotation.status} actions={actions} />
+                  <AuditLogButton entityType="PurchaseQuotation" record={quotation} />
+                </>
+              )}
+              <PrintButton disabled={!ready} />
             </>
-          )
-        }
-      />
-      {successMessage && (
-        <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
-          {successMessage}
-        </Alert>
-      )}
-      {actionError && (
-        <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
-          {actionError}
-        </Alert>
-      )}
-      {refreshError && (
-        <Alert type="error" className="mb-4">
-          {refreshError}
-        </Alert>
-      )}
-      {renderContent()}
-
-      {convertOpen && ready && (
-        <ConvertToInvoiceModal
-          quotation={quotation}
-          title="تحويل العرض إلى فاتورة شراء"
-          intro={CONVERT_INTRO}
-          convert={(form, needsWarehouse) => convertPurchaseQuotation(quotation.id, form, needsWarehouse)}
-          loadInventories={getInventories}
-          onClose={() => setConvertOpen(false)}
-          onConverted={handleConverted}
-          onStatusConflict={handleConvertConflict}
+          }
         />
-      )}
-    </div>
+        {successMessage && (
+          <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
+            {successMessage}
+          </Alert>
+        )}
+        {actionError && (
+          <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
+            {actionError}
+          </Alert>
+        )}
+        {refreshError && (
+          <Alert type="error" className="mb-4">
+            {refreshError}
+          </Alert>
+        )}
+        {renderContent()}
+
+        {convertOpen && ready && (
+          <ConvertToInvoiceModal
+            quotation={quotation}
+            title="تحويل العرض إلى فاتورة شراء"
+            intro={CONVERT_INTRO}
+            convert={(form, needsWarehouse) => convertPurchaseQuotation(quotation.id, form, needsWarehouse)}
+            loadInventories={getInventories}
+            onClose={() => setConvertOpen(false)}
+            onConverted={handleConverted}
+            onStatusConflict={handleConvertConflict}
+          />
+        )}
+      </div>
+      {ready && <PrintDocument {...getPurchaseQuotationPrint(quotation, data)} />}
+    </>
   );
 }
 
