@@ -285,13 +285,24 @@ test.describe("with backend", () => {
       notes: `مسودة ${tagText()}`,
     });
 
+    // The searched list (GET with ?search=<tag>). With < 20 vouchers on the DB the draft is ALREADY on the unfiltered
+    // first page: acting before the search answer would delete while the search still loads.
+    const searchAnswer = () =>
+      page.waitForResponse((res) => {
+        const url = new URL(res.url());
+        return url.pathname === "/receipt-vouchers" && res.request().method() === "GET" && url.searchParams.get("search") === tagText();
+      });
     await page.goto("/receipt-vouchers");
+    const searched = searchAnswer();
     await page.getByPlaceholder("ابحث برقم السند أو رقم الإيصال أو البيان").fill(tagText());
+    await searched;
     const row = page.locator("main table tbody tr", { hasText: draft.code });
     await expect(row).toHaveCount(1);
     await row.getByRole("button", { name: `حذف ${draft.code}` }).click();
+    const refreshed = searchAnswer();
     await page.getByRole("dialog", { name: "حذف سند قبض" }).getByRole("button", { name: "حذف سند قبض" }).click();
     await expect(page.getByText(`تم حذف سند قبض ${draft.code}`)).toBeVisible();
+    await refreshed;
     await expect(page.getByText("لا توجد سندات تطابق الفلاتر")).toBeVisible();
 
     await page.goto("/receipt-vouchers/new");
@@ -350,9 +361,26 @@ test.describe("with backend", () => {
       expect(response.ok(), `${action} the test voucher`).toBeTruthy();
     }
 
+    // Every filter change loads the list again: wait for THAT answer (its params) before counting rows. Under load (a
+    // parallel spec) the debounced search or a slow answer would otherwise leave the old rows on screen.
+    function listAnswer(params) {
+      return page.waitForResponse((res) => {
+        const url = new URL(res.url());
+        if (url.origin !== API_URL || url.pathname !== "/receipt-vouchers" || res.request().method() !== "GET") return false;
+        return Object.entries(params).every(([key, value]) => (url.searchParams.get(key) ?? "") === value);
+      });
+    }
+    // The other list filters, all empty unless given.
+    const NONE = { status: "", partyType: "", cashAccountId: "", dateFrom: "", dateTo: "" };
+    async function changeFilter(change, params) {
+      const answer = listAnswer({ search: tagText(), ...NONE, ...params });
+      await change();
+      await answer;
+    }
+
     await page.goto("/receipt-vouchers");
     const search = page.getByPlaceholder("ابحث برقم السند أو رقم الإيصال أو البيان");
-    await search.fill(tagText());
+    await changeFilter(() => search.fill(tagText()), {});
     const rows = page.locator("main table tbody tr");
     await expect(rows).toHaveCount(3);
     // Newest voucherDate first; a DRAFT can be edited / deleted, a CANCELLED one can't.
@@ -363,40 +391,43 @@ test.describe("with backend", () => {
     await expect(cancelledRow.getByRole("button", { name: `حذف ${cancelled.code}` })).toBeDisabled();
 
     // The reference is searched too.
-    await search.fill(`REF-${tag}`);
+    await changeFilter(() => search.fill(`REF-${tag}`), { search: `REF-${tag}` });
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText(fromCustomer.code);
-    await search.fill(tagText());
+    await changeFilter(() => search.fill(tagText()), {});
     await expect(rows).toHaveCount(3);
 
-    await page.getByLabel("الحالة").selectOption("DRAFT");
+    const status = page.getByLabel("الحالة");
+    await changeFilter(() => status.selectOption("DRAFT"), { status: "DRAFT" });
     await expect(rows).toHaveCount(2);
-    await page.getByLabel("الحالة").selectOption("CANCELLED");
+    await changeFilter(() => status.selectOption("CANCELLED"), { status: "CANCELLED" });
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText(cancelled.code);
-    await page.getByLabel("الحالة").selectOption("");
+    await changeFilter(() => status.selectOption(""), {});
 
-    await page.getByLabel("نوع الطرف").selectOption("ACCOUNT");
+    const partyType = page.getByLabel("نوع الطرف");
+    await changeFilter(() => partyType.selectOption("ACCOUNT"), { partyType: "ACCOUNT" });
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText(onAccount.code);
-    await page.getByLabel("نوع الطرف").selectOption("CUSTOMER");
+    await changeFilter(() => partyType.selectOption("CUSTOMER"), { partyType: "CUSTOMER" });
     await expect(rows).toHaveCount(2);
-    await page.getByLabel("نوع الطرف").selectOption("");
+    await changeFilter(() => partyType.selectOption(""), {});
 
     if (otherCash) {
-      await page.getByLabel("الخزنة / البنك").selectOption(otherCash.id);
+      const cash = page.getByLabel("الخزنة / البنك");
+      await changeFilter(() => cash.selectOption(otherCash.id), { cashAccountId: otherCash.id });
       await expect(rows).toHaveCount(1);
       await expect(rows.first()).toContainText(onAccount.code);
-      await page.getByLabel("الخزنة / البنك").selectOption(MAIN_CASH);
+      await changeFilter(() => cash.selectOption(MAIN_CASH), { cashAccountId: MAIN_CASH });
       await expect(rows).toHaveCount(2);
-      await page.getByLabel("الخزنة / البنك").selectOption("");
+      await changeFilter(() => cash.selectOption(""), {});
     }
 
     // Dates: a date-only column → the plain day.
-    const sent = page.waitForRequest((req) => req.url().includes("dateFrom=2001-01-20") && req.url().includes("dateTo=2001-01-20"));
-    await page.getByLabel("من تاريخ").fill(typedDate("2001-01-20"));
-    await page.getByLabel("إلى تاريخ").fill(typedDate("2001-01-20"));
-    await sent;
+    await changeFilter(async () => {
+      await page.getByLabel("من تاريخ").fill(typedDate("2001-01-20"));
+      await page.getByLabel("إلى تاريخ").fill(typedDate("2001-01-20"));
+    }, { dateFrom: "2001-01-20", dateTo: "2001-01-20" });
     await expect(rows).toHaveCount(1);
     await expect(rows.first()).toContainText(onAccount.code);
 

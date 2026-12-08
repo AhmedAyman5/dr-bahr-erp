@@ -149,6 +149,26 @@ test.describe("with backend: Week 4 lists", () => {
     await page.locator("main table tbody tr").first().getByRole("link", { name: /^عرض / }).click();
     await expect(page).toHaveURL(/\/payment-vouchers\/[^/]+$/);
   });
+
+  // Week 5 lists (read only: the modals are opened and closed).
+  test("roles and the audit log: the row actions are clickable before and after scrolling", async ({ page, request }) => {
+    await openAt(page, request, "large", "/roles");
+    const salesRow = page.locator("main table tbody tr").filter({ hasText: "بياع" }).first();
+    for (const name of ["تعديل بياع", "حذف بياع"]) {
+      await expectClickable(salesRow.getByRole("button", { name }));
+    }
+    await expectClickable(salesRow.getByRole("link", { name: "السجل — بياع" }));
+    await scrollTable(page, "end");
+    await expectClickable(salesRow.getByRole("button", { name: "تعديل بياع" }));
+
+    await page.goto("/audit-logs");
+    const details = page.locator("main table tbody tr").first().getByRole("button", { name: /^تفاصيل العملية/ });
+    await expectClickable(details);
+    await scrollTable(page, "end");
+    await expectClickable(details);
+    await details.click();
+    await expect(page.getByRole("dialog", { name: "تفاصيل العملية" })).toBeVisible();
+  });
 });
 
 // Mocked list (fixed data): other tests running in parallel add products with long names, so the

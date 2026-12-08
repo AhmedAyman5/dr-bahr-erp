@@ -397,6 +397,15 @@ export const WEEK4_PAGES = [
   { path: "/accounts/acc-1101/ledger", heading: "كشف حساب: الخزنة الرئيسية" },
 ];
 
+// Every Week 5 screen (administration) with its page heading, for the same cross-page specs. Read only: opening them
+// writes nothing (settings / import only save on a click).
+export const WEEK5_PAGES = [
+  { path: "/roles", heading: "الأدوار والصلاحيات" },
+  { path: "/audit-logs", heading: "سجل العمليات" },
+  { path: "/settings", heading: "إعدادات الشركة" },
+  { path: "/import", heading: "الاستيراد من Excel" },
+];
+
 export async function getStoredToken(page) {
   return page.evaluate((tokenKey) => localStorage.getItem(tokenKey), TOKEN_KEY);
 }

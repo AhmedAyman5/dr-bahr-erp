@@ -11,6 +11,7 @@ import {
   FAKE_USER,
   API_DOWN_MESSAGE,
   WEEK4_PAGES,
+  WEEK5_PAGES,
 } from "./helpers";
 
 const STORAGE_KEY = "ui.fontSize";
@@ -209,15 +210,20 @@ test("a click outside closes the menu without changing the size", async ({ page 
   await expect(page.getByRole("menu")).toBeHidden();
 });
 
-test.describe("Week 4 pages at كبير, 1280×720 (real API)", () => {
+test.describe("Week 4 / Week 5 pages at كبير, 1280×720 (real API)", () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
-  test("every Week 4 page: 18px, the heading on screen, the page itself never scrolls sideways", async ({ page, request }) => {
+  test("every Week 4 / Week 5 page: 18px, the heading on screen, the page itself never scrolls sideways", async ({
+    page,
+    request,
+  }) => {
     test.skip(!(await isApiUp(request)), API_DOWN_MESSAGE);
+    // 14 full page loads (each one runs GET /auth/me first).
+    test.setTimeout(60_000);
     const session = await apiLogin(request);
     await setSession(page, session.access_token, session.user);
     await page.evaluate((key) => localStorage.setItem(key, "large"), STORAGE_KEY);
-    for (const { path, heading } of WEEK4_PAGES) {
+    for (const { path, heading } of [...WEEK4_PAGES, ...WEEK5_PAGES]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1, name: heading }), path).toBeVisible();
       await expect(page.locator("main").getByText(/^جارٍ/), path).toHaveCount(0);

@@ -1,7 +1,8 @@
 // Week 5 permissions on the frontend: the Sidebar + the page guard (routes/pagePermissions.js), GET /auth/me on load,
 // 401 → login with "انتهت الجلسة", the Header's role name and "تغيير كلمة المرور". No backend: fake sessions
 // (setFakeSession mocks GET /auth/me) and EVERY other API call mocked (mockOtherApi: 404 unless a test says otherwise).
-import { test, expect, setFakeSession, getStoredToken, FAKE_USER, API_URL, WEEK4_PAGES } from "./helpers";
+import { test, expect, setFakeSession, getStoredToken, FAKE_USER, API_URL, WEEK4_PAGES, WEEK5_PAGES } from "./helpers";
+import { NAV_LINKS } from "./session-helpers";
 import { CORS, SALES_USER, VIEWER_USER, mockOtherApi, mockStatus } from "./permission-fixtures";
 
 const NO_PERMISSION = "ليس لديك صلاحية لعرض هذه الصفحة";
@@ -18,38 +19,8 @@ const SALES_LINKS = [
   "العملاء",
 ];
 
-const ALL_LINKS = [
-  "الرئيسية",
-  "الفروع",
-  "المخازن",
-  "التصنيفات",
-  "الوحدات",
-  "العملات",
-  "الأصناف",
-  "أرصدة المخزون",
-  "حركات المخزون",
-  "كارت الصنف",
-  "التحويلات المخزنية",
-  "الجرد",
-  "عروض أسعار الشراء",
-  "فواتير الشراء",
-  "مرتجعات الشراء",
-  "عروض أسعار البيع",
-  "فواتير البيع",
-  "مرتجعات البيع",
-  "دليل الحسابات",
-  "القيود اليومية",
-  "سندات القبض",
-  "سندات الصرف",
-  "ميزان المراجعة",
-  "فحص السلامة",
-  "العملاء",
-  "الموردين",
-  "الموظفين",
-  "المستخدمين",
-  "الأدوار والصلاحيات",
-  "سجل العمليات",
-];
+// Every Sidebar link (the system administrator sees them all).
+const ALL_LINKS = NAV_LINKS.map((link) => link.label);
 
 const UNAUTHORIZED = { statusCode: 401, message: "Unauthorized", error: "Unauthorized", code: "UNAUTHORIZED", field: null };
 
@@ -93,9 +64,8 @@ test("بياع: the Sidebar shows only the role's pages; other pages are refused
     "/purchase-invoices",
     "/sales-returns",
     "/users",
-    "/roles",
-    "/audit-logs",
     ...WEEK4_PAGES.map((item) => item.path),
+    ...WEEK5_PAGES.map((item) => item.path),
     "/customers/x1/statement",
   ]) {
     await expectRefused(page, path);

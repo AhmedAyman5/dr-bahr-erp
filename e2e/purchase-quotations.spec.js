@@ -783,6 +783,9 @@ function page1(items, total = items.length, page = 1) {
 async function mockLists(page) {
   await page.route(`${API_URL}/supplier`, (route) => route.fulfill(ok([SUPPLIER])));
   await page.route(`${API_URL}/branch`, (route) => route.fulfill(ok([BRANCH])));
+  // A NEW form reads the company's default tax (GET /settings, Week 5). Unmocked it would reach the real server with
+  // the fake token → 401 → logout. "0" = a fresh database.
+  await page.route(`${API_URL}/settings`, (route) => route.fulfill(ok({ id: "company", defaultTaxPercent: "0" })));
 }
 
 test.describe("mocked API", () => {
