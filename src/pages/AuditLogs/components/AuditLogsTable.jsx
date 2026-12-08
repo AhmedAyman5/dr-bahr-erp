@@ -2,6 +2,8 @@
 // الوقت (+ "بواسطة <username>") · العملية (soft badge) · السجل (kind + code) · الفرع.
 // No IP column: behind Docker every line has the same bridge address; the details modal shows it.
 // A failed login with an unknown username (userId null): السجل = "اسم مستخدم غير موجود: <what was typed>".
+// "بواسطة <username>" is a small link-styled button (a line with a userId): onUserClick(line) → the page filters by
+// that user (Mazen's Week 5 answer 1).
 import { Eye } from "lucide-react";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
@@ -43,23 +45,34 @@ function AuditRecord({ line }) {
   );
 }
 
-// "بواسطة <username>" (nobody for a failed login of an unknown username: the record column says it).
-function byUser(line) {
+// "بواسطة <username>" (nobody for a failed login of an unknown username: the record column says it). The username
+// filters the list by that user.
+function byUser(line, onUserClick) {
   if (!line.userId) return null;
+  const title = `عرض عمليات ${line.username} بس`;
   return (
     <>
-      بواسطة <bdi dir="ltr">{line.username}</bdi>
+      بواسطة{" "}
+      <button
+        type="button"
+        onClick={() => onUserClick(line)}
+        title={title}
+        aria-label={title}
+        className="rounded text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40"
+      >
+        <bdi dir="ltr">{line.username}</bdi>
+      </button>
     </>
   );
 }
 
-function AuditLogsTable({ rows, findBranchName, onShowDetails }) {
+function AuditLogsTable({ rows, findBranchName, onShowDetails, onUserClick }) {
   const columns = [
     {
       key: "createdAt",
       label: "الوقت",
       render: (row) => (
-        <StackedCell main={<span className="whitespace-nowrap">{formatDateTime(row.createdAt)}</span>} sub={byUser(row)} />
+        <StackedCell main={<span className="whitespace-nowrap">{formatDateTime(row.createdAt)}</span>} sub={byUser(row, onUserClick)} />
       ),
     },
     { key: "action", label: "العملية", render: (row) => <ActionBadge action={row.action} /> },

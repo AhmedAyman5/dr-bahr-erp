@@ -4,6 +4,7 @@
 //
 // Usage:
 //   const tax = await getDefaultTaxText();         // "14" for the tax box of a NEW invoice / quotation, "0" on a failure
+//   const settings = await getCompanySettings();   // the whole row (the report PrintHeader); a failure THROWS
 //   setCompanySettingsCache(saved);                // pages/CompanySettings after a save (or a fresh GET)
 //
 // The cache belongs to the session's token: after a logout / another login (clearSession, a new token) the next
@@ -14,7 +15,7 @@ import { getToken } from "./session";
 let cached = null; // { token, promise }
 
 // The settings row { companyName, logo, defaultTaxPercent: "14", ... }: the cached promise, or ONE new request.
-function getCompanySettings() {
+export function getCompanySettings() {
   const token = getToken();
   if (cached && cached.token === token) return cached.promise;
 

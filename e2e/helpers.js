@@ -25,10 +25,12 @@ export const FAKE_USER = {
 };
 const FAKE_TOKEN = "e2e-fake-token";
 
-// The permissions of two default roles (../backend/doc/week5/00-overview.txt "The default roles"), sorted A-Z.
+// The permissions of two default roles after Week 6 (../backend/doc/week6/00-overview.txt "The default roles after
+// Week 6 Task 1": بياع 10, عرض فقط 7), sorted A-Z.
 export const SALES_PERMISSIONS = [
   "customers.manage",
   "customers.view",
+  "dashboard.view",
   "products.view",
   "sales-invoices.create",
   "sales-invoices.post",
@@ -39,6 +41,7 @@ export const SALES_PERMISSIONS = [
 ];
 export const VIEWER_PERMISSIONS = [
   "customers.view",
+  "dashboard.view",
   "products.view",
   "purchase-invoices.view",
   "sales-invoices.view",

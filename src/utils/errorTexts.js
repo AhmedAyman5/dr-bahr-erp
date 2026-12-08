@@ -20,6 +20,8 @@ export const ERROR_AR = {
   // Week 4: accounting.
   CREDIT_LIMIT_EXCEEDED: "تم تجاوز الحد الائتماني للعميل، راجع رصيد العميل والمتبقي من الفاتورة",
   UNBALANCED_ENTRY: "القيد غير متوازن: مجموع المدين لا يساوي مجموع الدائن",
+  // Week 6: POST /system/backups failed (500; the reason is in GET /system/status lastError).
+  BACKUP_FAILED: "النسخة الاحتياطية فشلت. بلّغ الدعم الفني",
 };
 
 export const FIELD_AR = {
@@ -142,6 +144,12 @@ export const FIELD_AR = {
   dateTo: "إلى تاريخ",
   type: "نوع الحركة",
   search: "البحث",
+  // Week 6: the query keys of the reports (doc/week6/reports.txt).
+  date: "التاريخ",
+  asOf: "في تاريخ",
+  days: "عدد الأيام",
+  groupBy: "تجميع حسب",
+  includeZero: "إظهار الصفري",
 };
 
 // One exact message for a code + field pair (wins over the general ERROR_AR text).
@@ -221,6 +229,10 @@ export const CODE_FIELD_AR = {
   "FORBIDDEN:purchaseInvoiceId": "مسموح لك تشتغل على فرعك بس",
   "FORBIDDEN:salesInvoiceId": "مسموح لك تشتغل على فرعك بس",
   "FORBIDDEN:branchId": "مسموح لك تشتغل على فرعك بس (ولو حسابك مش مربوط بفرع كلّم مدير النظام)",
+  // Week 6 reports (FRONTEND_WEEK6_READ_FIRST PART 1): only the reports' query sends these two pairs.
+  "BAD_REQUEST:dateTo": "تاريخ النهاية لازم يكون بعد تاريخ البداية أو نفس اليوم",
+  // days of the expiry report: 0, over 365, a decimal or a word.
+  "VALIDATION_FAILED:days": "عدد الأيام لازم يكون رقم صحيح من 1 لـ 365",
 };
 
 // The key part of an error about a WHOLE line (field "lines.N", no sub-field). No line field is called "line".

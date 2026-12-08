@@ -15,7 +15,7 @@ import {
   isApiUp,
   randomTag,
 } from "./helpers";
-import { SALES_USER, STOREKEEPER_USER, VIEWER_USER, mockGet, openMocked } from "./permission-fixtures";
+import { ACCOUNTANT_USER, SALES_USER, STOREKEEPER_USER, VIEWER_USER, mockGet, openMocked } from "./permission-fixtures";
 import {
   AUDIT_FIELDS,
   CUSTOMER,
@@ -29,8 +29,19 @@ import {
   salesInvoice,
 } from "./fake-records";
 
-// The backend's stripCost (doc/week5/00-overview.txt "Hidden cost fields").
-const COST_KEYS = ["costPrice", "unitCost", "totalCost", "avgCostAfter", "avgCost", "stockUnitCost", "lineCost", "grossProfit"];
+// The backend's stripCost (doc/week5/00-overview.txt "Hidden cost fields" + Week 6: stockValue, grossMargin).
+const COST_KEYS = [
+  "costPrice",
+  "unitCost",
+  "totalCost",
+  "avgCostAfter",
+  "avgCost",
+  "stockUnitCost",
+  "lineCost",
+  "grossProfit",
+  "stockValue",
+  "grossMargin",
+];
 function stripCost(value) {
   if (Array.isArray(value)) return value.map(stripCost);
   if (value && typeof value === "object") {
@@ -276,3 +287,46 @@ test("real API: a بياع gets a POSTED sales invoice without the cost keys", a
     await request.delete(`${API_URL}/users/${user.id}`, { headers });
   }
 });
+
+// Week 6 (FRONTEND_WEEK6_READ_FIRST 0.3): stockValue of the integrity check INVENTORY_VALUE is a hidden cost key now.
+// Without cost.view the "قيمة البضاعة" column is NOT rendered; ledger + الفرق stay (the server still sends them).
+const ACCOUNTANT_NO_COST = {
+  ...ACCOUNTANT_USER,
+  permissions: ACCOUNTANT_USER.permissions.filter((key) => key !== "cost.view"),
+};
+const INTEGRITY = {
+  ok: true,
+  checks: [
+    {
+      name: "INVENTORY_VALUE",
+      ok: true,
+      details: {
+        warehouses: [{ warehouseId: "w1", name: "مخزن العبور", ledger: "2709.78", stockValue: "2709.77", difference: "0.01" }],
+        total: { ledger: "2709.78", stockValue: "2709.77", difference: "0.01" },
+      },
+    },
+  ],
+};
+
+for (const [name, user] of [["محاسب بدون cost.view", ACCOUNTANT_NO_COST], ["محاسب", ACCOUNTANT_USER]]) {
+  const showCost = user === ACCOUNTANT_USER;
+
+  test(`${name}: integrity check INVENTORY_VALUE`, async ({ page }) => {
+    await openMocked(page, "/integrity-check", async () => {
+      await mockGet(page, "/accounts/integrity", showCost ? INTEGRITY : stripCost(INTEGRITY));
+    }, user);
+    const card = page.locator("main section");
+    await expect(card.getByRole("columnheader", { name: "رصيد حساب المخزون" })).toBeVisible();
+    await expect(card.getByRole("columnheader", { name: "الفرق" })).toBeVisible();
+    await expect(card.getByRole("cell", { name: "2,709.78" }).first()).toBeVisible();
+    await expect(card.getByRole("cell", { name: "0.01" }).first()).toBeVisible();
+    const valueHeader = card.getByRole("columnheader", { name: "قيمة البضاعة" });
+    if (showCost) {
+      await expect(valueHeader).toBeVisible();
+      await expect(card.getByRole("cell", { name: "2,709.77" }).first()).toBeVisible();
+    } else {
+      await expect(valueHeader).toHaveCount(0);
+      await expectNoCost(page, ["2,709.77"]);
+    }
+  });
+}

@@ -1,6 +1,7 @@
 // Permission checks on the session user (Week 5). Plain functions, no React.
 // user = { id, username, branchId, role: { id, name, isSuperAdmin }, permissions: ["customers.view", ...] }
-// (the login answer / GET /auth/me; keys: ../backend/doc/week5/00-overview.txt "The 62 permissions").
+// (the login answer / GET /auth/me; keys: ../backend/doc/week5/00-overview.txt "The 62 permissions" + the 6 of
+// ../backend/doc/week6/00-overview.txt = 68).
 //
 // Usage:
 //   hasPermission(user, "sales-invoices.post")                  → show the "ترحيل" button?

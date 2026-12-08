@@ -5,7 +5,8 @@ import { API_URL, FAKE_USER, SALES_PERMISSIONS, VIEWER_PERMISSIONS, setFakeSessi
 
 export const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" };
 
-// role-accountant (../backend/doc/week5/00-overview.txt "The default roles": 33 keys).
+// role-accountant (../backend/doc/week6/00-overview.txt "The default roles after Week 6 Task 1": 38 keys = the 33 of
+// Week 5 + reports.daily / sales / purchases / stock + dashboard.view).
 const ACCOUNTANT_PERMISSIONS = [
   "products.view",
   "customers.view",
@@ -40,6 +41,11 @@ const ACCOUNTANT_PERMISSIONS = [
   "cost.view",
   "audit.view",
   "branches.all",
+  "reports.daily",
+  "reports.sales",
+  "reports.purchases",
+  "reports.stock",
+  "dashboard.view",
 ];
 
 function fakeUser(id, roleId, roleName, permissions) {
@@ -48,9 +54,12 @@ function fakeUser(id, roleId, roleName, permissions) {
 export const SALES_USER = fakeUser("e2e-sales", "role-sales", "بياع", SALES_PERMISSIONS);
 export const VIEWER_USER = fakeUser("e2e-viewer", "role-viewer", "عرض فقط", VIEWER_PERMISSIONS);
 export const ACCOUNTANT_USER = fakeUser("e2e-accountant", "role-accountant", "محاسب", ACCOUNTANT_PERMISSIONS);
-// أمين مخزن of branch b1 (../backend/doc/week5/00-overview.txt "The default roles", 8 keys).
+// أمين مخزن of branch b1 (../backend/doc/week6/00-overview.txt "The default roles after Week 6 Task 1", 10 keys: the 8
+// of Week 5 + reports.stock + dashboard.view). No cost.view, no branches.all.
 export const STOREKEEPER_USER = fakeUser("e2e-storekeeper", "role-storekeeper", "أمين مخزن", [
+  "dashboard.view",
   "products.view",
+  "reports.stock",
   "stock-counts.create",
   "stock-counts.post",
   "stock-counts.view",

@@ -85,9 +85,11 @@ async function scan(page, code) {
 
 test.describe("company settings", () => {
   // The PATCH bodies the page sent; the answer = the row with those changes.
-  async function openSettings(page, patchAnswer) {
+  // extraMocks = the test's own mocks (registered after mockOtherApi's 404: the later route wins).
+  async function openSettings(page, patchAnswer, extraMocks = async () => {}) {
     const bodies = [];
     await openMocked(page, "/settings", async () => {
+      await extraMocks();
       await page.route(
         (url) => url.origin === API_URL && url.pathname === "/settings",
         async (route) => {
@@ -142,6 +144,53 @@ test.describe("company settings", () => {
     expect(bodies).toHaveLength(1);
     expect(Object.keys(bodies[0])).toEqual(["logo"]);
     expect(bodies[0].logo).toMatch(/^data:image\/png;base64,/);
+  });
+
+  // Week 6 (Mazen's Week 5 answer 5): "آخر تعديل: … بواسطة <username>" from the newest audit line, only with audit.view.
+  test("with audit.view: بواسطة <the audit line's username>; after a save بواسطة the session user", async ({ page }) => {
+    const auditQueries = [];
+    const bodies = await openSettings(page, null, () =>
+      page.route(
+        (url) => url.origin === API_URL && url.pathname === "/audit-logs",
+        (route) => {
+          auditQueries.push(Object.fromEntries(new URL(route.request().url()).searchParams));
+          const line = { id: "a1", action: "UPDATE", entityType: "CompanySetting", userId: "u-mona", username: "mona" };
+          const meta = { page: 1, pageSize: 1, total: 3, totalPages: 3 };
+          return route.fulfill({ headers: CORS, json: { message: "ok", data: { items: [line], meta } } });
+        },
+      ),
+    );
+    const lastChange = page.getByText(/^آخر تعديل:/);
+    await expect(lastChange).toContainText("بواسطة mona");
+    // The first load (twice in dev: React StrictMode) asks for the newest settings line only.
+    expect(auditQueries.length).toBeGreaterThanOrEqual(1);
+    for (const query of auditQueries) expect(query).toEqual({ entityType: "CompanySetting", page: "1", pageSize: "1" });
+    const loaded = auditQueries.length;
+
+    await page.getByLabel("التليفون").fill("01000000000");
+    await page.getByRole("button", { name: "حفظ" }).click();
+    await expect(page.getByText("تم حفظ إعدادات الشركة")).toBeVisible();
+    expect(bodies).toHaveLength(1);
+    await expect(lastChange).toContainText(`بواسطة ${FAKE_USER.username}`);
+    expect(auditQueries).toHaveLength(loaded); // no new request after the save
+  });
+
+  test("the audit call fails (404) → the page still opens, no بواسطة", async ({ page }) => {
+    await openSettings(page); // mockOtherApi answers GET /audit-logs with 404
+    await expect(page.getByText(/^آخر تعديل:/)).toBeVisible();
+    await expect(page.getByText(/بواسطة/)).toHaveCount(0);
+  });
+
+  test("without audit.view: no audit call, no بواسطة", async ({ page }) => {
+    const requests = recordRequests(page);
+    const settingsManager = { ...SALES_USER, permissions: ["settings.manage"] };
+    await openMocked(page, "/settings", async () => {
+      await mockGet(page, "/settings", SETTINGS);
+    }, settingsManager);
+    await expect(page.getByLabel("اسم الشركة")).toHaveValue(SETTINGS.companyName);
+    await expect(page.getByText(/^آخر تعديل:/)).toBeVisible();
+    await expect(page.getByText(/بواسطة/)).toHaveCount(0);
+    expect(requests.filter((request) => request.includes("/audit-logs"))).toEqual([]);
   });
 
   test("the menu item: shown for the system administrator, hidden for a بياع", async ({ page }) => {

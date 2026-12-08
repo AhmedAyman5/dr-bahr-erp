@@ -79,7 +79,7 @@ test("بياع: the Sidebar shows only the role's pages; other pages are refused
   await expect(page.getByRole("heading", { name: "الرئيسية" })).toBeVisible();
 });
 
-test("عرض فقط: a sales invoice's form pages are refused; the Sidebar has the 6 keys' pages", async ({ page }) => {
+test("عرض فقط: a sales invoice's form pages are refused; the Sidebar has the role's pages", async ({ page }) => {
   await mockOtherApi(page);
   await setFakeSession(page, VIEWER_USER);
   const apiRequests = recordApiRequests(page);

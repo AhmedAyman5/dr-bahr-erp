@@ -66,6 +66,7 @@ const Statement = lazy(() => import("../pages/Statements/Statement"));
 const TrialBalance = lazy(() => import("../pages/TrialBalance/TrialBalance"));
 const IntegrityCheck = lazy(() => import("../pages/IntegrityCheck/IntegrityCheck"));
 const StockMovements = lazy(() => import("../pages/StockMovements/StockMovements"));
+const StockReports = lazy(() => import("../pages/StockReports/StockReports"));
 const Suppliers = lazy(() => import("../pages/Suppliers/Suppliers"));
 const Users = lazy(() => import("../pages/Users/Users"));
 const Roles = lazy(() => import("../pages/Roles/Roles"));
@@ -143,6 +144,8 @@ const router = createBrowserRouter(
           <Route path="accounts/:id/ledger" element={<Statement key="account" kind="account" />} />
           <Route path="trial-balance" element={<TrialBalance />} />
           <Route path="integrity-check" element={<IntegrityCheck />} />
+          {/* Week 6: reports. */}
+          <Route path="reports/stock" element={<StockReports />} />
           <Route path="journal-entries" element={<JournalEntries />} />
           <Route path="journal-entries/new" element={<JournalEntryForm key="new" />} />
           <Route path="journal-entries/:id" element={<JournalEntryDetails />} />

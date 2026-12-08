@@ -6,6 +6,8 @@
 // it) · نوع السجل · الكود (exact, applied 400 ms after typing) · الفرع · من / إلى (plain Cairo days).
 // From a record's "السجل" button: /audit-logs?entityType=SalesInvoice&entityId=<id>(&entityCode=SI-…) → the
 // starting filters + a removable chip "سجل: فاتورة بيع SI-…" (entityId has no input). The first change clears the URL.
+// "بواسطة <username>" in the table filters by that user; when the المستخدم Select can't show it (no users.manage, or a
+// deleted user) a removable chip "المستخدم: <username>" says it.
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
@@ -79,6 +81,8 @@ function AuditLogs() {
   const dateRange = useDateRangeFilter((dates) => changeFilters(dates));
 
   const [lineToShow, setLineToShow] = useState(null);
+  // The username of the last "بواسطة <username>" click: the text of the user chip.
+  const [clickedUsername, setClickedUsername] = useState("");
 
   const filtersApplied = Object.values(filters).some(Boolean);
   const anyFilter = filtersApplied || codeText.trim() !== "" || dateRange.touched;
@@ -96,6 +100,19 @@ function AuditLogs() {
   // A record id belongs to its kind: another kind drops the record chip too.
   function changeEntityType(entityType) {
     changeFilters({ entityType, entityId: "" });
+  }
+
+  // "بواسطة <username>" → only that user's lines (page 1, the URL query cleared like every filter change).
+  function filterByUser(line) {
+    setClickedUsername(line.username);
+    changeFilters({ userId: line.userId });
+  }
+
+  // The chip shows the user filter when the Select can't (hidden without users.manage, or a deleted user's id).
+  function getUserChipName() {
+    if (!filters.userId) return "";
+    if (users && users.some((user) => user.id === filters.userId)) return "";
+    return clickedUsername || "مستخدم محذوف";
   }
 
   function clearFilters() {
@@ -122,7 +139,12 @@ function AuditLogs() {
     }
     return (
       <>
-        <AuditLogsTable rows={items} findBranchName={findBranchName} onShowDetails={setLineToShow} />
+        <AuditLogsTable
+          rows={items}
+          findBranchName={findBranchName}
+          onShowDetails={setLineToShow}
+          onUserClick={filterByUser}
+        />
         <Pagination meta={meta} onPageChange={setPage} onPageSizeChange={setPageSize} />
       </>
     );
@@ -136,6 +158,7 @@ function AuditLogs() {
         <AuditFilters
           filters={filters}
           users={users}
+          userChipName={getUserChipName()}
           branches={branches}
           codeText={codeText}
           chipCode={chipCode}

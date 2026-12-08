@@ -34,3 +34,25 @@
     cursor: not-allowed;
   }
 }
+
+/* Printing a report (Week 6: window.print()): A4, a white page, the soft colors kept, rows never cut in two.
+   What prints is chosen with Tailwind's print: variants (Sidebar / Header / filters / buttons are print:hidden). */
+@media print {
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+
+  body {
+    background: white;
+  }
+
+  * {
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  tr {
+    break-inside: avoid;
+  }
+}

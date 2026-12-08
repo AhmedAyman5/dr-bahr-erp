@@ -14,6 +14,9 @@
 //   // Load again whenever a value changes (deps = simple values: strings / numbers).
 //   useLoadData(async () => (inventoryId ? getStock(inventoryId) : []), [inventoryId]);
 //
+//   // Another Arabic text for the errors (the Week 6 reports): options.errorMessage(err) instead of getErrorMessage.
+//   useLoadData(loadReport, [branchId], { errorMessage: getReportErrorMessage });
+//
 // What the page gets:
 // - loading       true until the answer arrives (first load, reload(), a deps change) → <LoadingState />
 // - error         Arabic message when that load failed → <ErrorState onRetry={reload} />
@@ -29,18 +32,20 @@ import { getErrorMessage } from "../utils/errors";
 
 // Runs loadFn and passes its answer to onDone(data) or onFail(message), but only when no newer
 // request started in the meantime. `counter` is a ref holding the number of the newest request.
-async function runLatest(counter, loadFn, onDone, onFail) {
+// toMessage(err) turns an error into the Arabic text.
+async function runLatest(counter, loadFn, onDone, onFail, toMessage) {
   counter.current += 1;
   const requestNumber = counter.current;
   try {
     const data = await loadFn();
     if (requestNumber === counter.current) onDone(data);
   } catch (err) {
-    if (requestNumber === counter.current) onFail(getErrorMessage(err));
+    if (requestNumber === counter.current) onFail(toMessage(err));
   }
 }
 
-function useLoadData(loadFn, deps = []) {
+function useLoadData(loadFn, deps = [], options = {}) {
+  const toMessage = options.errorMessage ?? getErrorMessage;
   // reload() adds 1 here, which starts a new (visible) load in the effect below.
   const [reloadCount, setReloadCount] = useState(0);
   // Names the data that should be on screen now: it changes with the deps and with reload().
@@ -59,8 +64,10 @@ function useLoadData(loadFn, deps = []) {
   // loadFn is a new function on every render. The effect below must run only when requestKey
   // changes (not on every render), so it reads the newest loadFn from this ref.
   const loadFnRef = useRef(loadFn);
+  const toMessageRef = useRef(toMessage);
   useEffect(() => {
     loadFnRef.current = loadFn;
+    toMessageRef.current = toMessage;
   });
 
   // First load, every deps change and every reload().
@@ -74,6 +81,7 @@ function useLoadData(loadFn, deps = []) {
       },
       // Keep the old data; the page shows ErrorState instead of it.
       (message) => setResult((old) => ({ key: requestKey, data: old.data, error: message })),
+      (err) => toMessageRef.current(err),
     );
   }, [requestKey]);
 
@@ -96,6 +104,7 @@ function useLoadData(loadFn, deps = []) {
         setRefreshError("");
       },
       (message) => setRefreshError(`تعذر تحديث البيانات: ${message}`),
+      toMessage,
     );
   }
 

@@ -25,7 +25,7 @@ function Header() {
   }
 
   return (
-    <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-6">
+    <header className="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 bg-white px-4 lg:px-6 print:hidden">
       <div className="flex items-center gap-2 text-slate-700">
         <UserCircle size={24} className="text-slate-400" />
         <div className="flex flex-col leading-tight">

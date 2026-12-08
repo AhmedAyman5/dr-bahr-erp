@@ -1,6 +1,7 @@
 // Which permission each page needs (Week 5). The ONE place used by the Sidebar (which links to show) and by
 // PermissionRoute (open the page, or "ليس لديك صلاحية"). Keys: ../backend/doc/week5/permissions.txt (the GET
-// a page loads first) and 00-overview.txt "The 62 permissions".
+// a page loads first) and 00-overview.txt "The 62 permissions" + the 6 keys of ../backend/doc/week6/00-overview.txt
+// (68 in all).
 //
 // A new page = a new route in AppRoutes.jsx + its rule here. A page missing from the table is REFUSED.
 //
@@ -51,6 +52,8 @@ const PAGE_RULES = [
   ["/accounts/:id/ledger", "reports.accounts"],
   ["/trial-balance", "reports.accounts"],
   ["/integrity-check", "reports.accounts"],
+  // التقارير (Week 6)
+  ["/reports/stock", "reports.stock"],
   // العملاء والموردين (+ their statements)
   ["/customers", "customers.view"],
   ["/customers/:id/statement", "reports.accounts"],

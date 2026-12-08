@@ -11,6 +11,13 @@ export async function getSettings() {
   return response.data.data;
 }
 
+// The newest audit line of the settings (Mazen's Week 5 answer 5): GET /audit-logs (audit.view, newest first)
+// → { username, createdAt, ... } or null. Only its username is shown ("آخر تعديل: … بواسطة <username>").
+export async function getLastSettingsChange() {
+  const response = await api.get("/audit-logs", { params: { entityType: "CompanySetting", page: 1, pageSize: 1 } });
+  return response.data.data.items[0] ?? null;
+}
+
 // The PATCH body: ONLY the changed fields (settingsForm.js getChangedFields). An emptied optional text → null
 // (null clears it); companyName is trimmed and never null (the form requires it); defaultTaxPercent is a number;
 // logo = the data URL, or null to remove it.

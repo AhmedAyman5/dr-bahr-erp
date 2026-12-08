@@ -23,6 +23,7 @@ import {
   KeyRound,
   ListTree,
   Package,
+  PackageSearch,
   ReceiptText,
   Ruler,
   Scale,
@@ -96,6 +97,11 @@ const NAV_GROUPS = [
     ],
   },
   {
+    // Week 6 reports: one link per report key the user has.
+    title: "التقارير",
+    items: [{ label: "تقارير المخزن", path: "/reports/stock", icon: PackageSearch }],
+  },
+  {
     title: "العملاء والموردين",
     items: [
       { label: "العملاء", path: "/customers", icon: UserRound },
@@ -129,7 +135,7 @@ function Sidebar() {
   })).filter((group) => group.items.length > 0);
 
   return (
-    <aside className="flex h-full w-20 shrink-0 flex-col border-e border-slate-200 bg-white lg:w-64">
+    <aside className="flex h-full w-20 shrink-0 flex-col border-e border-slate-200 bg-white lg:w-64 print:hidden">
       <div className="flex h-16 shrink-0 items-center justify-center gap-3 border-b border-slate-200 px-4 lg:justify-start">
         <img src={logo} alt="د. بحر" className="h-10 w-10 object-contain" />
         <span className="hidden text-lg font-bold text-slate-900 lg:inline">د. بحر</span>

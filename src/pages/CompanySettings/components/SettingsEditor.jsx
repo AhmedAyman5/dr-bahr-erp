@@ -2,6 +2,8 @@
 // Rendered by CompanySettings once GET /settings answered, so the form starts from the saved row.
 // حفظ sends ONLY the changed fields (an emptied optional field → null); after a save the saved row is the new
 // starting point (no unsaved changes), the shared cache (services/companySettings) is updated and "آخر تعديل" follows.
+// "بواسطة <username>" (only with audit.view): lastChangedBy = the newest audit line's username ("" = not shown);
+// after a save it becomes savedBy (the session user: we just saved it, no extra request).
 import { useState } from "react";
 import { Save } from "lucide-react";
 import SectionCard from "../../../components/documents/SectionCard";
@@ -24,8 +26,9 @@ const CHECK_FIELDS = "راجع الحقول المحددة باللون الأح
 const GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2";
 const TAX_HINT = "اقتراح بس: بتتحط في خانة الضريبة لما تعمل فاتورة أو عرض سعر جديد، وتقدر تغيّرها";
 
-function SettingsEditor({ settings: loadedSettings }) {
+function SettingsEditor({ settings: loadedSettings, lastChangedBy = "", savedBy = "" }) {
   const [settings, setSettings] = useState(loadedSettings); // the saved row
+  const [changedBy, setChangedBy] = useState(lastChangedBy);
   const [savedForm, setSavedForm] = useState(() => getInitialForm(loadedSettings));
   const [form, setForm] = useState(savedForm);
   const [errors, setErrors] = useState({});
@@ -85,6 +88,7 @@ function SettingsEditor({ settings: loadedSettings }) {
       const nextForm = getInitialForm(saved);
       setCompanySettingsCache(saved);
       setSettings(saved);
+      setChangedBy(savedBy);
       setSavedForm(nextForm);
       setForm(nextForm);
       showSuccess("تم حفظ إعدادات الشركة");
@@ -98,7 +102,15 @@ function SettingsEditor({ settings: loadedSettings }) {
   return (
     <form id={FORM_ID} onSubmit={handleSubmit} noValidate>
       {settings.updatedAt && (
-        <p className="-mt-4 mb-4 text-xs text-slate-500">آخر تعديل: {formatDateTime(settings.updatedAt)}</p>
+        <p className="-mt-4 mb-4 text-xs text-slate-500">
+          آخر تعديل: {formatDateTime(settings.updatedAt)}
+          {changedBy && (
+            <>
+              {" "}
+              بواسطة <bdi dir="ltr">{changedBy}</bdi>
+            </>
+          )}
+        </p>
       )}
       {successMessage && (
         <Alert type="success" className="mb-4" onClose={hideSuccess}>

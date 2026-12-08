@@ -1,6 +1,8 @@
 // The filters card of the audit log (pages/AuditLogs): the record chip (from a link) + العملية · المستخدم · نوع السجل ·
 // الكود · الفرع · من / إلى + "مسح الفلاتر". The page owns the filter state; this only draws it.
 // users = null → the user may not list users (no users.manage): the المستخدم filter is hidden.
+// userChipName = the username of a userId the المستخدم Select can't show (hidden, or a deleted user): a removable chip
+// "المستخدم: <username>" (set by clicking "بواسطة <username>" in the table).
 import { X } from "lucide-react";
 import ClearFiltersButton from "../../../components/ui/ClearFiltersButton";
 import DateRangeInputs from "../../../components/ui/DateRangeInputs";
@@ -8,29 +10,28 @@ import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
 import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES, entityTypeLabel } from "../auditLabels";
 
-// "سجل: فاتورة بيع SI-2026-000004" + ✕ (removes the record filter: its kind and id).
-function RecordChip({ entityType, code, onRemove }) {
+// A removable filter chip: its text + ✕ (removeLabel = the ✕'s title / aria-label).
+function FilterChip({ children, removeLabel, onRemove }) {
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-      <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-primary-soft py-0.5 ps-3 pe-1 text-primary">
-        سجل: {entityTypeLabel(entityType)} {code ? <bdi dir="ltr">{code}</bdi> : "سجل واحد"}
-        <button
-          type="button"
-          onClick={onRemove}
-          title="إزالة فلتر السجل"
-          aria-label="إزالة فلتر السجل"
-          className="rounded-full p-0.5 outline-none hover:bg-blue-100 focus-visible:ring-2 focus-visible:ring-primary/40"
-        >
-          <X size={14} />
-        </button>
-      </span>
-    </div>
+    <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-primary-soft py-0.5 ps-3 pe-1 text-primary">
+      {children}
+      <button
+        type="button"
+        onClick={onRemove}
+        title={removeLabel}
+        aria-label={removeLabel}
+        className="rounded-full p-0.5 outline-none hover:bg-blue-100 focus-visible:ring-2 focus-visible:ring-primary/40"
+      >
+        <X size={14} />
+      </button>
+    </span>
   );
 }
 
 function AuditFilters({
   filters,
   users,
+  userChipName,
   branches,
   codeText,
   chipCode,
@@ -46,12 +47,20 @@ function AuditFilters({
 
   return (
     <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
-      {filters.entityId && (
-        <RecordChip
-          entityType={filters.entityType}
-          code={chipCode}
-          onRemove={() => onChange({ entityType: "", entityId: "" })}
-        />
+      {(filters.entityId || userChipName) && (
+        <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
+          {/* "سجل: فاتورة بيع SI-2026-000004" (removes the record filter: its kind and id). */}
+          {filters.entityId && (
+            <FilterChip removeLabel="إزالة فلتر السجل" onRemove={() => onChange({ entityType: "", entityId: "" })}>
+              سجل: {entityTypeLabel(filters.entityType)} {chipCode ? <bdi dir="ltr">{chipCode}</bdi> : "سجل واحد"}
+            </FilterChip>
+          )}
+          {userChipName && (
+            <FilterChip removeLabel="إزالة فلتر المستخدم" onRemove={() => onChange({ userId: "" })}>
+              المستخدم: <bdi dir="ltr">{userChipName}</bdi>
+            </FilterChip>
+          )}
+        </div>
       )}
       <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Select

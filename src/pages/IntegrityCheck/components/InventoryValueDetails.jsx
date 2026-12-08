@@ -1,5 +1,7 @@
 // INVENTORY_VALUE: per warehouse رصيد حساب المخزون (ledger) · قيمة البضاعة (stockValue) · الفرق (ledger − stock value,
 // signed) + a "الإجمالي" row from details.total (ALWAYS shown). Every number is the server's.
+// قيمة البضاعة is a hidden cost key (Week 6, FRONTEND_WEEK6_READ_FIRST 0.3): its column is rendered only with
+// cost.view (canViewCost, never "is the key in the answer"); ledger + difference always stay.
 // The accountant opens this check to find the DIFFERENCES, so by default only the warehouses whose difference is not
 // zero show (the server's 2-decimal string, no float math), largest absolute difference first, without an inner
 // scroll; none → a green "كل المخازن مطابقة ✓". A ghost button switches to every warehouse (server order) in a
@@ -8,7 +10,9 @@ import { useState } from "react";
 import AmountCell from "../../../components/ui/AmountCell";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
+import useSessionUser from "../../../hooks/useSessionUser";
 import { formatNumber } from "../../../utils/format";
+import { canViewCost } from "../../../utils/permissions";
 
 // "0.00" / "-0.00" / "0" → zero (compared as text).
 function isZeroAmount(value) {
@@ -45,6 +49,8 @@ const COLUMNS = [
   { key: "stockValue", label: "قيمة البضاعة", render: renderMoney("stockValue") },
   { key: "difference", label: "الفرق", render: renderMoney("difference") },
 ];
+// Without cost.view: no "قيمة البضاعة" column.
+const NO_COST_COLUMNS = COLUMNS.filter((column) => column.key !== "stockValue");
 
 function getRowClassName(row) {
   return row.rowType === "total" ? "bg-slate-50" : "";
@@ -52,6 +58,7 @@ function getRowClassName(row) {
 
 function InventoryValueDetails({ details }) {
   const [showAll, setShowAll] = useState(false);
+  const showCost = canViewCost(useSessionUser());
 
   const warehouses = details.warehouses ?? [];
   const withDifference = warehouses
@@ -63,7 +70,8 @@ function InventoryValueDetails({ details }) {
   if (rows.length === 0) rows.push({ rowId: "allMatch", rowType: "allMatch" });
   if (details.total) rows.push({ ...details.total, rowId: "total", rowType: "total" });
 
-  const table = <DataTable columns={COLUMNS} rows={rows} rowKey="rowId" rowClassName={getRowClassName} dense />;
+  const columns = showCost ? COLUMNS : NO_COST_COLUMNS;
+  const table = <DataTable columns={columns} rows={rows} rowKey="rowId" rowClassName={getRowClassName} dense />;
 
   return (
     <div className="space-y-2">

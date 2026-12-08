@@ -25,18 +25,21 @@
 // The actions column is STICKY on the inline-end side (left in RTL): when the table overflows, the row buttons
 // stay visible and the other columns scroll under it. It then gets a thin line on its scrolling side, and the
 // end fade sits just before it. When the table fits nothing changes (same background as the row).
+//
+// Print (the Week 6 reports): nothing is clipped (no sideways scroll box), the fades and the actions column are
+// hidden. The screen does not change.
 import { useEffect, useRef, useState } from "react";
 
 // Fade overlays: darkest at the table's edge, fading inwards. start = right in RTL, end = left in RTL.
 const FADE_CLASSES = "pointer-events-none absolute inset-y-0 w-8 from-slate-900/15 to-transparent";
-const START_FADE = `${FADE_CLASSES} start-0 rounded-s-lg rtl:bg-linear-to-l ltr:bg-linear-to-r`;
-const END_FADE = `${FADE_CLASSES} rtl:bg-linear-to-r ltr:bg-linear-to-l`;
+const START_FADE = `${FADE_CLASSES} print:hidden start-0 rounded-s-lg rtl:bg-linear-to-l ltr:bg-linear-to-r`;
+const END_FADE = `${FADE_CLASSES} print:hidden rtl:bg-linear-to-r ltr:bg-linear-to-l`;
 
 // Sticky actions cell. `before:` = the thin separating line on its scrolling side (shown only while the table
 // overflows: a real border would scroll away with border-collapse).
 const CELL_PADDING = "px-4 py-3";
 const DENSE_PADDING = "px-2 py-2";
-const STICKY_CELL = "sticky end-0";
+const STICKY_CELL = "sticky end-0 print:hidden";
 const STICKY_LINE = "before:absolute before:inset-y-0 before:start-0 before:w-px before:bg-slate-200";
 
 function DataTable({ columns, rows, renderActions, rowKey = "id", dense = false, rowClassName, actionsLabel = "الإجراءات" }) {
@@ -77,8 +80,8 @@ function DataTable({ columns, rows, renderActions, rowKey = "id", dense = false,
 
   return (
     <div className="relative rounded-lg border border-slate-200 bg-white">
-      <div ref={scrollRef} className="overflow-x-auto rounded-lg">
-        <table className="w-full min-w-max text-sm">
+      <div ref={scrollRef} className="overflow-x-auto rounded-lg print:overflow-visible">
+        <table className="w-full min-w-max text-sm print:min-w-0">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
               {columns.map((column) => (
