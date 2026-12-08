@@ -57,6 +57,11 @@ const PAGE_RULES = [
   ["/reports/sales", "reports.sales"],
   ["/reports/purchases", "reports.purchases"],
   ["/reports/stock", "reports.stock"],
+  // The accounting reports (Sidebar group "الحسابات")
+  ["/reports/income-statement", "reports.accounts"],
+  ["/reports/balance-sheet", "reports.accounts"],
+  ["/reports/vat", "reports.accounts"],
+  ["/reports/aging", "reports.accounts"],
   // العملاء والموردين (+ their statements)
   ["/customers", "customers.view"],
   ["/customers/:id/statement", "reports.accounts"],

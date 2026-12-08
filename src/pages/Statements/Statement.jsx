@@ -4,8 +4,12 @@
 // account, الفرع. A filter change loads again WITHOUT the full spinner: the last statement stays (dimmed) meanwhile.
 // 404 = the record does not exist / was deleted — or (ledger) the chosen branch was deleted: then the statement is
 // loaded again without the branch and the filter goes back to "كل الفروع" with a note.
+// Filters from a link (Week 6: an aging row, a ledger link of the income statement / balance sheet):
+// ?dateFrom=&dateTo= (+ ?branchId= for a ledger) are read ONCE as the starting filters (a value that is not a
+// "YYYY-MM-DD" day is ignored); the first filter change (or "مسح الفلاتر") clears the query string. Without a query
+// the page starts with no filters, as before.
 import { useState } from "react";
-import { useParams } from "react-router-dom";
+import { useParams, useSearchParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
@@ -24,6 +28,20 @@ import StatementHeader from "./components/StatementHeader";
 import StatementTable from "./components/StatementTable";
 
 const NO_FILTERS = { dateFrom: "", dateTo: "", branchId: "" };
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+// The starting filters of a link: /customers/<id>/statement?dateTo=2026-12-28 → { dateTo: "2026-12-28", … }.
+function filtersFromLink(searchParams, config) {
+  const day = (name) => {
+    const value = searchParams.get(name) || "";
+    return DAY_PATTERN.test(value) ? value : "";
+  };
+  return {
+    dateFrom: day("dateFrom"),
+    dateTo: day("dateTo"),
+    branchId: config.hasBranchFilter ? searchParams.get("branchId") || "" : "",
+  };
+}
 
 // The statement, or null on a 404. A 404 with a branch filter may be the BRANCH (deleted): try without it.
 // → { statement, branchGone } (branchGone = the branch id that no longer exists, else "").
@@ -55,7 +73,9 @@ async function loadPageData(config, id, filters) {
 function Statement({ kind }) {
   const config = getStatementKind(kind);
   const { id } = useParams();
-  const [filters, setFilters] = useState(NO_FILTERS);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [linkFilters] = useState(() => filtersFromLink(searchParams, config));
+  const [filters, setFilters] = useState(linkFilters);
   const { data, loading, error, reload } = useLoadData(
     () => loadPageData(config, id, filters),
     [id, filters.dateFrom, filters.dateTo, filters.branchId],
@@ -65,15 +85,25 @@ function Statement({ kind }) {
   const branchGone = Boolean(data?.branchGone) && data.branchGone === filters.branchId;
   const branchId = branchGone ? "" : filters.branchId;
 
+  // The link's query is only the STARTING filters: the first change clears it.
+  function clearLinkQuery() {
+    if (searchParams.toString()) setSearchParams({}, { replace: true });
+  }
+
   // Every change also drops a deleted branch, so the next request does not ask for it again.
   function changeFilters(changes) {
+    clearLinkQuery();
     setFilters((current) => ({ ...current, branchId, ...changes }));
   }
 
-  const dateRange = useDateRangeFilter((dates) => changeFilters(dates));
+  const dateRange = useDateRangeFilter((dates) => changeFilters(dates), {
+    dateFrom: linkFilters.dateFrom,
+    dateTo: linkFilters.dateTo,
+  });
   const filtersSet = dateRange.touched || Boolean(branchId);
 
   function clearFilters() {
+    clearLinkQuery();
     dateRange.clear();
     setFilters(NO_FILTERS);
   }

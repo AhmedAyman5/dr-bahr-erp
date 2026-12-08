@@ -69,6 +69,10 @@ const StockMovements = lazy(() => import("../pages/StockMovements/StockMovements
 const StockReports = lazy(() => import("../pages/StockReports/StockReports"));
 const DailyReport = lazy(() => import("../pages/DailyReport/DailyReport"));
 const TradeReport = lazy(() => import("../pages/TradeReports/TradeReport"));
+const IncomeStatement = lazy(() => import("../pages/FinancialStatements/IncomeStatement"));
+const BalanceSheet = lazy(() => import("../pages/FinancialStatements/BalanceSheet"));
+const VatReport = lazy(() => import("../pages/VatReport/VatReport"));
+const AgingReport = lazy(() => import("../pages/AgingReport/AgingReport"));
 const Suppliers = lazy(() => import("../pages/Suppliers/Suppliers"));
 const Users = lazy(() => import("../pages/Users/Users"));
 const Roles = lazy(() => import("../pages/Roles/Roles"));
@@ -152,6 +156,11 @@ const router = createBrowserRouter(
           <Route path="reports/sales" element={<TradeReport key="sales" kind="sales" />} />
           <Route path="reports/purchases" element={<TradeReport key="purchases" kind="purchases" />} />
           <Route path="reports/stock" element={<StockReports />} />
+          {/* The accounting reports (reports.accounts, not branch-scoped). */}
+          <Route path="reports/income-statement" element={<IncomeStatement />} />
+          <Route path="reports/balance-sheet" element={<BalanceSheet />} />
+          <Route path="reports/vat" element={<VatReport />} />
+          <Route path="reports/aging" element={<AgingReport />} />
           <Route path="journal-entries" element={<JournalEntries />} />
           <Route path="journal-entries/new" element={<JournalEntryForm key="new" />} />
           <Route path="journal-entries/:id" element={<JournalEntryDetails />} />
