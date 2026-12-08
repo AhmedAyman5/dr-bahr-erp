@@ -2,6 +2,7 @@
 // cost-hiding, settings-barcode, import-eta). No backend: every API call is mocked (mockOtherApi = 404 unless a test
 // mocks it with mockGet). The fake records those mocks answer with: fake-records.js.
 import { API_URL, FAKE_USER, SALES_PERMISSIONS, VIEWER_PERMISSIONS, setFakeSession } from "./helpers";
+import { addDaysToDay, todayDay } from "../src/utils/dates.js";
 
 export const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" };
 
@@ -83,7 +84,39 @@ export async function mockOtherApi(page) {
   // The company settings row always exists (GET /settings: any logged-in user). New invoice / quotation forms read
   // it for the default tax (Week 5): "0" here, like a fresh database. A test may mock its own answer after this.
   await mockGet(page, "/settings", DEFAULT_SETTINGS);
+  // The home page "/" is the Dashboard for dashboard.view (Week 6): a minimal VALID answer (zeros, no profit / money /
+  // lowStock) and, for backup.manage, a status without the red warning, + its الفرع list (GET /branch: none). A test
+  // may mock its own answers after this.
+  await mockGet(page, "/branch", []);
+  await mockGet(page, "/dashboard", emptyDashboard());
+  await mockGet(page, "/system/status", SYSTEM_STATUS_OK);
 }
+
+// GET /dashboard with nothing sold (../backend/doc/week6/dashboard.txt): today's date, 30 chart points of "0.00".
+export function emptyDashboard(date = todayDay()) {
+  return {
+    date,
+    branch: null,
+    today: { invoicesCount: 0, netSales: "0.00", totalWithTax: "0.00", returnsAmount: "0.00" },
+    month: { from: `${date.slice(0, 8)}01`, to: date, netSales: "0.00" },
+    topProducts: [],
+    salesChart: Array.from({ length: 30 }, (_, index) => ({ date: addDaysToDay(date, index - 29), netSales: "0.00" })),
+  };
+}
+
+// GET /system/status (../backend/doc/week6/system.txt section 4): a good backup, no second folder, no warning.
+export const SYSTEM_STATUS_OK = {
+  version: "0.0.1",
+  database: "ok",
+  lastBackupAt: "2026-12-07T23:44:02.517Z",
+  lastBackupFile: "drba7r-2026-12-08-0144.dump",
+  lastBackupSize: 161258,
+  backupCopyOk: null,
+  backupDir: "/backups",
+  backupCopyDir: null,
+  lastError: null,
+  backupWarning: false,
+};
 
 const DEFAULT_SETTINGS = {
   id: "company",

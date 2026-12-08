@@ -49,6 +49,9 @@ test("بياع: the Sidebar shows only the role's pages; other pages are refused
   await page.goto("/");
   const nav = page.getByRole("navigation");
   await expect(nav.getByRole("link")).toHaveText(SALES_LINKS);
+  // The home page is the Dashboard (dashboard.view, Week 6): its own calls (GET /branch, /dashboard) don't count.
+  await expect(page.getByRole("region", { name: "مبيعات النهارده", exact: true })).toBeVisible();
+  apiRequests.length = 0;
   // Groups left without links are hidden (no titles either); the others keep their title.
   for (const title of ["البيانات الأساسية", "المشتريات", "الموظفين والمستخدمين"]) {
     await expect(nav.getByText(title, { exact: true })).toHaveCount(0);

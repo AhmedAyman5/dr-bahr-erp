@@ -75,6 +75,7 @@ const PAGE_RULES = [
   ["/audit-logs", "audit.view"],
   ["/settings", "settings.manage"],
   ["/import", "import.run"],
+  ["/backups", "backup.manage"],
 ];
 
 // The path parts, without a query string or a hash ("/journal-entries?sourceType=SI" → ["journal-entries"]).

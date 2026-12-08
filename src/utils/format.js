@@ -114,3 +114,18 @@ export function formatMoney(value, options = {}) {
 export function formatMoney4(value) {
   return formatMoney(value, { maxDecimals: 4 });
 }
+
+// A file size in bytes (a number, e.g. a backup's size) → "512 B" · "157 KB" (whole KB) · "3.8 MB" · "1.2 GB"
+// (1 decimal), Western digits.  null / invalid → "-"
+export function formatFileSize(bytes) {
+  if (bytes === null || bytes === undefined || bytes === "") return "-";
+
+  const number = Number(bytes);
+  if (!Number.isFinite(number) || number < 0) return "-";
+
+  if (number < 1024) return `${number.toLocaleString(LOCALE)} B`;
+  if (number < 1024 ** 2) return `${Math.round(number / 1024).toLocaleString(LOCALE)} KB`;
+  const oneDecimal = { maximumFractionDigits: 1 };
+  if (number < 1024 ** 3) return `${(number / 1024 ** 2).toLocaleString(LOCALE, oneDecimal)} MB`;
+  return `${(number / 1024 ** 3).toLocaleString(LOCALE, oneDecimal)} GB`;
+}

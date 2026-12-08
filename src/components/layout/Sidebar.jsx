@@ -15,6 +15,7 @@ import {
   ClipboardCheck,
   ClipboardList,
   Coins,
+  DatabaseBackup,
   FileChartColumn,
   FileSpreadsheet,
   FileText,
@@ -139,6 +140,7 @@ const NAV_GROUPS = [
       { label: "سجل العمليات", path: "/audit-logs", icon: History },
       { label: "إعدادات الشركة", path: "/settings", icon: Settings },
       { label: "الاستيراد من Excel", path: "/import", icon: FileSpreadsheet },
+      { label: "النسخ الاحتياطي", path: "/backups", icon: DatabaseBackup },
     ],
   },
 ];

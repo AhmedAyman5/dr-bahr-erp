@@ -47,6 +47,7 @@ export const NAV_LINKS = [
   { label: "سجل العمليات", path: "/audit-logs" },
   { label: "إعدادات الشركة", path: "/settings" },
   { label: "الاستيراد من Excel", path: "/import" },
+  { label: "النسخ الاحتياطي", path: "/backups" },
 ];
 
 export const NO_PAGE_PERMISSION = "ليس لديك صلاحية لعرض هذه الصفحة";

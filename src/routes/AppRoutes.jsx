@@ -21,6 +21,7 @@ import RouteError from "./RouteError";
 // shows LoadingState meanwhile; a link keeps the current page on screen until the new one is ready). The login page,
 // the home page, NotFound, the layout and the guards stay in the main file. A new page is added the same way.
 const Branches = lazy(() => import("../pages/Branches/Branches"));
+const Backups = lazy(() => import("../pages/Backups/Backups"));
 const CompanySettings = lazy(() => import("../pages/CompanySettings/CompanySettings"));
 const Import = lazy(() => import("../pages/Import/Import"));
 const ChartOfAccounts = lazy(() => import("../pages/ChartOfAccounts/ChartOfAccounts"));
@@ -184,6 +185,7 @@ const router = createBrowserRouter(
           <Route path="audit-logs" element={<AuditLogs />} />
           <Route path="settings" element={<CompanySettings />} />
           <Route path="import" element={<Import />} />
+          <Route path="backups" element={<Backups />} />
         </Route>
       </Route>
 
