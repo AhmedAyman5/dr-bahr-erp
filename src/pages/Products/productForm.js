@@ -1,5 +1,5 @@
-// Plain helpers of the product form (no React, no API): starting values and the price-order warning.
-// Used by components/ProductFormModal.jsx.
+// Plain helpers of the product form (no React, no API): starting values, the client checks and the price-order
+// warning. Used by components/ProductFormModal.jsx.
 import { validateMoney } from "../../utils/money";
 
 // Week 5: the optional ETA fields (FRONTEND_WEEK5_READ_FIRST 0.14).
@@ -28,6 +28,24 @@ export function getInitialForm(product) {
     etaCodeType: product?.etaCodeType ?? "",
     etaItemCode: product?.etaItemCode ?? "",
   };
+}
+
+// The client checks before saving → { field: "Arabic error" } (empty = valid).
+export function validateProductForm(form) {
+  const errors = {};
+  if (!form.name.trim()) errors.name = "الاسم مطلوب";
+  if (!form.categoryId) errors.categoryId = "التصنيف مطلوب";
+  if (!form.primaryItemUnitId) errors.primaryItemUnitId = "الوحدة الأساسية مطلوبة";
+
+  for (const field of PRICE_FIELDS) {
+    const priceError = form[field].trim() === "" ? "السعر مطلوب" : validateMoney(form[field], DECIMAL_RULES);
+    if (priceError) errors[field] = priceError;
+  }
+
+  // Optional: empty = 0.
+  const reorderLimitError = validateMoney(form.reorderLimit, DECIMAL_RULES);
+  if (reorderLimitError) errors.reorderLimit = reorderLimitError;
+  return errors;
 }
 
 // True when all 3 prices are valid numbers but NOT retail ≥ wholesale ≥ bulk wholesale.

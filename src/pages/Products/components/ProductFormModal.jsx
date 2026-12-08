@@ -10,28 +10,21 @@
 // Week 2: the primary unit can't change once the product has stock movements or product units.
 // Edit mode loads GET /products/:id: when its "units" list is not empty, the primary unit is shown
 // read-only. Stock movements can't be known in advance: then the backend's error explains it on save.
-// Week 5: the optional ETA fields in a CollapsibleSection (utils/eta.js), open when one has a value.
+// Week 5: the optional ETA fields (components/ProductEtaFields), open when one has a value.
 import { useState } from "react";
 import Alert from "../../../components/ui/Alert";
 import Button from "../../../components/ui/Button";
-import CollapsibleSection from "../../../components/ui/CollapsibleSection";
 import Input from "../../../components/ui/Input";
 import Modal from "../../../components/ui/Modal";
 import Select from "../../../components/ui/Select";
 import useLoadData from "../../../hooks/useLoadData";
 import { getErrorMessage } from "../../../utils/errors";
-import { ETA_SECTION_NOTE, ETA_SECTION_TITLE, ETA_TEXT_MAX, getEtaFieldError, hasAnyValue } from "../../../utils/eta";
-import { ETA_CODE_TYPES, ITEM_TYPES } from "../../../utils/labels";
-import { validateMoney } from "../../../utils/money";
-import {
-  DECIMAL_RULES,
-  PRICE_FIELDS,
-  PRODUCT_ETA_KEYS,
-  getInitialForm,
-  hasUnusualPriceOrder,
-} from "../productForm";
+import { getEtaFieldError } from "../../../utils/eta";
+import { ITEM_TYPES } from "../../../utils/labels";
+import { getInitialForm, hasUnusualPriceOrder, validateProductForm } from "../productForm";
 import { createProduct, getProduct, updateProduct } from "../productsApi";
 import { BARCODE_USED_TEXT, getBarcodeConflictPlace } from "../productUnits";
+import ProductEtaFields from "./ProductEtaFields";
 
 const FORM_ID = "product-form";
 const PRIMARY_UNIT_LOCKED = "لا يمكن تغيير الوحدة الأساسية بعد استخدام الصنف (له حركات مخزن أو وحدات)";
@@ -82,20 +75,7 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
   }
 
   function validate() {
-    const errors = {};
-    if (!form.name.trim()) errors.name = "الاسم مطلوب";
-    if (!form.categoryId) errors.categoryId = "التصنيف مطلوب";
-    if (!form.primaryItemUnitId) errors.primaryItemUnitId = "الوحدة الأساسية مطلوبة";
-
-    for (const field of PRICE_FIELDS) {
-      const priceError = form[field].trim() === "" ? "السعر مطلوب" : validateMoney(form[field], DECIMAL_RULES);
-      if (priceError) errors[field] = priceError;
-    }
-
-    // Optional: empty = 0.
-    const reorderLimitError = validateMoney(form.reorderLimit, DECIMAL_RULES);
-    if (reorderLimitError) errors.reorderLimit = reorderLimitError;
-
+    const errors = validateProductForm(form);
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }
@@ -268,33 +248,7 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
           </div>
         </FormSection>
 
-        <CollapsibleSection
-          title={ETA_SECTION_TITLE}
-          note={ETA_SECTION_NOTE}
-          defaultOpen={hasAnyValue(initialForm, PRODUCT_ETA_KEYS)}
-          forceOpen={PRODUCT_ETA_KEYS.some((key) => fieldErrors[key])}
-        >
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <Select
-              label="نوع كود الصنف"
-              name="etaCodeType"
-              value={form.etaCodeType}
-              onChange={handleChange}
-              options={ETA_CODE_TYPES}
-              placeholder="-"
-              error={fieldErrors.etaCodeType}
-            />
-            <Input
-              label="كود الصنف عند المصلحة"
-              name="etaItemCode"
-              dir="ltr"
-              maxLength={ETA_TEXT_MAX}
-              value={form.etaItemCode}
-              onChange={handleChange}
-              error={fieldErrors.etaItemCode}
-            />
-          </div>
-        </CollapsibleSection>
+        <ProductEtaFields form={form} initialForm={initialForm} fieldErrors={fieldErrors} onChange={handleChange} />
       </form>
     </Modal>
   );

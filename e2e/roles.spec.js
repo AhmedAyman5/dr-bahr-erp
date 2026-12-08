@@ -18,6 +18,7 @@ import {
   API_URL,
   API_DOWN_MESSAGE,
 } from "./helpers";
+import { CORS } from "./permission-fixtures";
 
 function rowWith(page, text) {
   return page.getByRole("row").filter({ hasText: text });
@@ -194,7 +195,6 @@ test.describe("with backend", () => {
 });
 
 test.describe("mocked API", () => {
-  const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" };
   const GROUPS = [
     { group: "المخزن", items: [{ key: "stock.view", label: "عرض أرصدة المخزن وكارت الصنف" }] },
     { group: "الإدارة", items: [{ key: "users.manage", label: "إدارة المستخدمين" }] },

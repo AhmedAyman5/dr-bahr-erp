@@ -18,17 +18,17 @@ export const MAX_LENGTHS = {
   etaActivityCode: 20,
   invoiceFooter: 500,
 };
-export const FIELDS = [...Object.keys(MAX_LENGTHS), "defaultTaxPercent", "logo"];
+const FIELDS = [...Object.keys(MAX_LENGTHS), "defaultTaxPercent", "logo"];
 
 // The logo: PNG / JPEG, at most 500KB (the picture itself: file.size ≤ 512000).
 export const LOGO_TYPES = ["image/png", "image/jpeg"];
-export const LOGO_MAX_BYTES = 512000;
-export const LOGO_ERROR = "اللوجو لازم يكون صورة PNG أو JPEG حجمها أقل من 500 كيلوبايت";
+const LOGO_MAX_BYTES = 512000;
+const LOGO_ERROR = "الشعار لازم يكون صورة PNG أو JPEG حجمها أقل من 500 كيلوبايت";
 
-export const NAME_REQUIRED = "اسم الشركة مطلوب";
-export const TAX_REQUIRED = "الضريبة مطلوبة";
-export const TAX_RANGE = "الضريبة من 0 لـ 100 وبحد أقصى رقمين عشريين";
-export const EMAIL_INVALID = "الإيميل غير صحيح";
+const NAME_REQUIRED = "اسم الشركة مطلوب";
+const TAX_REQUIRED = "الضريبة مطلوبة";
+const TAX_RANGE = "الضريبة من 0 لـ 100 وبحد أقصى رقمين عشريين";
+const EMAIL_INVALID = "الإيميل غير صحيح";
 
 // Server errors shown under a field ("<code>:<field>"); any other error → the Alert (getErrorMessage).
 export const SERVER_FIELD_ERRORS = {

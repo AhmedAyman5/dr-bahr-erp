@@ -48,7 +48,7 @@ export function rowErrorText(code) {
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const NOT_XLSX_TEXT = "الملف لازم يكون Excel بامتداد .xlsx";
 const TOO_BIG_TEXT = "حجم الملف لازم يكون أقل من 5 ميجا";
-export const NO_FILE_TEXT = "اختار ملف";
+const NO_FILE_TEXT = "اختار ملف";
 export const NO_WAREHOUSE_TEXT = "اختار المخزن";
 export const PREVIEW_AGAIN_TEXT = "متسجلش أي صف: اعمل معاينة تاني";
 

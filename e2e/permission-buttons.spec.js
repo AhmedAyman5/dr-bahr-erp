@@ -4,21 +4,17 @@
 // - PageLink: the plain text when its page is refused.
 // No backend: fake sessions (setFakeSession) + every API call mocked (permission-fixtures.js).
 import { test, expect, setFakeSession, FAKE_USER } from "./helpers";
+import { ACCOUNTANT_USER, SALES_USER, VIEWER_USER, mockGet, mockOtherApi } from "./permission-fixtures";
 import {
-  ACCOUNTANT_USER,
   CUSTOMER,
   MANUAL_ENTRY,
   PRODUCT,
   PRODUCT_UNITS,
-  SALES_USER,
-  VIEWER_USER,
   mockDetailsLists,
-  mockGet,
   mockItemCardLists,
-  mockOtherApi,
   purchaseInvoice,
   salesInvoice,
-} from "./permission-fixtures";
+} from "./fake-records";
 
 // The details header (PageHeader's action slot) and the role of each kind of button there.
 function header(page) {

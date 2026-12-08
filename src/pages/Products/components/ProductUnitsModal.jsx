@@ -12,8 +12,8 @@
 // One modal, two views (never a modal on top of a modal):
 // - list (components/ProductUnitsList): the primary unit first (badge "أساسية", read-only), then the other units
 //   (تعديل / حذف);
-// - form (components/ProductUnitForm, helpers in ../productUnits.js): add / edit one unit. "رجوع" goes back to the list; it and X / Escape ask first when the
-//   form has unsaved changes (Modal's onCancel + dirty).
+// - form (components/ProductUnitForm, helpers in ../productUnits.js): add / edit one unit. "رجوع" goes back to the
+//   list; it and X / Escape ask first when the form has unsaved changes (Modal's onCancel + dirty).
 // Stock is always counted in the primary unit; the server converts with the factor.
 import { useState } from "react";
 import Alert from "../../../components/ui/Alert";
@@ -23,7 +23,6 @@ import Modal from "../../../components/ui/Modal";
 import useAutoHideMessage from "../../../hooks/useAutoHideMessage";
 import useLoadData from "../../../hooks/useLoadData";
 import { getErrorMessage } from "../../../utils/errors";
-import { validateMoney } from "../../../utils/money";
 import {
   createProductUnit,
   deleteProductUnit,
@@ -33,12 +32,12 @@ import {
 } from "../productsApi";
 import {
   BARCODE_USED_TEXT,
-  DECIMALS,
   FIELD_MESSAGES,
   FORM_FIELDS,
   getBarcodeConflictPlace,
   getFactorError,
   getInitialForm,
+  validateUnitForm,
 } from "../productUnits";
 import ProductUnitForm from "./ProductUnitForm";
 import ProductUnitsList from "./ProductUnitsList";
@@ -127,11 +126,7 @@ function ProductUnitsModal({ product, canManage = true, onClose, onProductMissin
   }
 
   function validate() {
-    const errors = {};
-    if (!isEdit && !form.itemUnitId) errors.itemUnitId = "الوحدة مطلوبة";
-    if (factorError) errors.factor = factorError;
-    const priceError = validateMoney(form.retailPrice, { min: 0, ...DECIMALS });
-    if (priceError) errors.retailPrice = priceError;
+    const errors = validateUnitForm(form, isEdit);
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
   }

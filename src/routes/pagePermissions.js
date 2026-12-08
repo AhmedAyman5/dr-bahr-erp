@@ -79,7 +79,7 @@ function ruleMatches(ruleParts, pathParts) {
 
 // getPagePermission("/sales-invoices/new") → "sales-invoices.create" (a "?…" / "#…" part is ignored).
 // null = the home page "/" (always allowed); undefined = a page missing from the table (refused).
-export function getPagePermission(pathname) {
+function getPagePermission(pathname) {
   const pathParts = toParts(pathname);
   if (pathParts.length === 0) return null;
 

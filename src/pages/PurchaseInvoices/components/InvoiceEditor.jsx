@@ -5,11 +5,10 @@
 // - currency + exchange rate (another currency than the default one);
 // - expiry date / batch number under the product of each line (components/LineExpiryFields);
 // - the duplicate supplier bill check (../useDuplicateBill): an amber warning under رقم فاتورة المورد (never blocks
-//   saving). Saving with a number that was not checked yet checks first: a duplicate then asks "حفظ على أي حال".
+//   saving). Saving with a number that was not checked yet checks first: a duplicate then asks (DuplicateBillDialog).
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import Alert from "../../../components/ui/Alert";
-import ConfirmDialog from "../../../components/ui/ConfirmDialog";
 import FormSaveBar from "../../../components/documents/FormSaveBar";
 import LinesTable from "../../../components/documents/LinesTable";
 import SaveErrorAlert from "../../../components/documents/SaveErrorAlert";
@@ -26,14 +25,15 @@ import {
   CLEAR_ON_MISSING,
   HEADER_FIELDS,
   LINE_FIELDS,
+  getBatchLinks,
   getInitialForm,
   getPaymentRows,
   getPreview,
   isFormDirty,
-  showsBatchInput,
   validateForm,
 } from "../invoiceForm";
 import useDuplicateBill from "../useDuplicateBill";
+import DuplicateBillDialog from "./DuplicateBillDialog";
 import InvoiceHeaderFields from "./InvoiceHeaderFields";
 import LineExpiryFields from "./LineExpiryFields";
 
@@ -203,13 +203,6 @@ function InvoiceEditor({ invoice, lists, initialUnits, defaultTax, onRefreshList
     );
   }
 
-  // "+ رقم التشغيلة" next to "+ ملاحظة للبند": STOCK products whose batch input is not shown yet.
-  function getLineLinks(line, index, update) {
-    const product = productById.get(line.productId);
-    if (product?.itemType !== "STOCK" || showsBatchInput(line, product)) return [];
-    return [{ key: "batch", label: "+ رقم التشغيلة", onClick: () => update({ batchOpen: true }) }];
-  }
-
   const currencyCaption =
     currency && !currency.isDefault ? `المبالغ بعملة: ${currency.name} (${currency.code})` : undefined;
 
@@ -249,7 +242,7 @@ function InvoiceEditor({ invoice, lists, initialUnits, defaultTax, onRefreshList
           priceLabel="سعر شراء الوحدة"
           showBaseQuantity
           renderLineDetails={renderLineDetails}
-          getLineLinks={getLineLinks}
+          getLineLinks={(line, index, update) => getBatchLinks(line, productById.get(line.productId), update)}
           barcodeLookup={getProductByBarcode}
           disabled={saving}
         />
@@ -280,18 +273,13 @@ function InvoiceEditor({ invoice, lists, initialUnits, defaultTax, onRefreshList
 
       <FormSaveBar saving={saving} onCancel={() => navigate(cancelTo)} />
 
-      <ConfirmDialog
-        open={Boolean(duplicateToConfirm)}
-        title="رقم فاتورة مكرر"
-        message={`هذا الرقم مسجل في الفاتورة ${duplicateToConfirm?.code ?? ""} لنفس المورد. هل تريد الحفظ على أي حال؟`}
-        confirmLabel="حفظ على أي حال"
-        confirmVariant="primary"
-        cancelLabel="رجوع"
-        onConfirm={() => {
+      <DuplicateBillDialog
+        duplicate={duplicateToConfirm}
+        onSave={() => {
           setDuplicateToConfirm(null);
           save();
         }}
-        onCancel={() => setDuplicateToConfirm(null)}
+        onBack={() => setDuplicateToConfirm(null)}
       />
       <UnsavedChangesDialog guard={guard} />
     </form>

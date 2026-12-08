@@ -3,7 +3,6 @@
 // Docs: ../backend/doc/week5/settings.txt, FRONTEND_WEEK5_READ_FIRST PART 7.
 //
 // Usage:
-//   const settings = await getCompanySettings();   // { companyName, logo, defaultTaxPercent: "14", ... }
 //   const tax = await getDefaultTaxText();         // "14" for the tax box of a NEW invoice / quotation, "0" on a failure
 //   setCompanySettingsCache(saved);                // pages/CompanySettings after a save (or a fresh GET)
 //
@@ -14,7 +13,8 @@ import { getToken } from "./session";
 
 let cached = null; // { token, promise }
 
-export function getCompanySettings() {
+// The settings row { companyName, logo, defaultTaxPercent: "14", ... }: the cached promise, or ONE new request.
+function getCompanySettings() {
   const token = getToken();
   if (cached && cached.token === token) return cached.promise;
 

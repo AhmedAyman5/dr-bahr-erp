@@ -189,6 +189,13 @@ export function showsBatchInput(line, product) {
   return Boolean(product?.hasExpiryDate) || line.batchOpen || line.batchNumber.trim() !== "";
 }
 
+// LinesTable's getLineLinks: "+ رقم التشغيلة" next to "+ ملاحظة للبند" for a STOCK product whose batch input is not
+// shown yet. update = the row's update function (LinesTable).
+export function getBatchLinks(line, product, update) {
+  if (product?.itemType !== "STOCK" || showsBatchInput(line, product)) return [];
+  return [{ key: "batch", label: "+ رقم التشغيلة", onClick: () => update({ batchOpen: true }) }];
+}
+
 // "منتهي الصلاحية": the goods expire before the invoice date (a warning only: saving is allowed).
 export function isExpiredOnInvoiceDate(expiryDate, invoiceDate) {
   return Boolean(expiryDate && invoiceDate && expiryDate < invoiceDate);

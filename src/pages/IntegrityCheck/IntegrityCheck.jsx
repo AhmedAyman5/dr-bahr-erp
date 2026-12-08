@@ -41,7 +41,7 @@ function IntegrityCheck() {
           </Alert>
         ) : (
           <Alert type="error" className="mb-4">
-            يوجد {formatNumber(failed)} فحص به مشكلة — أبلغ مسؤول النظام بالتفاصيل
+            يوجد {formatNumber(failed)} فحص به مشكلة — أبلغ مدير النظام بالتفاصيل
           </Alert>
         )}
         {data.checks.map((check) => (

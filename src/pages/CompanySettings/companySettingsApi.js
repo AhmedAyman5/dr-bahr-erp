@@ -14,7 +14,7 @@ export async function getSettings() {
 // The PATCH body: ONLY the changed fields (settingsForm.js getChangedFields). An emptied optional text → null
 // (null clears it); companyName is trimmed and never null (the form requires it); defaultTaxPercent is a number;
 // logo = the data URL, or null to remove it.
-export function toSettingsBody(form, changedFields) {
+function toSettingsBody(form, changedFields) {
   const body = {};
   for (const field of changedFields) {
     if (field === "defaultTaxPercent") body.defaultTaxPercent = Number(form.defaultTaxPercent);

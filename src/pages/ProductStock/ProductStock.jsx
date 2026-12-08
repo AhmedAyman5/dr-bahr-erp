@@ -12,22 +12,20 @@ import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
-import PageLink from "../../components/ui/PageLink";
 import SearchInput from "../../components/ui/SearchInput";
 import Select from "../../components/ui/Select";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
 import useSessionUser from "../../hooks/useSessionUser";
-import { NO_BRANCH_TEXT, isScopedWithoutBranch, scopedWarehouses } from "../../utils/branchScope";
+import { isScopedWithoutBranch, scopedWarehouses } from "../../utils/branchScope";
 import { getErrorMessage } from "../../utils/errors";
 import { canViewCost, hasPermission } from "../../utils/permissions";
 import { getBranches, getInventories, getProducts, getStock, removeStock } from "./productStockApi";
+import NoWarehouseAlert from "./components/NoWarehouseAlert";
 import StockFormModal from "./components/StockFormModal";
 import StockTable from "./components/StockTable";
 
 // Case-insensitive search in the product name, code and barcode.
-// Branch scope (Week 5): a scoped user's Select lists only his branch's warehouses (another one → 404): an id of another
-// branch in the URL is then "not in the list" and cleared like a deleted one.
 function matchesSearch(record, search) {
   const text = search.trim().toLowerCase();
   if (!text) return true;
@@ -53,6 +51,7 @@ function ProductStock() {
   const user = useSessionUser();
   const canAdjust = hasPermission(user, "stock.adjust");
   const noBranch = isScopedWithoutBranch(user);
+  const showCost = canViewCost(user);
 
   // Base data, loaded on mount. reload = retry, refreshBase = silent (a chosen product was deleted meanwhile).
   const {
@@ -63,6 +62,8 @@ function ProductStock() {
     reload,
     refresh: refreshBase,
   } = useLoadData(() => loadBaseData(canAdjust), [canAdjust]);
+  // Branch scope (Week 5): a scoped user's Select lists only his branch's warehouses (another one → 404): an id of
+  // another branch in the URL is then "not in the list" and cleared like a deleted one.
   const inventories = scopedWarehouses(user, baseData?.inventories ?? []);
   const branches = baseData?.branches ?? [];
   const products = baseData?.products ?? [];
@@ -206,7 +207,7 @@ function ProductStock() {
             inventoryId={activeId}
             onAdjust={canAdjust ? openEdit : null}
             onRemove={canAdjust ? setRecordToRemove : null}
-            showCost={canViewCost(user)}
+            showCost={showCost}
           />
         )}
       </>
@@ -237,23 +238,11 @@ function ProductStock() {
     <div>
       <PageHeader
         title="أرصدة المخزون"
-        subtitle={canViewCost(user) ? "كميات الأصناف وتكلفتها في كل مخزن" : "كميات الأصناف في كل مخزن"}
+        subtitle={showCost ? "كميات الأصناف وتكلفتها في كل مخزن" : "كميات الأصناف في كل مخزن"}
         action={renderAddButton()}
       />
 
-      {noInventories && noBranch && (
-        <Alert type="warning" className="mb-4">
-          {NO_BRANCH_TEXT}
-        </Alert>
-      )}
-      {noInventories && !noBranch && (
-        <Alert type="warning" className="mb-4">
-          لعرض أرصدة المخزون يجب إضافة مخزن أولاً.{" "}
-          <PageLink to="/inventories" className="font-medium text-primary underline hover:text-primary-hover" fallback={null}>
-            إضافة مخزن
-          </PageLink>
-        </Alert>
-      )}
+      {noInventories && <NoWarehouseAlert noBranch={noBranch} />}
       {successMessage && (
         <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
           {successMessage}
@@ -282,7 +271,7 @@ function ProductStock() {
           onClose={closeForm}
           onSaved={handleSaved}
           onRefreshLists={refreshBase}
-          showCost={canViewCost(user)}
+          showCost={showCost}
         />
       )}
 

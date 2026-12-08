@@ -1,11 +1,10 @@
-// Branch scope (Week 5 Task 4): a user without "branches.all" (and not the system administrator) works on
+// Branch scope (Week 5): a user without "branches.all" (and not the system administrator) works on
 // user.branchId only; the server already limits his lists and refuses another branch (403 / 404). Plain functions,
 // no React. For everyone else every function returns the full list / value: nothing changes.
 // The FULL GET /branch and GET /inventory lists stay loaded for names (old documents, tables): only the dropdown
 // OPTIONS are scoped.
 //
 // Usage:
-//   scopedBranches(user, branches)        → the branch options (his branch only)
 //   scopedWarehouses(user, inventories)   → the warehouse options (his branch's only)
 //   scopeFormLists(user, lists)           → { ...lists, branches, inventories } scoped: a NEW form then preselects his
 //                                           branch by itself (its "only branch" rule) and the branch Select is locked
@@ -14,7 +13,8 @@
 //   inScopeWarehouseId(user, inventories, id) → a warehouse id from a link, or "" when it is not his ("all")
 import { isBranchScoped } from "./permissions";
 
-export function scopedBranches(user, branches) {
+// The branch options (his branch only), for scopeFormLists.
+function scopedBranches(user, branches) {
   if (!isBranchScoped(user)) return branches;
   return branches.filter((branch) => branch.id === user?.branchId);
 }

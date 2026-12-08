@@ -63,7 +63,7 @@ export function formatAuditChanges(changes, { permissionLabels = null } = {}) {
     } else if (key === "password") {
       result.notes.push("تم تغيير كلمة المرور");
     } else if (key === "logo") {
-      result.notes.push("تم تغيير اللوجو");
+      result.notes.push("تم تغيير الشعار");
     } else if (key === "permissions" && change && typeof change === "object" && !isFromTo(change)) {
       result.permissions = {
         added: permissionItems(change.added, permissionLabels),

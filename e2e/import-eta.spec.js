@@ -3,12 +3,12 @@
 // session (setFakeSession mocks GET /auth/me) and EVERY other API call mocked (mockOtherApi: 404 unless mocked here).
 import { Buffer } from "node:buffer";
 import { test, expect, setFakeSession, FAKE_USER, API_URL } from "./helpers";
-import { ACCOUNTANT_USER, CORS, CUSTOMER, PRODUCT, mockGet, mockOtherApi } from "./permission-fixtures";
+import { ACCOUNTANT_USER, CORS, mockGet, openMocked } from "./permission-fixtures";
+import { CUSTOMER, PRODUCT, WAREHOUSE } from "./fake-records";
 
 test.use({ allowedConsoleErrors: [/status of (400|404)/] });
 
 const BRANCH = { id: "b1", code: "branch-1", name: "فرع القاهرة", address: null, createdAt: "2026-12-01T10:00:00.000Z" };
-const WAREHOUSE = { id: "w1", name: "مخزن العبور", branchId: "b1" };
 const XLSX = { name: "data.xlsx", mimeType: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", buffer: Buffer.from("PK fake") };
 const OK_PREVIEW = { ok: true, total: 3, valid: 3, errors: [] };
 const BAD_PREVIEW = {
@@ -20,13 +20,6 @@ const BAD_PREVIEW = {
 
 function badRequest(code, field, message) {
   return { statusCode: 400, message, error: "Bad Request", code, field };
-}
-
-async function open(page, path, mocks, user = FAKE_USER) {
-  await mockOtherApi(page);
-  await setFakeSession(page, user);
-  await mocks();
-  await page.goto(path);
 }
 
 // POST /import/<type>: records { dryRun, contentType, body } and answers the preview / the import (or `answer(dryRun)`).
@@ -50,7 +43,7 @@ const importButton = (page) => page.getByRole("button", { name: "استيراد"
 
 test.describe("import from Excel", () => {
   test("the menu item needs import.run: the system administrator sees it, a role without it doesn't", async ({ page }) => {
-    await open(page, "/", async () => {}, ACCOUNTANT_USER);
+    await openMocked(page, "/", async () => {}, ACCOUNTANT_USER);
     const nav = page.getByRole("navigation");
     await expect(nav.getByRole("link", { name: "الرئيسية" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "الاستيراد من Excel" })).toHaveCount(0);
@@ -65,7 +58,7 @@ test.describe("import from Excel", () => {
 
   test("client checks: no warehouse, a .csv, a 6 MB file → the texts, nothing sent", async ({ page }) => {
     let calls;
-    await open(page, "/import", async () => {
+    await openMocked(page, "/import", async () => {
       await mockGet(page, "/inventory", [WAREHOUSE]);
       await mockGet(page, "/branch", [BRANCH]);
       calls = await mockImport(page, "opening-stock", () => ({ json: { message: "ok", data: OK_PREVIEW } }));
@@ -91,7 +84,7 @@ test.describe("import from Excel", () => {
 
   test("opening stock: the preview is multipart with file + warehouseId and ?dryRun=true", async ({ page }) => {
     let calls;
-    await open(page, "/import", async () => {
+    await openMocked(page, "/import", async () => {
       await mockGet(page, "/inventory", [WAREHOUSE]);
       await mockGet(page, "/branch", [BRANCH]);
       calls = await mockImport(page, "opening-stock", () => ({ json: { message: "ok", data: OK_PREVIEW } }));
@@ -111,7 +104,7 @@ test.describe("import from Excel", () => {
   test("a preview with errors → the table; an ok one → استيراد + confirm → the success and the list link", async ({ page }) => {
     let calls;
     let previewAnswer = BAD_PREVIEW;
-    await open(page, "/import", async () => {
+    await openMocked(page, "/import", async () => {
       calls = await mockImport(page, "products", (dryRun) => ({
         status: dryRun ? 200 : 201,
         json: { message: "ok", data: dryRun ? previewAnswer : { type: "products", created: 3 } },
@@ -150,7 +143,7 @@ test.describe("import from Excel", () => {
   });
 
   test("a file error 400 → its Arabic text under the file box", async ({ page }) => {
-    await open(page, "/import", async () => {
+    await openMocked(page, "/import", async () => {
       await mockImport(page, "products", () => ({
         status: 400,
         json: badRequest("BAD_REQUEST", "file", "The file has no data rows"),
@@ -163,7 +156,7 @@ test.describe("import from Excel", () => {
 
   test("تحميل القالب → GET /import/templates/products and a download", async ({ page }) => {
     const requested = [];
-    await open(page, "/import", async () => {
+    await openMocked(page, "/import", async () => {
       await page.route(
         (url) => url.origin === API_URL && url.pathname === "/import/templates/products",
         (route) => {
@@ -184,7 +177,7 @@ test.describe("ETA fields", () => {
   // /customer: GET = the list; POST / PATCH bodies recorded, answered with `answer` (default 200).
   async function openCustomers(page, customers, answer) {
     const bodies = [];
-    await open(page, "/customers", async () => {
+    await openMocked(page, "/customers", async () => {
       await page.route(
         (url) => url.origin === API_URL && url.pathname.startsWith("/customer"),
         (route) => {
@@ -242,7 +235,7 @@ test.describe("ETA fields", () => {
 
   test("product edit: نوع كود الصنف GS1 is sent", async ({ page }) => {
     const bodies = [];
-    await open(page, "/products", async () => {
+    await openMocked(page, "/products", async () => {
       await mockGet(page, "/categories", [PRODUCT.category]);
       await mockGet(page, "/item-unit", [PRODUCT.primaryItemUnit]);
       await mockGet(page, "/products/p1", { ...PRODUCT, units: [] });
@@ -270,7 +263,7 @@ test.describe("ETA fields", () => {
 });
 
 test("branch delete refused (400 BAD_REQUEST field id) → the Arabic text", async ({ page }) => {
-  await open(page, "/branches", async () => {
+  await openMocked(page, "/branches", async () => {
     await mockGet(page, "/accounts/cash", []);
     await page.route(
       (url) => url.origin === API_URL && url.pathname.startsWith("/branch"),

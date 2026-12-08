@@ -1,55 +1,18 @@
 // Week 5 (Prompt 44): BRANCH SCOPE. A user without "branches.all" (and not the system administrator) works on
 // user.branchId only (FRONTEND_WEEK5_READ_FIRST PART 4): his branch locked + preselected on the forms, his warehouses
 // only, no branch filter on the lists, a transfer of another branch read only, FORBIDDEN texts under the field.
-// Mocked tests: fake sessions + every API call mocked (permission-fixtures.js). One real-API test at the end: another
-// branch's sales invoice opened by URL = the not-found state.
-import {
-  test,
-  expect,
-  setFakeSession,
-  setSession,
-  FAKE_USER,
-  API_URL,
-  API_DOWN_MESSAGE,
-  allowConsoleErrorOnce,
-  apiLogin,
-  createByApi,
-  deleteByTag,
-  isApiUp,
-  randomTag,
-} from "./helpers";
-import { CORS, CUSTOMER, PRODUCT, PRODUCT_UNITS, SALES_USER, mockGet, mockOtherApi } from "./permission-fixtures";
+// Mocked tests: fake sessions + every API call mocked (permission-fixtures.js). The real-API test (another branch's
+// sales invoice opened by URL = the not-found state): branch-scope-real.spec.js.
+import { test, expect, setFakeSession, FAKE_USER, API_URL, allowConsoleErrorOnce } from "./helpers";
+import { CORS, SALES_USER, STOREKEEPER_USER, mockGet, mockOtherApi } from "./permission-fixtures";
+import { AUDIT_FIELDS, CUSTOMER, EGP, PRODUCT, PRODUCT_UNITS } from "./fake-records";
 
 const B1 = { id: "b1", code: "branch-1", name: "فرع القاهرة", cashAccountId: null };
 const B2 = { id: "b2", code: "branch-2", name: "فرع الإسكندرية", cashAccountId: null };
 const W1 = { id: "w1", name: "مخزن العبور", branchId: "b1" };
 const W1B = { id: "w1b", name: "مخزن مدينة نصر", branchId: "b1" };
 const W2 = { id: "w2", name: "مخزن سموحة", branchId: "b2" };
-const EGP = { id: "cur1", code: "EGP", name: "جنيه مصري", symbol: "ج.م", isDefault: true };
-const AUDIT_FIELDS = {
-  createdAt: "2026-12-01T10:00:00.000Z",
-  updatedAt: "2026-12-01T10:00:00.000Z",
-  createdByUser: { id: "u1", username: "admin" },
-};
 const EMPTY_PAGE = { items: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } };
-
-// أمين مخزن of branch b1 (../backend/doc/week5/00-overview.txt "The default roles", 8 keys).
-const STOREKEEPER_USER = {
-  id: "e2e-storekeeper",
-  username: "e2e-storekeeper",
-  branchId: "b1",
-  role: { id: "role-storekeeper", name: "أمين مخزن", isSuperAdmin: false },
-  permissions: [
-    "products.view",
-    "stock-counts.create",
-    "stock-counts.post",
-    "stock-counts.view",
-    "stock-transfers.create",
-    "stock-transfers.post",
-    "stock-transfers.view",
-    "stock.view",
-  ],
-};
 
 // A custom role with manual entries but without branches.all.
 const BRANCH_ACCOUNTANT_USER = {
@@ -307,43 +270,4 @@ test.describe("the system administrator (not scoped)", () => {
     await expect(page.getByRole("heading", { name: "تحويل مخزني جديد" })).toBeVisible();
     expect(await optionValues(page.getByLabel("من مخزن"))).toEqual(["w1", "w1b", "w2"]);
   });
-});
-
-// Real backend: a بياع of a NEW test branch opens an existing sales invoice (necessarily of another branch) by URL.
-test("real API: another branch's sales invoice opened by a scoped user = the not-found state", async ({
-  page,
-  request,
-}) => {
-  test.skip(!(await isApiUp(request)), API_DOWN_MESSAGE);
-  const tag = randomTag();
-  const admin = await apiLogin(request);
-  const headers = { Authorization: `Bearer ${admin.access_token}` };
-
-  const listResponse = await request.get(`${API_URL}/sales-invoices`, { headers, params: { page: 1, pageSize: 1 } });
-  const invoice = (await listResponse.json()).data.items[0];
-  test.skip(!invoice, "No sales invoice exists in the database (run npm run seed:demo)");
-
-  const branch = await createByApi(request, admin.access_token, "/branch", { name: `فرع نطاق ${tag}`, address: "عنوان" });
-  const username = `scope.${tag}`.toLowerCase();
-  const password = "Scope@123";
-  const user = await createByApi(request, admin.access_token, "/users", {
-    username,
-    password,
-    roleId: "role-sales",
-    branchId: branch.id,
-  });
-  try {
-    const session = await apiLogin(request, username, password);
-    expect(session.user.branchId).toBe(branch.id);
-    await setSession(page, session.access_token, session.user);
-    // The 404 of GET /sales-invoices/:id (twice: the dev StrictMode loads twice on the first render).
-    allowConsoleErrorOnce(page, /status of 404/);
-    allowConsoleErrorOnce(page, /status of 404/);
-    await page.goto(`/sales-invoices/${invoice.id}`);
-    await expect(page.getByText("فاتورة البيع غير موجودة أو محذوفة")).toBeVisible();
-    await expect(page.getByRole("link", { name: "العودة إلى فواتير البيع" })).toBeVisible();
-  } finally {
-    await request.delete(`${API_URL}/users/${user.id}`, { headers });
-    await deleteByTag(request, admin.access_token, "/branch", tag);
-  }
 });

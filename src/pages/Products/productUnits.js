@@ -1,4 +1,4 @@
-// Plain helpers of the product units form (components/ProductUnitsModal): the starting values, the factor check and
+// Plain helpers of the product units form (components/ProductUnitsModal): the starting values, the client checks and
 // the server field errors that have their own text. No React, no API calls (productsApi.js builds the body).
 import { validateMoney } from "../../utils/money";
 
@@ -22,6 +22,17 @@ export function getFactorError(text) {
   if (error) return error;
   if (Number(text) <= 0) return "العدد يجب أن يكون أكبر من صفر";
   return "";
+}
+
+// The client checks before saving → { field: "Arabic error" } (empty = valid). On edit the unit can't change.
+export function validateUnitForm(form, isEdit) {
+  const errors = {};
+  if (!isEdit && !form.itemUnitId) errors.itemUnitId = "الوحدة مطلوبة";
+  const factorError = getFactorError(form.factor);
+  if (factorError) errors.factor = factorError;
+  const priceError = validateMoney(form.retailPrice, { min: 0, ...DECIMALS });
+  if (priceError) errors.retailPrice = priceError;
+  return errors;
 }
 
 // Starting values: the row's data on edit, empty on add. Numbers are kept as typed text.

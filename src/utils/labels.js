@@ -95,7 +95,7 @@ const MOVEMENT_REASONS_AR = {
 };
 
 // Reason of a stock movement for the screen: formatReason("جرد") → "جرد" | empty → "-".
-export function formatReason(reason) {
+function formatReason(reason) {
   if (!reason) return "-";
   return MOVEMENT_REASONS_AR[reason] ?? reason;
 }

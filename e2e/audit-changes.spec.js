@@ -65,7 +65,7 @@ test('"lines", "password", "logo", "countedLines", "reason", "rows" → their se
   expect(result.notes).toEqual([
     "عدد البنود: 1 ← 2 (البنود اتبدلت)",
     "تم تغيير كلمة المرور",
-    "تم تغيير اللوجو",
+    "تم تغيير الشعار",
     "تم إدخال عدد 3 بنود",
     "السبب: جرد",
     "عدد الصفوف: 12",

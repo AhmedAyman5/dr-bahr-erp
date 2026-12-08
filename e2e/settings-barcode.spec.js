@@ -4,17 +4,8 @@
 // The 413 text is a unit check in errors.spec.js.
 import { Buffer } from "node:buffer";
 import { test, expect, setFakeSession, FAKE_USER, API_URL } from "./helpers";
-import {
-  CORS,
-  CUSTOMER,
-  PRODUCT,
-  SALES_USER,
-  SUPPLIER,
-  mockGet,
-  mockOtherApi,
-  mockStatus,
-  salesInvoice,
-} from "./permission-fixtures";
+import { CORS, SALES_USER, mockGet, mockStatus, openMocked } from "./permission-fixtures";
+import { BRANCH, CUSTOMER, EGP, PRODUCT, SUPPLIER, WAREHOUSE, salesInvoice } from "./fake-records";
 
 test.use({ allowedConsoleErrors: [/status of (400|404|409|500)/] });
 
@@ -34,9 +25,6 @@ const SETTINGS = {
   updatedAt: "2026-12-06T03:45:26.710Z",
   updatedBy: "u1",
 };
-const BRANCH = { id: "b1", code: "branch-1", name: "فرع القاهرة" };
-const WAREHOUSE = { id: "w1", name: "مخزن العبور", branchId: "b1" };
-const EGP = { id: "cur1", code: "EGP", name: "جنيه مصري", symbol: "ج.م", isDefault: true };
 // p1's units: piece (primary) + a carton of 12 WITHOUT its own retail price (→ the piece's 15 × 12 = 180).
 const UNITS = [
   { id: null, productId: "p1", itemUnitId: "unit1", itemUnit: { id: "unit1", name: "قطعة" }, factor: "1", isPrimary: true, barcode: null, retailPrice: "15" },
@@ -71,13 +59,6 @@ function recordRequests(page) {
   return requests;
 }
 
-async function open(page, path, mocks, user = FAKE_USER) {
-  await mockOtherApi(page);
-  await setFakeSession(page, user);
-  await mocks();
-  await page.goto(path);
-}
-
 async function mockSalesFormLists(page, settingsStatus = 200) {
   await mockGet(page, "/customer", [CUSTOMER]);
   await mockGet(page, "/branch", [BRANCH]);
@@ -106,7 +87,7 @@ test.describe("company settings", () => {
   // The PATCH bodies the page sent; the answer = the row with those changes.
   async function openSettings(page, patchAnswer) {
     const bodies = [];
-    await open(page, "/settings", async () => {
+    await openMocked(page, "/settings", async () => {
       await page.route(
         (url) => url.origin === API_URL && url.pathname === "/settings",
         async (route) => {
@@ -144,7 +125,7 @@ test.describe("company settings", () => {
       status: 400,
       json: { statusCode: 400, message: "logo must be a PNG or JPEG data URL up to 500KB", error: "Bad Request", code: "BAD_REQUEST", field: "logo" },
     });
-    const logoError = "اللوجو لازم يكون صورة PNG أو JPEG حجمها أقل من 500 كيلوبايت";
+    const logoError = "الشعار لازم يكون صورة PNG أو JPEG حجمها أقل من 500 كيلوبايت";
     const fileInput = page.locator('input[type="file"]');
     await fileInput.setInputFiles({ name: "big.png", mimeType: "image/png", buffer: Buffer.alloc(600 * 1024) });
     await expect(page.getByText(logoError)).toBeVisible();
@@ -164,7 +145,7 @@ test.describe("company settings", () => {
   });
 
   test("the menu item: shown for the system administrator, hidden for a بياع", async ({ page }) => {
-    await open(page, "/", async () => {}, SALES_USER);
+    await openMocked(page, "/", async () => {}, SALES_USER);
     const nav = page.getByRole("navigation");
     await expect(nav.getByRole("link", { name: "الرئيسية" })).toBeVisible();
     await expect(nav.getByRole("link", { name: "إعدادات الشركة" })).toHaveCount(0);
@@ -177,7 +158,7 @@ test.describe("company settings", () => {
 
 test.describe("default tax of a new form", () => {
   test("settings 14 → a NEW sales invoice starts with 14 and has no unsaved changes", async ({ page }) => {
-    await open(page, "/sales-invoices/new", () => mockSalesFormLists(page));
+    await openMocked(page, "/sales-invoices/new", () => mockSalesFormLists(page));
     await expect(page.getByLabel("نسبة الضريبة %")).toHaveValue("14");
     await page.getByRole("link", { name: "فواتير البيع" }).first().click();
     await expect(page).toHaveURL(/\/sales-invoices$/);
@@ -185,7 +166,7 @@ test.describe("default tax of a new form", () => {
   });
 
   test("editing an invoice keeps its own tax", async ({ page }) => {
-    await open(page, "/sales-invoices/si1/edit", async () => {
+    await openMocked(page, "/sales-invoices/si1/edit", async () => {
       await mockSalesFormLists(page);
       await mockGet(page, "/sales-invoices/si1", { ...salesInvoice("DRAFT"), taxPercent: "5" });
     });
@@ -194,7 +175,7 @@ test.describe("default tax of a new form", () => {
   });
 
   test("the settings can't be read (500) → a new form starts with 0", async ({ page }) => {
-    await open(page, "/sales-invoices/new", () => mockSalesFormLists(page, 500));
+    await openMocked(page, "/sales-invoices/new", () => mockSalesFormLists(page, 500));
     await expect(page.getByLabel("نسبة الضريبة %")).toHaveValue("0");
     await expect(page.getByLabel("الكمية — البند 1")).toBeVisible();
   });
@@ -203,7 +184,7 @@ test.describe("default tax of a new form", () => {
 test.describe("barcode scan box", () => {
   test("sales invoice: carton = retail × 12, piece = the retail price, the same scan twice = quantity 2", async ({ page }) => {
     const requests = recordRequests(page);
-    await open(page, "/sales-invoices/new", async () => {
+    await openMocked(page, "/sales-invoices/new", async () => {
       await mockSalesFormLists(page);
       await mockBarcodes(page);
     });
@@ -242,7 +223,7 @@ test.describe("barcode scan box", () => {
   });
 
   test("purchase invoice: the line gets the product + unit, the price stays empty", async ({ page }) => {
-    await open(page, "/purchase-invoices/new", async () => {
+    await openMocked(page, "/purchase-invoices/new", async () => {
       await mockGet(page, "/supplier", [SUPPLIER]);
       await mockGet(page, "/branch", [BRANCH]);
       await mockGet(page, "/inventory", [WAREHOUSE]);
@@ -263,7 +244,7 @@ test.describe("barcode scan box", () => {
 });
 
 test("product form: a barcode used by another product's unit (409) → under الباركود with the place", async ({ page }) => {
-  await open(page, "/products", async () => {
+  await openMocked(page, "/products", async () => {
     await mockGet(page, "/categories", [{ id: "cat1", name: "تصنيف" }]);
     await mockGet(page, "/item-unit", [{ id: "unit1", name: "قطعة" }]);
     // Only the POST answers 409; the GET (registered after it: the newest route wins) stays the list.

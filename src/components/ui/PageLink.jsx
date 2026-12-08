@@ -12,7 +12,7 @@ import { Link } from "react-router-dom";
 import useSessionUser from "../../hooks/useSessionUser";
 import { canOpenPage } from "../../routes/pagePermissions";
 
-export const PAGE_LINK_CLASSES =
+const PAGE_LINK_CLASSES =
   "rounded font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40";
 
 function PageLink({ to, children, className = PAGE_LINK_CLASSES, textClassName, dir, title, fallback, ...rest }) {

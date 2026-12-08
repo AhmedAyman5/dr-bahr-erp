@@ -4,7 +4,6 @@
 //
 // Usage:
 //   hasPermission(user, "sales-invoices.post")                  → show the "ترحيل" button?
-//   hasAnyPermission(user, ["receipt-vouchers.create", "payment-vouchers.create"])
 //   isBranchScoped(user)  → true = the user works on user.branchId only
 //   canViewCost(user)     → false = the server leaves the cost fields out: hide those columns
 //
@@ -15,10 +14,6 @@
 export function hasPermission(user, key) {
   if (user?.role?.isSuperAdmin === true) return true;
   return Array.isArray(user?.permissions) && user.permissions.includes(key);
-}
-
-export function hasAnyPermission(user, keys) {
-  return keys.some((key) => hasPermission(user, key));
 }
 
 // Without "branches.all" the server limits documents, vouchers, entries and stock to the user's branch.

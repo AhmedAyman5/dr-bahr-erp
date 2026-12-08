@@ -6,7 +6,6 @@
 import {
   test,
   expect,
-  setFakeSession,
   setSession,
   FAKE_USER,
   API_URL,
@@ -16,37 +15,19 @@ import {
   isApiUp,
   randomTag,
 } from "./helpers";
+import { SALES_USER, STOREKEEPER_USER, VIEWER_USER, mockGet, openMocked } from "./permission-fixtures";
 import {
+  AUDIT_FIELDS,
   CUSTOMER,
+  EGP,
   ITEM_CARD,
   PRODUCT,
   PRODUCT_UNITS,
-  SALES_USER,
-  VIEWER_USER,
   mockDetailsLists,
-  mockGet,
   mockItemCardLists,
-  mockOtherApi,
   purchaseInvoice,
   salesInvoice,
-} from "./permission-fixtures";
-
-const STOREKEEPER_USER = {
-  id: "e2e-storekeeper",
-  username: "e2e-storekeeper",
-  branchId: "b1",
-  role: { id: "role-storekeeper", name: "أمين مخزن", isSuperAdmin: false },
-  permissions: [
-    "products.view",
-    "stock-counts.create",
-    "stock-counts.post",
-    "stock-counts.view",
-    "stock-transfers.create",
-    "stock-transfers.post",
-    "stock-transfers.view",
-    "stock.view",
-  ],
-};
+} from "./fake-records";
 
 // The backend's stripCost (doc/week5/00-overview.txt "Hidden cost fields").
 const COST_KEYS = ["costPrice", "unitCost", "totalCost", "avgCostAfter", "avgCost", "stockUnitCost", "lineCost", "grossProfit"];
@@ -66,7 +47,6 @@ const answerFor = (user, adminAnswer) => (user === FAKE_USER ? adminAnswer : str
 const LINE_PRODUCT = { id: "p1", code: PRODUCT.code, name: PRODUCT.name, itemType: "STOCK" };
 const UNIT = { id: "unit1", name: "قطعة" };
 const BRANCH_2 = { id: "b2", name: "فرع الإسكندرية" };
-const AUDIT = { createdAt: "2026-12-01T10:00:00.000Z", updatedAt: "2026-12-01T10:00:00.000Z", createdByUser: { id: "u1", username: "admin" } };
 
 const SALES_INVOICE = {
   ...salesInvoice("POSTED"),
@@ -103,14 +83,14 @@ const TRANSFER = {
   notes: null, totalCost: "125.5",
   lines: [{ id: "stl1", productId: "p1", product: LINE_PRODUCT, itemUnitId: "unit1", itemUnit: UNIT, unitFactor: "1",
     quantity: "10", baseQuantity: "10", unitCost: "12.55", notes: null }],
-  ...AUDIT,
+  ...AUDIT_FIELDS,
 };
 const COUNT = {
   id: "sc1", code: "SC-2026-000001", status: "POSTED", countDate: "2026-12-01T00:00:00.000Z", warehouseId: "w1",
   warehouse: { id: "w1", name: "مخزن العبور", branch: { id: "b1", name: "فرع القاهرة" } }, notes: null,
   lines: [{ id: "scl1", productId: "p1", product: { id: "p1", code: PRODUCT.code, name: PRODUCT.name },
     systemQuantity: "10", countedQuantity: "8", difference: "-2", unitCost: "12.55" }],
-  ...AUDIT,
+  ...AUDIT_FIELDS,
 };
 const STOCK_ROWS = [{ id: "row1", productId: "p1", inventoryId: "w1", quantity: "50", costPrice: "12.3456", product: PRODUCT }];
 
@@ -123,19 +103,12 @@ async function expectNoCost(page, texts) {
   await expect(main.getByRole("cell", { name: "0.00", exact: true })).toHaveCount(0);
 }
 
-async function open(page, user, path, mocks) {
-  await mockOtherApi(page);
-  await setFakeSession(page, user);
-  await mocks();
-  await page.goto(path);
-}
-
 for (const [name, user] of [["بياع", SALES_USER], ["admin", FAKE_USER]]) {
   test(`${name}: POSTED sales invoice details`, async ({ page }) => {
-    await open(page, user, "/sales-invoices/si1", async () => {
+    await openMocked(page, "/sales-invoices/si1", async () => {
       await mockDetailsLists(page);
       await mockGet(page, "/sales-invoices/si1", answerFor(user, SALES_INVOICE));
-    });
+    }, user);
     await expect(page.getByRole("heading", { name: /فاتورة بيع SI-2026-000001/ })).toBeVisible();
     await expect(page.getByRole("cell", { name: new RegExp(PRODUCT.name) })).toBeVisible();
     await expect(page.getByText("1,000.00").first()).toBeVisible();
@@ -148,15 +121,15 @@ for (const [name, user] of [["بياع", SALES_USER], ["admin", FAKE_USER]]) {
   });
 
   test(`${name}: new sales invoice form, the stock hint`, async ({ page }) => {
-    await open(page, user, "/sales-invoices/new", async () => {
+    await openMocked(page, "/sales-invoices/new", async () => {
       await mockGet(page, "/customer", [CUSTOMER]);
       await mockGet(page, "/branch", [{ id: "b1", code: "branch-1", name: "فرع القاهرة" }]);
       await mockGet(page, "/inventory", [{ id: "w1", name: "مخزن العبور", branchId: "b1" }]);
       await mockGet(page, "/products", [PRODUCT]);
-      await mockGet(page, "/currency", [{ id: "cur1", code: "EGP", name: "جنيه مصري", symbol: "ج.م", isDefault: true }]);
+      await mockGet(page, "/currency", [EGP]);
       await mockGet(page, "/products/p1/units", PRODUCT_UNITS);
       await mockGet(page, "/product-inventory/inventory/w1", answerFor(user, STOCK_ROWS));
-    });
+    }, user);
     await expect(page.getByLabel("المخزن")).toHaveValue("w1");
     await page.getByRole("combobox", { name: "الصنف — البند 1" }).fill(PRODUCT.name);
     await page.getByRole("listbox").getByRole("option", { name: new RegExp(PRODUCT.name) }).click();
@@ -168,10 +141,10 @@ for (const [name, user] of [["بياع", SALES_USER], ["admin", FAKE_USER]]) {
 
 for (const [name, user] of [["عرض فقط", VIEWER_USER], ["admin", FAKE_USER]]) {
   test(`${name}: POSTED purchase invoice details`, async ({ page }) => {
-    await open(page, user, "/purchase-invoices/pi1", async () => {
+    await openMocked(page, "/purchase-invoices/pi1", async () => {
       await mockDetailsLists(page);
       await mockGet(page, "/purchase-invoices/pi1", answerFor(user, PURCHASE_INVOICE));
-    });
+    }, user);
     await expect(page.getByRole("heading", { name: /PI-2026-000001/ })).toBeVisible();
     await expect(page.getByRole("cell", { name: new RegExp(PRODUCT.name) })).toBeVisible();
     await expect(page.getByRole("cell", { name: "1,000.00", exact: true })).toBeVisible();
@@ -188,10 +161,10 @@ for (const [name, user] of [["أمين مخزن", STOREKEEPER_USER], ["admin", F
   const isAdmin = user === FAKE_USER;
 
   test(`${name}: item card`, async ({ page }) => {
-    await open(page, user, "/item-card?product=p1&inventory=w1", async () => {
+    await openMocked(page, "/item-card?product=p1&inventory=w1", async () => {
       await mockItemCardLists(page);
       await mockGet(page, "/stock-movements/item-card", answerFor(user, CARD));
-    });
+    }, user);
     await expect(page.getByRole("group", { name: "الرصيد الحالي" })).toBeVisible();
     await expect(page.getByRole("cell", { name: "PI-2026-000001" })).toBeVisible();
     const costTexts = ["متوسط التكلفة", "قيمة المخزون", "تكلفة القطعة", "المتوسط بعدها", "12.75", "62.50"];
@@ -200,22 +173,22 @@ for (const [name, user] of [["أمين مخزن", STOREKEEPER_USER], ["admin", F
   });
 
   test(`${name}: stock movements`, async ({ page }) => {
-    await open(page, user, "/stock-movements", async () => {
+    await openMocked(page, "/stock-movements", async () => {
       await mockGet(page, "/products", [PRODUCT]);
       await mockGet(page, "/inventory", [{ id: "w1", name: "مخزن العبور", branchId: "b1" }]);
       await mockGet(page, "/branch", [{ id: "b1", code: "branch-1", name: "فرع القاهرة" }]);
       await mockGet(page, "/stock-movements", answerFor(user, MOVEMENTS));
-    });
+    }, user);
     await expect(page.getByRole("cell", { name: "+10" })).toBeVisible();
     if (isAdmin) await expect(page.getByText("× 12.50 = 125.00")).toBeVisible();
     else await expectNoCost(page, ["×", "12.50", "125.00"]);
   });
 
   test(`${name}: POSTED transfer details`, async ({ page }) => {
-    await open(page, user, "/stock-transfers/st1", async () => {
+    await openMocked(page, "/stock-transfers/st1", async () => {
       await mockDetailsLists(page);
       await mockGet(page, "/stock-transfers/st1", answerFor(user, TRANSFER));
-    });
+    }, user);
     await expect(page.getByRole("heading", { name: /ST-2026-000001/ })).toBeVisible();
     await expect(page.getByRole("cell", { name: new RegExp(PRODUCT.name) })).toBeVisible();
     const costTexts = ["قيمة التحويل", "تكلفة القطعة", "125.50", "12.55"];
@@ -224,24 +197,24 @@ for (const [name, user] of [["أمين مخزن", STOREKEEPER_USER], ["admin", F
   });
 
   test(`${name}: POSTED transfers list`, async ({ page }) => {
-    await open(page, user, "/stock-transfers", async () => {
+    await openMocked(page, "/stock-transfers", async () => {
       await mockGet(page, "/inventory", [{ id: "w1", name: "مخزن العبور", branchId: "b1" }]);
       await mockGet(page, "/branch", [{ id: "b1", code: "branch-1", name: "فرع القاهرة" }]);
-      await mockGet(page, "/currency", [{ id: "cur1", code: "EGP", name: "جنيه مصري", symbol: "ج.م", isDefault: true }]);
+      await mockGet(page, "/currency", [EGP]);
       const row = { ...TRANSFER, lines: undefined, _count: { lines: 1 } };
       await mockGet(page, "/stock-transfers", answerFor(user, { items: [row], meta: MOVEMENTS.meta }));
-    });
+    }, user);
     await expect(page.getByRole("link", { name: "ST-2026-000001", exact: true })).toBeVisible();
     if (isAdmin) await expect(page.getByRole("columnheader", { name: "قيمة التحويل" })).toBeVisible();
     else await expectNoCost(page, ["قيمة التحويل", "125.50"]);
   });
 
   test(`${name}: POSTED count result`, async ({ page }) => {
-    await open(page, user, "/stock-counts/sc1", async () => {
+    await openMocked(page, "/stock-counts/sc1", async () => {
       await mockGet(page, "/products", [PRODUCT]);
-      await mockGet(page, "/currency", [{ id: "cur1", code: "EGP", name: "جنيه مصري", symbol: "ج.م", isDefault: true }]);
+      await mockGet(page, "/currency", [EGP]);
       await mockGet(page, "/stock-counts/sc1", answerFor(user, COUNT));
-    });
+    }, user);
     await expect(page.getByRole("heading", { name: "نتيجة الجرد" })).toBeVisible();
     await expect(page.getByRole("cell", { name: new RegExp(PRODUCT.code) })).toBeVisible();
     if (isAdmin) await expect(page.getByRole("columnheader", { name: "تكلفة القطعة" })).toBeVisible();
@@ -249,12 +222,12 @@ for (const [name, user] of [["أمين مخزن", STOREKEEPER_USER], ["admin", F
   });
 
   test(`${name}: warehouse stock`, async ({ page }) => {
-    await open(page, user, "/stock?inventory=w1", async () => {
+    await openMocked(page, "/stock?inventory=w1", async () => {
       await mockGet(page, "/inventory", [{ id: "w1", name: "مخزن العبور", branchId: "b1" }]);
       await mockGet(page, "/branch", [{ id: "b1", code: "branch-1", name: "فرع القاهرة" }]);
       await mockGet(page, "/products", [PRODUCT]);
       await mockGet(page, "/product-inventory/inventory/w1", answerFor(user, STOCK_ROWS));
-    });
+    }, user);
     await expect(page.getByRole("cell", { name: PRODUCT.code })).toBeVisible();
     if (isAdmin) await expect(page.getByRole("columnheader", { name: "متوسط التكلفة" })).toBeVisible();
     else await expectNoCost(page, ["متوسط التكلفة", "12.3456", "وتكلفتها"]);
