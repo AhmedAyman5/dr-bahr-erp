@@ -5,7 +5,7 @@
 // grossProfit / grossMargin (absent), like the backend's CostFieldsInterceptor.
 import { readFile } from "node:fs/promises";
 import { test, expect, FAKE_USER, API_URL } from "./helpers";
-import { NO_PAGE_PERMISSION } from "./session-helpers";
+import { NO_PAGE_PERMISSION, openAllSidebarGroups } from "./session-helpers";
 import { CORS, SALES_USER, mockGet, openMocked } from "./permission-fixtures";
 import { BRANCH } from "./fake-records";
 import { monthStartDay, todayDay } from "../src/utils/dates.js";
@@ -152,6 +152,7 @@ test("system administrator: defaults (this month, by product), cost + total row,
   page,
 }) => {
   const requests = recordReportRequests(page);
+  await openAllSidebarGroups(page);
   await openTradeReport(page, "/", FAKE_USER);
   await page.getByRole("navigation").getByRole("link", { name: "تقرير المبيعات" }).click();
   await expect(page.getByRole("heading", { name: "تقرير المبيعات والأرباح" })).toBeVisible();
@@ -279,6 +280,7 @@ test("purchases (admin): by supplier, 6 groupings without المستخدم, no c
 });
 
 test("بياع: no sales report link, and /reports/sales by URL is refused", async ({ page }) => {
+  await openAllSidebarGroups(page);
   await openMocked(page, "/", async () => {}, SALES_USER);
   const nav = page.getByRole("navigation");
   await expect(nav.getByRole("link", { name: "الرئيسية" })).toBeVisible();

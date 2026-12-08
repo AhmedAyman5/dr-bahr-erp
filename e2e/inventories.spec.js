@@ -18,6 +18,7 @@ import {
   API_URL,
   API_DOWN_MESSAGE,
 } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 // The table row that contains this text.
 function rowWith(page, text) {
@@ -67,6 +68,7 @@ test.describe("with backend", () => {
   });
 
   test("opens from the Sidebar link (between الفروع and التصنيفات) with no console errors", async ({ page }) => {
+    await openAllSidebarGroups(page);
     await page.goto("/");
     const nav = page.getByRole("navigation");
     await expect(nav.getByRole("link")).toContainText(["الفروع", "المخازن", "التصنيفات", "الوحدات"]);

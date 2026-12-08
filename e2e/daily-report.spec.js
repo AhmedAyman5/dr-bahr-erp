@@ -4,7 +4,7 @@
 // CostFieldsInterceptor.
 import { readFile } from "node:fs/promises";
 import { test, expect, FAKE_USER, API_URL } from "./helpers";
-import { NO_PAGE_PERMISSION } from "./session-helpers";
+import { NO_PAGE_PERMISSION, openAllSidebarGroups } from "./session-helpers";
 import { CORS, SALES_USER, mockGet, openMocked } from "./permission-fixtures";
 import { BRANCH } from "./fake-records";
 import { addDaysToDay, todayDay } from "../src/utils/dates.js";
@@ -117,6 +117,7 @@ test("system administrator: today first, the cards / profit / cash / credit / do
 }) => {
   const requests = recordRequests(page);
   const today = todayDay();
+  await openAllSidebarGroups(page);
   await openDailyReport(page, "/", FAKE_USER);
   const nav = page.getByRole("navigation");
   // The first item of التقارير.
@@ -225,6 +226,7 @@ test("a scoped user (reports.daily only, branch b1): the branch locked, no branc
 });
 
 test("بياع: no daily report link, and /reports/daily by URL is refused", async ({ page }) => {
+  await openAllSidebarGroups(page);
   await openMocked(page, "/", async () => {}, SALES_USER);
   const nav = page.getByRole("navigation");
   await expect(nav.getByRole("link", { name: "الرئيسية" })).toBeVisible();

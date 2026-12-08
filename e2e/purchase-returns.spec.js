@@ -36,6 +36,7 @@ import {
   addDays,
   typedDate,
 } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 const RETURN_CODE = /PR-\d{4}-\d{6}/;
 // The details page of a saved return (never /purchase-returns/new).
@@ -265,16 +266,17 @@ test.describe("with backend", () => {
 
     // The permanent supplier has older test returns: the rows counted are this test's only.
     await showOnlyOwnDocuments(page, "/purchase-returns", tagText());
+    await openAllSidebarGroups(page);
     await page.goto("/");
     const nav = page.getByRole("navigation");
-    // After فواتير الشراء in the المشتريات group.
-    await expect(nav.getByRole("link")).toContainText(["عروض أسعار الشراء", "فواتير الشراء", "مرتجعات الشراء"]);
+    // After عروض أسعار الشراء in the المشتريات group.
+    await expect(nav.getByRole("link")).toContainText(["فواتير الشراء", "عروض أسعار الشراء", "مرتجعات الشراء"]);
     await nav.getByRole("link", { name: "مرتجعات الشراء" }).click();
     await expect(page).toHaveURL(/\/purchase-returns$/);
     await expect(page.getByRole("heading", { name: "مرتجعات الشراء" })).toBeVisible();
     await expect(page.getByText("البضاعة المرتجعة للموردين — الترحيل يُخرج الكميات من المخزن")).toBeVisible();
-    // No search box: the API has none.
-    await expect(page.getByRole("searchbox")).toHaveCount(0);
+    // No search box on the page: the API has none (the Sidebar's "ابحث عن صفحة" is outside <main>).
+    await expect(page.locator("main").getByRole("searchbox")).toHaveCount(0);
 
     await pickSearchOption(page, page.getByRole("combobox", { name: "المورد" }), supplier.name, new RegExp(supplier.name));
     await expect(bodyRows(page)).toHaveCount(2);

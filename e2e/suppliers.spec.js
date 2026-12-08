@@ -21,6 +21,7 @@ import {
   API_URL,
   API_DOWN_MESSAGE,
 } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 // Column order in the table. Stacked (StackedCell, so the table fits without scrolling):
 // the contact person under the name; "الهاتف / البريد" = the phone with the email under it ("-" when both are empty).
@@ -64,6 +65,7 @@ test.describe("with backend", () => {
   });
 
   test("opens from the Sidebar link with no console errors", async ({ page }) => {
+    await openAllSidebarGroups(page);
     await page.goto("/");
     await page.getByRole("navigation").getByRole("link", { name: "الموردين" }).click();
 

@@ -13,6 +13,7 @@ import {
   createUserByApi,
   deleteUserByApi,
   loginThroughPage,
+  openAllSidebarGroups,
 } from "./session-helpers";
 
 const PASSWORD = "Roles@123";
@@ -60,6 +61,7 @@ test.describe("with backend: each default role logs in and sees exactly its page
         ...(scoped ? { branchId: branch.id } : {}),
       });
 
+      await openAllSidebarGroups(page);
       await loginThroughPage(page, username, PASSWORD);
       await expect(page.getByRole("banner")).toContainText(role.name);
 

@@ -13,6 +13,7 @@ import {
   WEEK4_PAGES,
   WEEK5_PAGES,
 } from "./helpers";
+import { mockOtherApi } from "./permission-fixtures";
 
 const STORAGE_KEY = "ui.fontSize";
 
@@ -53,6 +54,7 @@ test("default is متوسط (16px): nothing saved, the menu marks متوسط", a
   expect(await rootFontSize(page)).toBe("16px");
   expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
 
+  await mockOtherApi(page); // "/" is the Dashboard: no real API call with the fake token
   await setFakeSession(page);
   await page.goto("/");
   await menuButton(page).click();
@@ -65,6 +67,7 @@ test("default is متوسط (16px): nothing saved, the menu marks متوسط", a
 });
 
 test("كبير sets 18px on <html>, is saved, and survives a reload and logout / login", async ({ page }) => {
+  await mockOtherApi(page); // "/" is the Dashboard: no real API call with the fake token
   await setFakeSession(page);
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "الرئيسية" })).toBeVisible();
@@ -108,6 +111,7 @@ test("كبير sets 18px on <html>, is saved, and survives a reload and logout /
 });
 
 test("صغير sets 14px; متوسط goes back to 16px", async ({ page }) => {
+  await mockOtherApi(page); // "/" is the Dashboard: no real API call with the fake token
   await setFakeSession(page);
   await page.goto("/");
 
@@ -121,6 +125,7 @@ test("صغير sets 14px; متوسط goes back to 16px", async ({ page }) => {
 });
 
 test("a bad saved value falls back to متوسط (16px)", async ({ page }) => {
+  await mockOtherApi(page); // "/" is the Dashboard: no real API call with the fake token
   await setFakeSession(page);
   await page.evaluate((key) => localStorage.setItem(key, "huge"), STORAGE_KEY);
   await page.goto("/");
@@ -142,6 +147,7 @@ test("the saved size also applies on the login page (before any login)", async (
 });
 
 test("keyboard: open with Enter, move with the arrows, choose with Enter, close with Escape", async ({ page }) => {
+  await mockOtherApi(page); // "/" is the Dashboard: no real API call with the fake token
   await setFakeSession(page);
   await page.goto("/");
   const button = menuButton(page);
@@ -194,12 +200,14 @@ test("keyboard: open with Enter, move with the arrows, choose with Enter, close 
 });
 
 test("a click outside closes the menu without changing the size", async ({ page }) => {
+  await mockOtherApi(page); // "/" is the Dashboard: no real API call with the fake token
   await setFakeSession(page);
   await page.goto("/");
 
   await menuButton(page).click();
   await expect(page.getByRole("menu")).toBeVisible();
-  await page.getByRole("heading", { name: "الرئيسية" }).click();
+  // Outside = the far (left) edge of the page content: the open menu covers the page heading.
+  await page.locator("main").click({ position: { x: 10, y: 300 } });
   await expect(page.getByRole("menu")).toBeHidden();
   expect(await rootFontSize(page)).toBe("16px");
 

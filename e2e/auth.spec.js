@@ -1,5 +1,6 @@
 // Login page, route guards and logout. No backend needed (fake session in localStorage).
 import { test, expect, setFakeSession, getStoredToken, FAKE_USER } from "./helpers";
+import { mockOtherApi } from "./permission-fixtures";
 
 const APP_TITLE = "د. بحر - نظام إدارة الموارد";
 
@@ -42,6 +43,7 @@ test("opening / without a session redirects to /login", async ({ page }) => {
 });
 
 test("a logged-in user opening /login is redirected to /", async ({ page }) => {
+  await mockOtherApi(page); // "/" is the Dashboard: no real API call with the fake token
   await setFakeSession(page);
   await page.goto("/login");
 
@@ -53,6 +55,7 @@ test("REGRESSION logout loop: full reload of / then logout ends on /login", asyn
   page,
   consoleErrors,
 }) => {
+  await mockOtherApi(page); // "/" is the Dashboard: no real API call with the fake token
   await setFakeSession(page);
   await page.goto("/");
   await page.reload();
@@ -67,6 +70,7 @@ test("REGRESSION logout loop: 404 page → back home → logout ends on /login",
   page,
   consoleErrors,
 }) => {
+  await mockOtherApi(page); // "/" is the Dashboard: no real API call with the fake token
   await setFakeSession(page);
   await page.goto("/some-missing-page");
   await expect(page.getByRole("heading", { name: "الصفحة غير موجودة" })).toBeVisible();
@@ -81,6 +85,7 @@ test("REGRESSION logout loop: 404 page → back home → logout ends on /login",
 
 test.describe("logout dialog", () => {
   test.beforeEach(async ({ page }) => {
+    await mockOtherApi(page); // "/" is the Dashboard: no real API call with the fake token
     await setFakeSession(page);
     await page.goto("/");
     await page.getByRole("banner").getByRole("button", { name: "تسجيل الخروج" }).click();

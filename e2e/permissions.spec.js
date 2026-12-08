@@ -2,21 +2,22 @@
 // 401 → login with "انتهت الجلسة", the Header's role name and "تغيير كلمة المرور". No backend: fake sessions
 // (setFakeSession mocks GET /auth/me) and EVERY other API call mocked (mockOtherApi: 404 unless a test says otherwise).
 import { test, expect, setFakeSession, getStoredToken, FAKE_USER, API_URL, WEEK4_PAGES, WEEK5_PAGES } from "./helpers";
-import { NAV_LINKS } from "./session-helpers";
+import { NAV_LINKS, openAllSidebarGroups } from "./session-helpers";
 import { CORS, SALES_USER, VIEWER_USER, mockOtherApi, mockStatus } from "./permission-fixtures";
 
 const NO_PERMISSION = "ليس لديك صلاحية لعرض هذه الصفحة";
 const SESSION_EXPIRED = "انتهت الجلسة، من فضلك سجّل الدخول مرة أخرى";
 
+// The بياع's links with every group open (openAllSidebarGroups), in the Sidebar's order.
 const SALES_LINKS = [
   "الرئيسية",
-  "الأصناف",
-  "أرصدة المخزون",
-  "حركات المخزون",
-  "كارت الصنف",
-  "عروض أسعار البيع",
   "فواتير البيع",
+  "عروض أسعار البيع",
   "العملاء",
+  "أرصدة المخزون",
+  "كارت الصنف",
+  "الأصناف",
+  "حركات المخزون",
 ];
 
 // Every Sidebar link (the system administrator sees them all).
@@ -43,6 +44,7 @@ test("بياع: the Sidebar shows only the role's pages; other pages are refused
   // ~15 full page loads (each one runs GET /auth/me first): ~20 s alone, more with 4 workers.
   test.setTimeout(60_000);
   await mockOtherApi(page);
+  await openAllSidebarGroups(page);
   await setFakeSession(page, SALES_USER);
   const apiRequests = recordApiRequests(page);
 
@@ -53,11 +55,11 @@ test("بياع: the Sidebar shows only the role's pages; other pages are refused
   await expect(page.getByRole("region", { name: "مبيعات النهارده", exact: true })).toBeVisible();
   apiRequests.length = 0;
   // Groups left without links are hidden (no titles either); the others keep their title.
-  for (const title of ["البيانات الأساسية", "المشتريات", "الموظفين والمستخدمين"]) {
+  for (const title of ["البيانات الأساسية", "المشتريات", "الإدارة"]) {
     await expect(nav.getByText(title, { exact: true })).toHaveCount(0);
   }
   await expect(nav.getByText("الحسابات", { exact: true })).toHaveCount(0);
-  await expect(nav.getByText("الأصناف والمخزون", { exact: true })).toBeVisible();
+  await expect(nav.getByText("المخزون", { exact: true })).toBeVisible();
   await expect(nav.getByText("المبيعات", { exact: true })).toBeVisible();
   await expect(page.getByRole("banner")).toContainText("e2e-sales");
   await expect(page.getByRole("banner")).toContainText("بياع");
@@ -84,20 +86,21 @@ test("بياع: the Sidebar shows only the role's pages; other pages are refused
 
 test("عرض فقط: a sales invoice's form pages are refused; the Sidebar has the role's pages", async ({ page }) => {
   await mockOtherApi(page);
+  await openAllSidebarGroups(page);
   await setFakeSession(page, VIEWER_USER);
   const apiRequests = recordApiRequests(page);
 
   await page.goto("/");
   await expect(page.getByRole("navigation").getByRole("link")).toHaveText([
     "الرئيسية",
-    "الأصناف",
-    "أرصدة المخزون",
-    "حركات المخزون",
-    "كارت الصنف",
-    "فواتير الشراء",
     "فواتير البيع",
+    "فواتير الشراء",
     "العملاء",
     "الموردين",
+    "أرصدة المخزون",
+    "كارت الصنف",
+    "الأصناف",
+    "حركات المخزون",
   ]);
   await expect(page.getByRole("banner")).toContainText("عرض فقط");
 
@@ -136,6 +139,7 @@ test.describe("allowed pages open (their API answers 404 here)", () => {
 
 test("the system administrator (empty permissions list) sees every link and opens /users", async ({ page }) => {
   await mockOtherApi(page);
+  await openAllSidebarGroups(page);
   await setFakeSession(page, FAKE_USER); // permissions: [] → passes by role.isSuperAdmin
   for (const pathname of ["/users", "/roles", "/employees", "/branch"]) {
     await mockStatus(page, pathname, 200, { message: "ok", data: [] });
@@ -150,6 +154,7 @@ test("the system administrator (empty permissions list) sees every link and open
 
 test("GET /auth/me wins over the stored user, before the Sidebar is drawn (no flash of the old menu)", async ({ page }) => {
   await mockOtherApi(page);
+  await openAllSidebarGroups(page);
   await setFakeSession(page, FAKE_USER); // stored: the system administrator
   // The server says the user is a بياع now. The answer waits until the test lets it go.
   let release;
@@ -183,6 +188,7 @@ test("GET /auth/me wins over the stored user, before the Sidebar is drawn (no fl
 
 test("a stored user in the OLD format (role: \"SUPERADMIN\") is replaced by /auth/me: full menu, no crash", async ({ page }) => {
   await mockOtherApi(page);
+  await openAllSidebarGroups(page);
   await setFakeSession(page, { id: "e2e-user", username: "e2e-admin", role: "SUPERADMIN" });
   await page.route(
     (url) => url.origin === API_URL && url.pathname === "/auth/me",
@@ -219,6 +225,7 @@ test.describe("401 → the login page with «انتهت الجلسة»", () => {
     await mockStatus(page, "/branch", 401, UNAUTHORIZED);
     await mockStatus(page, "/accounts/cash", 401, UNAUTHORIZED);
 
+    await openAllSidebarGroups(page);
     await page.goto("/");
     await expect(page.getByRole("heading", { name: "الرئيسية" })).toBeVisible();
     await page.getByRole("navigation").getByRole("link", { name: "الفروع" }).click();

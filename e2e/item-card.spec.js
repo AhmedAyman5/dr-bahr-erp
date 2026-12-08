@@ -26,6 +26,7 @@ import {
   API_URL,
   API_DOWN_MESSAGE,
 } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 const PICK_HINT = "اختر صنفاً ومخزناً لعرض كارت الصنف";
 const LOCKED_NOTE = "وكل حركة مسجلة ولا تُعدَّل أو تُحذف";
@@ -146,7 +147,7 @@ test.describe("with backend", () => {
     tag = undefined;
   });
 
-  test("Sidebar link (after حركات المخزون); nothing chosen → hint; choosing both shows the card; URL + reload keep it", async ({
+  test("Sidebar link (after أرصدة المخزون); nothing chosen → hint; choosing both shows the card; URL + reload keep it", async ({
     page,
     request,
   }) => {
@@ -156,9 +157,10 @@ test.describe("with backend", () => {
       costPrice: 2,
     });
 
+    await openAllSidebarGroups(page);
     await page.goto("/");
     const nav = page.getByRole("navigation");
-    await expect(nav.getByRole("link")).toContainText(["أرصدة المخزون", "حركات المخزون", "كارت الصنف"]);
+    await expect(nav.getByRole("link")).toContainText(["أرصدة المخزون", "كارت الصنف", "الأصناف"]);
     await nav.getByRole("link", { name: "كارت الصنف" }).click();
 
     await expect(page).toHaveURL(/\/item-card$/);

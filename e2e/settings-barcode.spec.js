@@ -6,6 +6,7 @@ import { Buffer } from "node:buffer";
 import { test, expect, setFakeSession, FAKE_USER, API_URL } from "./helpers";
 import { CORS, SALES_USER, mockGet, mockStatus, openMocked } from "./permission-fixtures";
 import { BRANCH, CUSTOMER, EGP, PRODUCT, SUPPLIER, WAREHOUSE, salesInvoice } from "./fake-records";
+import { openAllSidebarGroups } from "./session-helpers";
 
 test.use({ allowedConsoleErrors: [/status of (400|404|409|500)/] });
 
@@ -194,6 +195,7 @@ test.describe("company settings", () => {
   });
 
   test("the menu item: shown for the system administrator, hidden for a بياع", async ({ page }) => {
+    await openAllSidebarGroups(page);
     await openMocked(page, "/", async () => {}, SALES_USER);
     const nav = page.getByRole("navigation");
     await expect(nav.getByRole("link", { name: "الرئيسية" })).toBeVisible();

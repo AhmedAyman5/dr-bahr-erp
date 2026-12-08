@@ -26,6 +26,7 @@ import {
   TEST_DOC_DATE,
   typedDate,
 } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 const CODE_PATTERN = /^PQ-\d{4}-\d{6}$/;
 const FONT_SIZE_KEY = "ui.fontSize";
@@ -667,7 +668,8 @@ test.describe("with backend", () => {
   test("unsaved changes: a Sidebar link asks; stay keeps the data; تجاهل leaves; an untouched form leaves directly", async ({
     page,
   }) => {
-    // Untouched → leaves directly.
+    // Untouched → leaves directly. (الموردين is in another Sidebar group: every group open.)
+    await openAllSidebarGroups(page);
     await page.goto("/purchase-quotations/new");
     await expect(page.getByRole("heading", { name: "عرض سعر شراء جديد" })).toBeVisible();
     await page.getByRole("link", { name: "الموردين" }).click();

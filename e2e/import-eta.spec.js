@@ -5,6 +5,7 @@ import { Buffer } from "node:buffer";
 import { test, expect, setFakeSession, FAKE_USER, API_URL } from "./helpers";
 import { ACCOUNTANT_USER, CORS, mockGet, openMocked } from "./permission-fixtures";
 import { CUSTOMER, PRODUCT, WAREHOUSE } from "./fake-records";
+import { openAllSidebarGroups } from "./session-helpers";
 
 test.use({ allowedConsoleErrors: [/status of (400|404)/] });
 
@@ -43,6 +44,7 @@ const importButton = (page) => page.getByRole("button", { name: "استيراد"
 
 test.describe("import from Excel", () => {
   test("the menu item needs import.run: the system administrator sees it, a role without it doesn't", async ({ page }) => {
+    await openAllSidebarGroups(page);
     await openMocked(page, "/", async () => {}, ACCOUNTANT_USER);
     const nav = page.getByRole("navigation");
     await expect(nav.getByRole("link", { name: "الرئيسية" })).toBeVisible();

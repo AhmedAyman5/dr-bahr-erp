@@ -25,6 +25,7 @@ import {
   API_URL,
   API_DOWN_MESSAGE,
 } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 const EGP_BODY = { code: "EGP", name: "جنيه مصري", symbol: "ج.م", isDefault: true };
 
@@ -141,6 +142,7 @@ test.describe("with backend", () => {
   });
 
   test("opens from the Sidebar link: EGP is the default (badge, no delete, no make-default)", async ({ page }) => {
+    await openAllSidebarGroups(page);
     await page.goto("/");
     await page.getByRole("navigation").getByRole("link", { name: "العملات" }).click();
 

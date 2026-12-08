@@ -5,6 +5,7 @@
 // code) and a parent has at most 99 child codes, so real adds would use them up run after run. Nothing is written.
 // Balances move while other specs post / cancel: only their side (مدين / دائن) and format are checked here.
 import { test, expect, setSession, isApiUp, apiLogin, API_URL, API_DOWN_MESSAGE } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 const HEADERS = { "Access-Control-Allow-Origin": "*" };
 const ROOTS = ["الأصول", "الخصوم", "حقوق الملكية", "الإيرادات", "المصروفات"];
@@ -76,6 +77,7 @@ test.describe("with backend", () => {
 
   test("the tree: 5 roots, collapse / expand a group, طي الكل / توسيع الكل", async ({ page, request }) => {
     const all = await flatAccounts(request);
+    await openAllSidebarGroups(page);
     await page.goto("/");
     await page.getByRole("navigation").getByRole("link", { name: "دليل الحسابات" }).click();
     await expect(page.getByRole("heading", { name: "دليل الحسابات" })).toBeVisible();

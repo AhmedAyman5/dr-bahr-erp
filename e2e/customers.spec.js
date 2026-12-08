@@ -21,6 +21,7 @@ import {
   API_URL,
   API_DOWN_MESSAGE,
 } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 // Column order in the table.
 // The phone is the gray line under the name (StackedCell): no phone → no second line.
@@ -62,6 +63,7 @@ test.describe("with backend", () => {
   });
 
   test("opens from the Sidebar link with no console errors", async ({ page }) => {
+    await openAllSidebarGroups(page);
     await page.goto("/");
     await page.getByRole("navigation").getByRole("link", { name: "العملاء" }).click();
 

@@ -3,7 +3,7 @@
 // cost.view gets the answer WITHOUT avgCost / stockValue (totals {}), like the backend's CostFieldsInterceptor.
 import { readFile } from "node:fs/promises";
 import { test, expect, FAKE_USER, API_URL } from "./helpers";
-import { NO_PAGE_PERMISSION } from "./session-helpers";
+import { NO_PAGE_PERMISSION, openAllSidebarGroups } from "./session-helpers";
 import { CORS, SALES_USER, STOREKEEPER_USER, mockGet, mockStatus, openMocked } from "./permission-fixtures";
 import { BRANCH } from "./fake-records";
 
@@ -100,6 +100,7 @@ async function openReports(page, path, user, reports = {}) {
 
 test("system administrator: the menu link, the value tab with subtotals + total, the tab keeps the branch", async ({ page }) => {
   const requests = recordReportRequests(page);
+  await openAllSidebarGroups(page);
   await openReports(page, "/", FAKE_USER);
   const nav = page.getByRole("navigation");
   await expect(nav.getByText("التقارير", { exact: true })).toBeVisible();
@@ -170,6 +171,7 @@ test("أمين مخزن (scoped b1, no cost.view): the branch locked, his wareho
 });
 
 test("بياع: no التقارير group, and /reports/stock by URL is refused", async ({ page }) => {
+  await openAllSidebarGroups(page);
   await openMocked(page, "/", async () => {}, SALES_USER);
   const nav = page.getByRole("navigation");
   await expect(nav.getByRole("link", { name: "الرئيسية" })).toBeVisible();

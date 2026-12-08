@@ -1,5 +1,5 @@
 // All routes of the app in one place.
-// New pages go inside the PermissionRoute group (and get a link in the right group of Sidebar NAV_GROUPS).
+// New pages go inside the PermissionRoute group (and get a link in the right group of components/layout/sidebarGroups.js NAV_GROUPS).
 // Which permission each page needs: pagePermissions.js (a new page needs its rule there, else it is refused).
 //
 // A DATA router (createBrowserRouter + RouterProvider): needed by useBlocker (hooks/useUnsavedChanges), which

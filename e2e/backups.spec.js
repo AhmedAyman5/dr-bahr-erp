@@ -2,7 +2,7 @@
 // GET /system/status + GET /system/backups (../backend/doc/week6/system.txt sections 4 + 5) and the button's POST
 // answers (201, copyOk false, 409, 500 BACKUP_FAILED). An ACCOUNTANT (no backup.manage) has no link and no page.
 import { test, expect, FAKE_USER, API_URL, allowConsoleErrorOnce } from "./helpers";
-import { NO_PAGE_PERMISSION } from "./session-helpers";
+import { NO_PAGE_PERMISSION, openAllSidebarGroups } from "./session-helpers";
 import { ACCOUNTANT_USER, CORS, SYSTEM_STATUS_OK, openMocked } from "./permission-fixtures";
 
 const STATUS = {
@@ -122,6 +122,7 @@ test("500 BACKUP_FAILED", async ({ page }) => {
 });
 
 test("an accountant (no backup.manage): no link, the page refused by URL", async ({ page }) => {
+  await openAllSidebarGroups(page);
   await openMocked(page, "/backups", async () => {}, ACCOUNTANT_USER);
   await expect(page.getByText(NO_PAGE_PERMISSION)).toBeVisible();
   await expect(page.getByRole("navigation").getByRole("link", { name: "سجل العمليات" })).toBeVisible();

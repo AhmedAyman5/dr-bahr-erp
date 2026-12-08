@@ -20,6 +20,7 @@ import {
   API_URL,
   API_DOWN_MESSAGE,
 } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 // The table row that contains this text.
 function rowWith(page, text) {
@@ -85,10 +86,11 @@ test.describe("with backend", () => {
     tag = undefined;
   });
 
-  test('opens from the Sidebar link (group "الموظفين والمستخدمين") with no console errors', async ({ page }) => {
+  test('opens from the Sidebar link (group "البيانات الأساسية") with no console errors', async ({ page }) => {
+    await openAllSidebarGroups(page);
     await page.goto("/");
     const nav = page.getByRole("navigation");
-    await expect(nav.getByText("الموظفين والمستخدمين")).toBeVisible();
+    await expect(nav.getByText("البيانات الأساسية", { exact: true })).toBeVisible();
     await expect(nav.getByRole("link")).toContainText(["العملاء", "الموردين", "الموظفين"]);
     await nav.getByRole("link", { name: "الموظفين" }).click();
 

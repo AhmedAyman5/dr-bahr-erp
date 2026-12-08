@@ -18,6 +18,7 @@ import {
   API_DOWN_MESSAGE,
   allowConsoleErrorOnce,
 } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 // The table row that contains this text.
 function rowWith(page, text) {
@@ -55,6 +56,7 @@ test.describe("with backend", () => {
   });
 
   test("opens from the Sidebar link with no console errors", async ({ page }) => {
+    await openAllSidebarGroups(page);
     await page.goto("/");
     await page.getByRole("navigation").getByRole("link", { name: "الفروع" }).click();
 

@@ -4,7 +4,7 @@
 // for (like the server), so the links built from the answer can be checked against the request.
 import { readFile } from "node:fs/promises";
 import { test, expect, FAKE_USER, API_URL, allowConsoleErrorOnce } from "./helpers";
-import { NO_PAGE_PERMISSION } from "./session-helpers";
+import { NO_PAGE_PERMISSION, openAllSidebarGroups } from "./session-helpers";
 import { CORS, SALES_USER, mockGet, mockStatus, openMocked } from "./permission-fixtures";
 import { BRANCH } from "./fake-records";
 import { addDaysToDay, monthStartDay, todayDay } from "../src/utils/dates.js";
@@ -154,6 +154,7 @@ test("قائمة الدخل: this month by default, the W6-11 numbers, the ledge
   page,
 }) => {
   const requests = recordRequests(page, "/reports/");
+  await openAllSidebarGroups(page);
   await openReports(page, "/");
   await page.getByRole("navigation").getByRole("link", { name: "قائمة الدخل" }).click();
   await expect(page.getByRole("heading", { name: "قائمة الدخل" })).toBeVisible();
@@ -318,6 +319,7 @@ test("a statement opened from a link starts on its dates; the first change clear
 });
 
 test("بياع: none of the 4 links in الحسابات, and /reports/vat by URL is refused", async ({ page }) => {
+  await openAllSidebarGroups(page);
   await openMocked(page, "/", async () => {}, SALES_USER);
   const nav = page.getByRole("navigation");
   await expect(nav.getByRole("link", { name: "الرئيسية" })).toBeVisible();

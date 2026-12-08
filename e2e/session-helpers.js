@@ -1,54 +1,97 @@
-// Helpers of the Week 5 REAL-API session specs (roles-real, session-real, audit-real) + the Sidebar's links.
+// Helpers of the Week 5 REAL-API session specs (roles-real, session-real, audit-real) + the Sidebar's links and groups.
 //
 // Test users: created by API with the run's tag in the username (a deleted user's username is never free again),
 // deleted by id at the end of every test (the leftover check snapshots /users).
 import { expect, API_URL } from "./helpers";
 
-// Every Sidebar link, in the Sidebar's order (src/components/layout/Sidebar.jsx NAV_GROUPS): label + path. A spec
-// keeps the ones canOpenPage (src/routes/pagePermissions.js) allows for a user → the exact links expected.
+// Every Sidebar link, in the Sidebar's order (src/components/layout/sidebarGroups.js NAV_GROUPS): label + path + the
+// group's id. A spec keeps the ones canOpenPage (src/routes/pagePermissions.js) allows for a user → the exact links
+// expected (with every group open: openAllSidebarGroups).
 export const NAV_LINKS = [
-  { label: "الرئيسية", path: "/" },
-  { label: "الفروع", path: "/branches" },
-  { label: "المخازن", path: "/inventories" },
-  { label: "التصنيفات", path: "/categories" },
-  { label: "الوحدات", path: "/units" },
-  { label: "العملات", path: "/currencies" },
-  { label: "الأصناف", path: "/products" },
-  { label: "أرصدة المخزون", path: "/stock" },
-  { label: "حركات المخزون", path: "/stock-movements" },
-  { label: "كارت الصنف", path: "/item-card" },
-  { label: "التحويلات المخزنية", path: "/stock-transfers" },
-  { label: "الجرد", path: "/stock-counts" },
-  { label: "عروض أسعار الشراء", path: "/purchase-quotations" },
-  { label: "فواتير الشراء", path: "/purchase-invoices" },
-  { label: "مرتجعات الشراء", path: "/purchase-returns" },
-  { label: "عروض أسعار البيع", path: "/sales-quotations" },
-  { label: "فواتير البيع", path: "/sales-invoices" },
-  { label: "مرتجعات البيع", path: "/sales-returns" },
-  { label: "دليل الحسابات", path: "/accounts" },
-  { label: "القيود اليومية", path: "/journal-entries" },
-  { label: "سندات القبض", path: "/receipt-vouchers" },
-  { label: "سندات الصرف", path: "/payment-vouchers" },
-  { label: "ميزان المراجعة", path: "/trial-balance" },
-  { label: "قائمة الدخل", path: "/reports/income-statement" },
-  { label: "الميزانية", path: "/reports/balance-sheet" },
-  { label: "تقرير الضريبة", path: "/reports/vat" },
-  { label: "أعمار الديون", path: "/reports/aging" },
-  { label: "فحص السلامة", path: "/integrity-check" },
-  { label: "التقرير اليومي", path: "/reports/daily" },
-  { label: "تقرير المبيعات", path: "/reports/sales" },
-  { label: "تقرير المشتريات", path: "/reports/purchases" },
-  { label: "تقارير المخزن", path: "/reports/stock" },
-  { label: "العملاء", path: "/customers" },
-  { label: "الموردين", path: "/suppliers" },
-  { label: "الموظفين", path: "/employees" },
-  { label: "المستخدمين", path: "/users" },
-  { label: "الأدوار والصلاحيات", path: "/roles" },
-  { label: "سجل العمليات", path: "/audit-logs" },
-  { label: "إعدادات الشركة", path: "/settings" },
-  { label: "الاستيراد من Excel", path: "/import" },
-  { label: "النسخ الاحتياطي", path: "/backups" },
+  { group: "home", label: "الرئيسية", path: "/" },
+  { group: "sales", label: "فواتير البيع", path: "/sales-invoices" },
+  { group: "sales", label: "عروض أسعار البيع", path: "/sales-quotations" },
+  { group: "sales", label: "مرتجعات البيع", path: "/sales-returns" },
+  { group: "purchases", label: "فواتير الشراء", path: "/purchase-invoices" },
+  { group: "purchases", label: "عروض أسعار الشراء", path: "/purchase-quotations" },
+  { group: "purchases", label: "مرتجعات الشراء", path: "/purchase-returns" },
+  { group: "cash", label: "سندات القبض", path: "/receipt-vouchers" },
+  { group: "cash", label: "سندات الصرف", path: "/payment-vouchers" },
+  { group: "parties", label: "العملاء", path: "/customers" },
+  { group: "parties", label: "الموردين", path: "/suppliers" },
+  { group: "stock", label: "أرصدة المخزون", path: "/stock" },
+  { group: "stock", label: "كارت الصنف", path: "/item-card" },
+  { group: "stock", label: "الأصناف", path: "/products" },
+  { group: "stock", label: "التحويلات المخزنية", path: "/stock-transfers" },
+  { group: "stock", label: "الجرد", path: "/stock-counts" },
+  { group: "stock", label: "حركات المخزون", path: "/stock-movements" },
+  { group: "reports", label: "التقرير اليومي", path: "/reports/daily" },
+  { group: "reports", label: "تقرير المبيعات", path: "/reports/sales" },
+  { group: "reports", label: "تقرير المشتريات", path: "/reports/purchases" },
+  { group: "reports", label: "تقارير المخزن", path: "/reports/stock" },
+  { group: "reports", label: "أعمار الديون", path: "/reports/aging" },
+  { group: "accounting", label: "القيود اليومية", path: "/journal-entries" },
+  { group: "accounting", label: "دليل الحسابات", path: "/accounts" },
+  { group: "accounting", label: "ميزان المراجعة", path: "/trial-balance" },
+  { group: "accounting", label: "قائمة الدخل", path: "/reports/income-statement" },
+  { group: "accounting", label: "الميزانية", path: "/reports/balance-sheet" },
+  { group: "accounting", label: "تقرير الضريبة", path: "/reports/vat" },
+  { group: "accounting", label: "فحص السلامة", path: "/integrity-check" },
+  { group: "setup", label: "الفروع", path: "/branches" },
+  { group: "setup", label: "المخازن", path: "/inventories" },
+  { group: "setup", label: "التصنيفات", path: "/categories" },
+  { group: "setup", label: "الوحدات", path: "/units" },
+  { group: "setup", label: "العملات", path: "/currencies" },
+  { group: "setup", label: "الموظفين", path: "/employees" },
+  { group: "admin", label: "المستخدمين", path: "/users" },
+  { group: "admin", label: "الأدوار والصلاحيات", path: "/roles" },
+  { group: "admin", label: "إعدادات الشركة", path: "/settings" },
+  { group: "admin", label: "الاستيراد من Excel", path: "/import" },
+  { group: "admin", label: "النسخ الاحتياطي", path: "/backups" },
+  { group: "admin", label: "سجل العمليات", path: "/audit-logs" },
 ];
+
+// The Sidebar's group titles by id (the untitled "home" group has none).
+export const SIDEBAR_GROUP_TITLES = {
+  sales: "المبيعات",
+  purchases: "المشتريات",
+  cash: "الخزنة",
+  parties: "العملاء والموردين",
+  stock: "المخزون",
+  reports: "التقارير",
+  accounting: "الحسابات",
+  setup: "البيانات الأساسية",
+  admin: "الإدارة",
+};
+
+// Every collapsible Sidebar group OPEN for whoever logs in, so a spec sees (and clicks) every allowed link as before
+// the groups could be closed. Call it BEFORE the page loads (it is an init script, kept for the whole test): it
+// saves "sidebar-open-groups:<user id>" = every group id (src/services/sidebarState.js) for the stored user on each
+// page load AND right when a user is stored (the login page / GET /auth/me, no reload), unless that user already
+// has a saved state (a test that closes a group keeps it closed). Works for fake sessions and real logins.
+export async function openAllSidebarGroups(page) {
+  await page.addInitScript(
+    ({ ids, userKey }) => {
+      const setItem = Storage.prototype.setItem;
+      const openAllFor = (userJson) => {
+        try {
+          const id = JSON.parse(userJson)?.id;
+          const key = `sidebar-open-groups:${id}`;
+          if (id && localStorage.getItem(key) === null) setItem.call(localStorage, key, JSON.stringify(ids));
+        } catch {
+          // Not a user: nothing to open.
+        }
+      };
+      Storage.prototype.setItem = function (key, value) {
+        setItem.call(this, key, value);
+        if (this === localStorage && key === userKey) openAllFor(value);
+      };
+      const stored = localStorage.getItem(userKey);
+      if (stored) openAllFor(stored);
+    },
+    { ids: Object.keys(SIDEBAR_GROUP_TITLES), userKey: "drbahr_user" },
+  );
+}
 
 export const NO_PAGE_PERMISSION = "ليس لديك صلاحية لعرض هذه الصفحة";
 export const SESSION_EXPIRED = "انتهت الجلسة، من فضلك سجّل الدخول مرة أخرى";

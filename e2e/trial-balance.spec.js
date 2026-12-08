@@ -2,6 +2,7 @@
 // Read only on real data: every check compares the screen with the answer of the page's own request (other specs
 // post / cancel at the same time, so the numbers move between two requests). One MOCKED answer for "not balanced".
 import { test, expect, setSession, setFakeSession, isApiUp, apiLogin, typedDate, API_URL, API_DOWN_MESSAGE } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 const HEADERS = { "Access-Control-Allow-Origin": "*" };
 
@@ -52,6 +53,7 @@ test.describe("with backend", () => {
     page,
   }) => {
     const loaded = trialBalanceResponse(page);
+    await openAllSidebarGroups(page);
     await page.goto("/");
     await page.getByRole("navigation").getByRole("link", { name: "ميزان المراجعة" }).click();
     await expect(page.getByRole("heading", { name: "ميزان المراجعة" })).toBeVisible();

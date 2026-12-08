@@ -4,6 +4,7 @@
 // Plus one MOCKED failing answer: the red banner, the problem lists with their links, the ltr technical note and a
 // check name the frontend does not know.
 import { test, expect, setSession, setFakeSession, isApiUp, apiLogin, API_URL, API_DOWN_MESSAGE } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 const HEADERS = { "Access-Control-Allow-Origin": "*" };
 const CHECK_TITLES = [
@@ -45,6 +46,7 @@ test.describe("with backend", () => {
     page,
   }) => {
     const loaded = integrityResponse(page);
+    await openAllSidebarGroups(page);
     await page.goto("/");
     await page.getByRole("navigation").getByRole("link", { name: "فحص السلامة" }).click();
     await expect(page.getByRole("heading", { name: "فحص السلامة" })).toBeVisible();

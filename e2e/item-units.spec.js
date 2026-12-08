@@ -20,6 +20,7 @@ import {
   API_URL,
   API_DOWN_MESSAGE,
 } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 // A unit is "in use" as a product's primary unit OR as one of its other units (carton = 12): one message each.
 const PRIMARY_UNIT_MESSAGE = "لا يمكن حذف هذه الوحدة لأنها الوحدة الأساسية لأصناف.";
@@ -56,6 +57,7 @@ test.describe("with backend", () => {
   });
 
   test("opens from the Sidebar link with no console errors", async ({ page }) => {
+    await openAllSidebarGroups(page);
     await page.goto("/");
     await page.getByRole("navigation").getByRole("link", { name: "الوحدات" }).click();
 

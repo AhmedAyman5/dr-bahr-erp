@@ -26,6 +26,7 @@ import {
   API_URL,
   API_DOWN_MESSAGE,
 } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 // Column order in the table.
 // The category is the gray line under the product name (StackedCell).
@@ -180,10 +181,11 @@ test.describe("with backend", () => {
     });
   });
 
-  test("opens from the Sidebar link (after الأصناف) with no console errors", async ({ page }) => {
+  test("opens from the Sidebar link (first of المخزون) with no console errors", async ({ page }) => {
+    await openAllSidebarGroups(page);
     await page.goto("/");
     const nav = page.getByRole("navigation");
-    await expect(nav.getByRole("link")).toContainText(["الأصناف", "أرصدة المخزون"]);
+    await expect(nav.getByRole("link")).toContainText(["أرصدة المخزون", "كارت الصنف", "الأصناف"]);
     await nav.getByRole("link", { name: "أرصدة المخزون" }).click();
 
     await expect(page).toHaveURL(/\/stock/);

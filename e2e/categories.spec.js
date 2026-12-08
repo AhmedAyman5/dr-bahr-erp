@@ -20,6 +20,7 @@ import {
   API_URL,
   API_DOWN_MESSAGE,
 } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 const IN_USE_MESSAGE =
   "لا يمكن حذف هذا التصنيف لأنه مستخدم في أصناف حالية. انقل هذه الأصناف إلى تصنيف آخر أو احذفها أولاً.";
@@ -55,6 +56,7 @@ test.describe("with backend", () => {
   });
 
   test("opens from the Sidebar link with no console errors", async ({ page }) => {
+    await openAllSidebarGroups(page);
     await page.goto("/");
     await page.getByRole("navigation").getByRole("link", { name: "التصنيفات" }).click();
 

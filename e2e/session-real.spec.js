@@ -11,6 +11,7 @@ import {
   deleteUserByApi,
   loginThroughPage,
   submitLogin,
+  openAllSidebarGroups,
 } from "./session-helpers";
 
 const PASSWORD = "Session@123";
@@ -44,6 +45,7 @@ test.describe("with backend: session, password, failed login", () => {
     request,
   }) => {
     const username = await createUser(request, "gone");
+    await openAllSidebarGroups(page);
     await loginThroughPage(page, username, PASSWORD);
 
     await deleteUserByApi(request, admin.access_token, createdUser.id);

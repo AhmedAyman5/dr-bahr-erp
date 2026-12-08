@@ -1,156 +1,123 @@
-// Side navigation. Links are grouped in NAV_GROUPS.
-// To add a page link, add one item to the right group.
-// Only the links the user may open are shown (routes/pagePermissions.js: canOpenPage); empty groups are hidden.
-// On tablets (below lg) only the icons are shown: group titles are hidden and a thin
-// divider separates the groups instead.
-import { NavLink } from "react-router-dom";
-import {
-  ArrowLeftRight,
-  BanknoteArrowDown,
-  BanknoteArrowUp,
-  BookOpenText,
-  Boxes,
-  Building2,
-  CalendarDays,
-  ClipboardCheck,
-  ClipboardList,
-  Coins,
-  DatabaseBackup,
-  FileChartColumn,
-  FileSpreadsheet,
-  FileText,
-  Forklift,
-  History,
-  Hourglass,
-  House,
-  IdCard,
-  KeyRound,
-  Landmark,
-  ListTree,
-  Package,
-  PackageSearch,
-  Percent,
-  ReceiptText,
-  Ruler,
-  Scale,
-  Settings,
-  ShieldCheck,
-  ShoppingCart,
-  Tags,
-  TrendingUp,
-  Truck,
-  Undo2,
-  UserCog,
-  UserRound,
-  Warehouse,
-} from "lucide-react";
+// Side navigation. The links and their order (by daily use) live in sidebarGroups.js (NAV_GROUPS): to add a page
+// link, add one item to the right group. Only the links the user may open are shown; empty groups are hidden.
+//
+// Desktop (lg and up):
+//   - Collapsible groups (SidebarGroup): several may be open at once. The group of the CURRENT page opens by itself
+//     whenever the route moves to one of its pages (also from a link inside a page, or another page of the same
+//     group); the user may close it while on that page: it stays closed until the route changes again.
+//   - A click on a group button toggles it in the set SHOWN as open (saved groups + the auto-opened group of the
+//     current page) and saves that whole set per user (services/sidebarState.js): on /sales-invoices, opening
+//     "المخزون" saves both. Nothing saved yet → DEFAULT_OPEN_GROUPS ("المبيعات") + the current page's group.
+//     Unknown saved ids are ignored.
+//   - "ابحث عن صفحة" (sticky at the top of <nav>): typing filters the links by label (matchesAllWords); every group
+//     with a match is shown open (the saved state is not changed), "مفيش صفحة بالاسم ده" when nothing matches.
+//     Enter → opens the first match and clears the box · Escape → clears it · cleared → the saved state again.
+// Tablet (below lg): icons only, no titles, no search and NO collapsing: every allowed icon, a divider between groups.
+import { useState, useSyncExternalStore } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import logo from "../../assets/logo.png";
 import useSessionUser from "../../hooks/useSessionUser";
-import { canOpenPage } from "../../routes/pagePermissions";
+import { getOpenGroups, saveOpenGroups } from "../../services/sidebarState";
+import SearchInput from "../ui/SearchInput";
+import SidebarGroup from "./SidebarGroup";
+import { DEFAULT_OPEN_GROUPS, HOME_GROUP_ID, groupOfPath, knownGroupIds, visibleGroups } from "./sidebarGroups";
 
-const NAV_GROUPS = [
-  {
-    title: "",
-    items: [{ label: "الرئيسية", path: "/", icon: House }],
-  },
-  {
-    title: "البيانات الأساسية",
-    items: [
-      { label: "الفروع", path: "/branches", icon: Building2 },
-      { label: "المخازن", path: "/inventories", icon: Warehouse },
-      { label: "التصنيفات", path: "/categories", icon: Tags },
-      { label: "الوحدات", path: "/units", icon: Ruler },
-      { label: "العملات", path: "/currencies", icon: Coins },
-    ],
-  },
-  {
-    title: "الأصناف والمخزون",
-    items: [
-      { label: "الأصناف", path: "/products", icon: Package },
-      { label: "أرصدة المخزون", path: "/stock", icon: Boxes },
-      { label: "حركات المخزون", path: "/stock-movements", icon: ArrowLeftRight },
-      { label: "كارت الصنف", path: "/item-card", icon: ClipboardList },
-      { label: "التحويلات المخزنية", path: "/stock-transfers", icon: Forklift },
-      { label: "الجرد", path: "/stock-counts", icon: ClipboardCheck },
-    ],
-  },
-  {
-    // Week 2 documents. A link is also active on its sub-pages (/purchase-quotations/new, /:id, /:id/edit).
-    title: "المشتريات",
-    items: [
-      { label: "عروض أسعار الشراء", path: "/purchase-quotations", icon: FileText },
-      { label: "فواتير الشراء", path: "/purchase-invoices", icon: ReceiptText },
-      { label: "مرتجعات الشراء", path: "/purchase-returns", icon: Undo2 },
-    ],
-  },
-  {
-    // Week 3 documents.
-    title: "المبيعات",
-    items: [
-      { label: "عروض أسعار البيع", path: "/sales-quotations", icon: FileText },
-      { label: "فواتير البيع", path: "/sales-invoices", icon: ReceiptText },
-      { label: "مرتجعات البيع", path: "/sales-returns", icon: Undo2 },
-    ],
-  },
-  {
-    // Week 4 accounting.
-    title: "الحسابات",
-    items: [
-      { label: "دليل الحسابات", path: "/accounts", icon: ListTree },
-      { label: "القيود اليومية", path: "/journal-entries", icon: BookOpenText },
-      { label: "سندات القبض", path: "/receipt-vouchers", icon: BanknoteArrowDown },
-      { label: "سندات الصرف", path: "/payment-vouchers", icon: BanknoteArrowUp },
-      { label: "ميزان المراجعة", path: "/trial-balance", icon: Scale },
-      { label: "قائمة الدخل", path: "/reports/income-statement", icon: FileChartColumn },
-      { label: "الميزانية", path: "/reports/balance-sheet", icon: Landmark },
-      { label: "تقرير الضريبة", path: "/reports/vat", icon: Percent },
-      { label: "أعمار الديون", path: "/reports/aging", icon: Hourglass },
-      { label: "فحص السلامة", path: "/integrity-check", icon: ShieldCheck },
-    ],
-  },
-  {
-    // Week 6 reports: one link per report key the user has.
-    title: "التقارير",
-    items: [
-      { label: "التقرير اليومي", path: "/reports/daily", icon: CalendarDays },
-      { label: "تقرير المبيعات", path: "/reports/sales", icon: TrendingUp },
-      { label: "تقرير المشتريات", path: "/reports/purchases", icon: ShoppingCart },
-      { label: "تقارير المخزن", path: "/reports/stock", icon: PackageSearch },
-    ],
-  },
-  {
-    title: "العملاء والموردين",
-    items: [
-      { label: "العملاء", path: "/customers", icon: UserRound },
-      { label: "الموردين", path: "/suppliers", icon: Truck },
-    ],
-  },
-  {
-    title: "الموظفين والمستخدمين",
-    items: [
-      { label: "الموظفين", path: "/employees", icon: IdCard },
-      { label: "المستخدمين", path: "/users", icon: UserCog },
-      { label: "الأدوار والصلاحيات", path: "/roles", icon: KeyRound },
-    ],
-  },
-  {
-    // Week 5 administration.
-    title: "الإدارة",
-    items: [
-      { label: "سجل العمليات", path: "/audit-logs", icon: History },
-      { label: "إعدادات الشركة", path: "/settings", icon: Settings },
-      { label: "الاستيراد من Excel", path: "/import", icon: FileSpreadsheet },
-      { label: "النسخ الاحتياطي", path: "/backups", icon: DatabaseBackup },
-    ],
-  },
-];
+// Tailwind's lg breakpoint (64rem = 1024px): the width where the Sidebar shows its labels.
+const DESKTOP_QUERY = "(min-width: 64rem)";
+
+function subscribeToWidth(callback) {
+  const query = window.matchMedia(DESKTOP_QUERY);
+  query.addEventListener("change", callback);
+  return () => query.removeEventListener("change", callback);
+}
+
+function isDesktopNow() {
+  return window.matchMedia(DESKTOP_QUERY).matches;
+}
+
+// The open group ids when the Sidebar appears: the saved ones (or the default) + the current page's group.
+function initialOpenGroups(userId, currentGroup) {
+  const saved = userId ? getOpenGroups(userId) : null;
+  const ids = saved ? knownGroupIds(saved) : DEFAULT_OPEN_GROUPS;
+  return currentGroup && !ids.includes(currentGroup) ? [...ids, currentGroup] : ids;
+}
+
+// The links + the search. Rendered with key = the user's id, so another user starts from his own saved groups.
+function SidebarNav({ user }) {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const isDesktop = useSyncExternalStore(subscribeToWidth, isDesktopNow);
+  // The collapsible group of the current page (the home group never collapses: none).
+  const routeGroup = groupOfPath(pathname);
+  const currentGroup = routeGroup === HOME_GROUP_ID ? null : routeGroup;
+
+  const [openIds, setOpenIds] = useState(() => initialOpenGroups(user?.id, currentGroup));
+  const [lastPathname, setLastPathname] = useState(pathname);
+  const [search, setSearch] = useState("");
+
+  // The route moved to another page: open its group (adjusted while rendering, React's "previous value" pattern).
+  if (pathname !== lastPathname) {
+    setLastPathname(pathname);
+    if (currentGroup && !openIds.includes(currentGroup)) setOpenIds([...openIds, currentGroup]);
+  }
+
+  const searching = isDesktop && search.trim() !== "";
+  const groups = visibleGroups(user, searching ? search : "");
+
+  // openIds = the groups shown open (saved + auto-opened): the whole set is saved.
+  function toggleGroup(id) {
+    const next = openIds.includes(id) ? openIds.filter((openId) => openId !== id) : [...openIds, id];
+    setOpenIds(next);
+    if (user?.id) saveOpenGroups(user.id, next);
+  }
+
+  function handleSearchKey(event) {
+    if (event.key === "Escape") {
+      event.preventDefault();
+      setSearch("");
+    }
+    if (event.key === "Enter") {
+      event.preventDefault();
+      const firstMatch = searching ? groups[0]?.items[0] : null;
+      if (!firstMatch) return;
+      setSearch("");
+      navigate(firstMatch.path);
+    }
+  }
+
+  return (
+    <nav className="flex-1 overflow-y-auto p-3">
+      {isDesktop && (
+        <div className="sticky top-0 z-10 -mx-3 -mt-3 mb-2 bg-white px-3 pt-3 pb-2">
+          <SearchInput
+            value={search}
+            onChange={setSearch}
+            onKeyDown={handleSearchKey}
+            placeholder="ابحث عن صفحة"
+            aria-label="ابحث عن صفحة"
+          />
+        </div>
+      )}
+
+      {groups.map((group, index) => (
+        <SidebarGroup
+          key={group.id}
+          group={group}
+          index={index}
+          isDesktop={isDesktop}
+          open={openIds.includes(group.id)}
+          searching={searching}
+          onToggle={() => toggleGroup(group.id)}
+        />
+      ))}
+
+      {searching && groups.length === 0 && <p className="px-3 py-2 text-sm text-slate-500">مفيش صفحة بالاسم ده</p>}
+    </nav>
+  );
+}
 
 function Sidebar() {
   const user = useSessionUser();
-  const visibleGroups = NAV_GROUPS.map((group) => ({
-    ...group,
-    items: group.items.filter((item) => canOpenPage(user, item.path)),
-  })).filter((group) => group.items.length > 0);
 
   return (
     <aside className="flex h-full w-20 shrink-0 flex-col border-e border-slate-200 bg-white lg:w-64 print:hidden">
@@ -159,41 +126,7 @@ function Sidebar() {
         <span className="hidden text-lg font-bold text-slate-900 lg:inline">د. بحر</span>
       </div>
 
-      <nav className="flex-1 overflow-y-auto p-3">
-        {visibleGroups.map((group, index) => (
-          <div key={group.title || "main"} className={index > 0 ? "mt-3" : ""}>
-            {/* Tablet: thin divider between groups. Desktop: the group title. */}
-            {index > 0 && <hr className="mb-3 border-slate-200 lg:hidden" />}
-            {group.title && (
-              <p className="mb-1 hidden px-3 text-xs font-semibold text-slate-400 lg:block">{group.title}</p>
-            )}
-
-            <div className="space-y-1">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                return (
-                  <NavLink
-                    key={item.path}
-                    to={item.path}
-                    end={item.path === "/"}
-                    title={item.label}
-                    className={({ isActive }) =>
-                      `flex items-center justify-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition-colors outline-none focus-visible:ring-2 focus-visible:ring-primary/40 lg:justify-start ${
-                        isActive
-                          ? "bg-primary-soft text-primary"
-                          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                      }`
-                    }
-                  >
-                    <Icon size={20} className="shrink-0" />
-                    <span className="hidden lg:inline">{item.label}</span>
-                  </NavLink>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </nav>
+      <SidebarNav key={user?.id ?? "no-user"} user={user} />
     </aside>
   );
 }

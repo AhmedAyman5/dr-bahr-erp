@@ -19,6 +19,7 @@ import {
   API_DOWN_MESSAGE,
 } from "./helpers";
 import { CORS } from "./permission-fixtures";
+import { openAllSidebarGroups } from "./session-helpers";
 
 function rowWith(page, text) {
   return page.getByRole("row").filter({ hasText: text });
@@ -68,6 +69,7 @@ test.describe("with backend", () => {
       ...thirdGroup.items.map((item) => item.key),
     ]);
 
+    await openAllSidebarGroups(page);
     await page.goto("/");
     const nav = page.getByRole("navigation");
     await expect(nav.getByRole("link")).toContainText(["المستخدمين", "الأدوار والصلاحيات"]);

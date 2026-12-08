@@ -30,6 +30,7 @@ import {
   API_URL,
   API_DOWN_MESSAGE,
 } from "./helpers";
+import { openAllSidebarGroups } from "./session-helpers";
 
 const DATE_RANGE_ERROR = "تاريخ البداية بعد تاريخ النهاية";
 // Line 1 of the date cell: "25 نوفمبر 2026"; line 2: "8:03 م · بواسطة admin".
@@ -191,13 +192,14 @@ test.describe("with backend", () => {
     tag = undefined;
   });
 
-  test("Sidebar link (after أرصدة المخزون); product filter: newest first, signed quantities; row link → item card", async ({
+  test("Sidebar link (last of المخزون); product filter: newest first, signed quantities; row link → item card", async ({
     page,
   }) => {
     const sent = recordListRequests(page);
+    await openAllSidebarGroups(page);
     await page.goto("/");
     const nav = page.getByRole("navigation");
-    await expect(nav.getByRole("link")).toContainText(["أرصدة المخزون", "حركات المخزون", "كارت الصنف"]);
+    await expect(nav.getByRole("link")).toContainText(["التحويلات المخزنية", "الجرد", "حركات المخزون"]);
     await nav.getByRole("link", { name: "حركات المخزون" }).click();
 
     await expect(page).toHaveURL(/\/stock-movements$/);
