@@ -10,59 +10,32 @@
 // Week 2: the primary unit can't change once the product has stock movements or product units.
 // Edit mode loads GET /products/:id: when its "units" list is not empty, the primary unit is shown
 // read-only. Stock movements can't be known in advance: then the backend's error explains it on save.
+// Week 5: the optional ETA fields in a CollapsibleSection (utils/eta.js), open when one has a value.
 import { useState } from "react";
 import Alert from "../../../components/ui/Alert";
 import Button from "../../../components/ui/Button";
+import CollapsibleSection from "../../../components/ui/CollapsibleSection";
 import Input from "../../../components/ui/Input";
 import Modal from "../../../components/ui/Modal";
 import Select from "../../../components/ui/Select";
 import useLoadData from "../../../hooks/useLoadData";
 import { getErrorMessage } from "../../../utils/errors";
-import { ITEM_TYPES } from "../../../utils/labels";
+import { ETA_SECTION_NOTE, ETA_SECTION_TITLE, ETA_TEXT_MAX, getEtaFieldError, hasAnyValue } from "../../../utils/eta";
+import { ETA_CODE_TYPES, ITEM_TYPES } from "../../../utils/labels";
 import { validateMoney } from "../../../utils/money";
+import {
+  DECIMAL_RULES,
+  PRICE_FIELDS,
+  PRODUCT_ETA_KEYS,
+  getInitialForm,
+  hasUnusualPriceOrder,
+} from "../productForm";
 import { createProduct, getProduct, updateProduct } from "../productsApi";
 import { BARCODE_USED_TEXT, getBarcodeConflictPlace } from "../productUnits";
 
 const FORM_ID = "product-form";
 const PRIMARY_UNIT_LOCKED = "لا يمكن تغيير الوحدة الأساسية بعد استخدام الصنف (له حركات مخزن أو وحدات)";
 const SERVICE_NO_EXPIRY = "الأصناف الخدمية ليس لها مخزون ولا تاريخ صلاحية";
-
-// Prices and reorderLimit are Decimal(18,4) and may not be negative.
-const DECIMAL_RULES = { min: 0, maxDecimals: 4 };
-const PRICE_FIELDS = ["retailPrice", "wholesalePrice", "bulkWholesalePrice"];
-
-// Starting values: the current data in edit mode, empty in add mode.
-// Prices are required, so in add mode they start empty (not 0); reorderLimit starts at 0.
-// Numbers are kept as text while typing ("12.5"); productsApi turns them into numbers.
-function getInitialForm(product) {
-  return {
-    name: product?.name ?? "",
-    barcode: product?.barcode ?? "",
-    categoryId: product?.categoryId ?? "",
-    primaryItemUnitId: product?.primaryItemUnitId ?? "",
-    itemType: product?.itemType ?? "STOCK",
-    retailPrice: String(product?.retailPrice ?? ""),
-    wholesalePrice: String(product?.wholesalePrice ?? ""),
-    bulkWholesalePrice: String(product?.bulkWholesalePrice ?? ""),
-    reorderLimit: String(product?.reorderLimit ?? "0"),
-    // A SERVICE product has no stock, so no expiry date: always unchecked (also fixes old data saved with true).
-    hasExpiryDate: product?.itemType === "SERVICE" ? false : (product?.hasExpiryDate ?? false),
-  };
-}
-
-// True when all 3 prices are valid numbers but NOT retail ≥ wholesale ≥ bulk wholesale.
-// Only a warning: the backend accepts any order.
-function hasUnusualPriceOrder(form) {
-  const allValid = PRICE_FIELDS.every(
-    (field) => form[field].trim() !== "" && validateMoney(form[field], DECIMAL_RULES) === "",
-  );
-  if (!allValid) return false;
-
-  const retail = Number(form.retailPrice);
-  const wholesale = Number(form.wholesalePrice);
-  const bulkWholesale = Number(form.bulkWholesalePrice);
-  return !(retail >= wholesale && wholesale >= bulkWholesale);
-}
 
 // A small titled group of fields: one column on phones, two on tablet / desktop.
 function FormSection({ title, children }) {
@@ -145,6 +118,12 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
       const place = getBarcodeConflictPlace(err);
       if (place) {
         setFieldErrors({ ...fieldErrors, barcode: <>{BARCODE_USED_TEXT} <bdi>{place}</bdi></> });
+        setSaving(false);
+        return;
+      }
+      const etaError = getEtaFieldError(err);
+      if (etaError) {
+        setFieldErrors({ ...fieldErrors, [etaError.field]: etaError.message });
         setSaving(false);
         return;
       }
@@ -288,6 +267,34 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
             )}
           </div>
         </FormSection>
+
+        <CollapsibleSection
+          title={ETA_SECTION_TITLE}
+          note={ETA_SECTION_NOTE}
+          defaultOpen={hasAnyValue(initialForm, PRODUCT_ETA_KEYS)}
+          forceOpen={PRODUCT_ETA_KEYS.some((key) => fieldErrors[key])}
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select
+              label="نوع كود الصنف"
+              name="etaCodeType"
+              value={form.etaCodeType}
+              onChange={handleChange}
+              options={ETA_CODE_TYPES}
+              placeholder="-"
+              error={fieldErrors.etaCodeType}
+            />
+            <Input
+              label="كود الصنف عند المصلحة"
+              name="etaItemCode"
+              dir="ltr"
+              maxLength={ETA_TEXT_MAX}
+              value={form.etaItemCode}
+              onChange={handleChange}
+              error={fieldErrors.etaItemCode}
+            />
+          </div>
+        </CollapsibleSection>
       </form>
     </Modal>
   );

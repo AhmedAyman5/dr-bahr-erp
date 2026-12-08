@@ -26,6 +26,9 @@ function toProductBody(form, isEdit) {
     reorderLimit: toMoneyNumber(form.reorderLimit, DECIMALS),
     // A SERVICE product has no stock → never an expiry date (create and edit: also fixes old data).
     hasExpiryDate: form.itemType === "SERVICE" ? false : Boolean(form.hasExpiryDate),
+    // Week 5: the optional ETA fields (FRONTEND_WEEK5_READ_FIRST 0.14), like the barcode above.
+    etaCodeType: optionalField(form.etaCodeType, isEdit),
+    etaItemCode: optionalField(form.etaItemCode, isEdit),
   };
 }
 

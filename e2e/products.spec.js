@@ -550,6 +550,9 @@ test.describe("with backend", () => {
       bulkWholesalePrice: 15.1234,
       reorderLimit: 30,
       hasExpiryDate: false,
+      // Week 5: the empty ETA fields are sent as null on edit too.
+      etaCodeType: null,
+      etaItemCode: null,
     });
 
     await expect(dialog).toBeHidden();

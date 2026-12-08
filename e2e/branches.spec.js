@@ -194,7 +194,16 @@ test.describe("with backend", () => {
     await dialog.getByLabel("العنوان").fill("   ");
     const requestPromise = page.waitForRequest((req) => req.method() === "PATCH");
     await dialog.getByRole("button", { name: "حفظ" }).click();
-    expect((await requestPromise).postDataJSON()).toEqual({ name: branch.name, address: null });
+    // Week 5: the empty ETA fields are sent as null on edit too.
+    expect((await requestPromise).postDataJSON()).toEqual({
+      name: branch.name,
+      address: null,
+      etaBranchCode: null,
+      governorate: null,
+      city: null,
+      street: null,
+      buildingNumber: null,
+    });
 
     await expect(page.getByRole("alert").filter({ hasText: "تم تعديل الفرع بنجاح" })).toBeVisible();
     const row = rowWith(page, branch.name);

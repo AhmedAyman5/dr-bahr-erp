@@ -22,6 +22,7 @@ import RouteError from "./RouteError";
 // the home page, NotFound, the layout and the guards stay in the main file. A new page is added the same way.
 const Branches = lazy(() => import("../pages/Branches/Branches"));
 const CompanySettings = lazy(() => import("../pages/CompanySettings/CompanySettings"));
+const Import = lazy(() => import("../pages/Import/Import"));
 const ChartOfAccounts = lazy(() => import("../pages/ChartOfAccounts/ChartOfAccounts"));
 const Categories = lazy(() => import("../pages/Categories/Categories"));
 const Currencies = lazy(() => import("../pages/Currencies/Currencies"));
@@ -164,6 +165,7 @@ const router = createBrowserRouter(
           <Route path="roles" element={<Roles />} />
           <Route path="audit-logs" element={<AuditLogs />} />
           <Route path="settings" element={<CompanySettings />} />
+          <Route path="import" element={<Import />} />
         </Route>
       </Route>
 

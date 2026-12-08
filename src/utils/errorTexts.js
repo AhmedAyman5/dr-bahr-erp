@@ -123,6 +123,18 @@ export const FIELD_AR = {
   etaActivityCode: "كود النشاط",
   defaultTaxPercent: "الضريبة الافتراضية",
   logo: "الشعار",
+  // Week 5 ETA fields (FRONTEND_WEEK5_READ_FIRST 0.14; nationalId is above).
+  etaBranchCode: "كود الفرع عند المصلحة",
+  etaUnitCode: "كود الوحدة عند المصلحة",
+  etaCodeType: "نوع كود الصنف",
+  etaItemCode: "كود الصنف عند المصلحة",
+  customerType: "نوع العميل",
+  governorate: "المحافظة",
+  city: "المدينة",
+  street: "الشارع",
+  buildingNumber: "رقم المبنى",
+  // Week 5 import from Excel.
+  file: "الملف",
   // Query string of the paginated lists.
   page: "رقم الصفحة",
   pageSize: "عدد الصفوف في الصفحة",

@@ -15,6 +15,13 @@ function toCustomerBody(form, isEdit) {
     // Money: sent as numbers, never null (an empty field = 0).
     creditLimit: toMoneyNumber(form.creditLimit),
     openingBalance: toMoneyNumber(form.openingBalance),
+    // Week 5: the optional ETA fields (FRONTEND_WEEK5_READ_FIRST 0.14), like the optional text above.
+    customerType: optionalField(form.customerType, isEdit),
+    nationalId: optionalField(form.nationalId, isEdit),
+    governorate: optionalField(form.governorate, isEdit),
+    city: optionalField(form.city, isEdit),
+    street: optionalField(form.street, isEdit),
+    buildingNumber: optionalField(form.buildingNumber, isEdit),
   };
 }
 

@@ -2,17 +2,33 @@
 // Usage (render it only while open, so the form starts fresh every time):
 //   {formOpen && <CustomerFormModal customer={customerToEdit} onClose={closeForm} onSaved={handleSaved} />}
 //   customer = null → add mode, customer = object → edit mode.
+//   Week 5: the optional ETA fields in a CollapsibleSection (utils/eta.js), open when one has a value.
 import { useState } from "react";
 import Alert from "../../../components/ui/Alert";
 import BalancePreview from "../../../components/ui/BalancePreview";
 import Button from "../../../components/ui/Button";
+import CollapsibleSection from "../../../components/ui/CollapsibleSection";
 import Input from "../../../components/ui/Input";
 import Modal from "../../../components/ui/Modal";
+import Select from "../../../components/ui/Select";
 import { getErrorMessage } from "../../../utils/errors";
+import {
+  ETA_ADDRESS_FIELDS,
+  ETA_ADDRESS_KEYS,
+  ETA_SECTION_NOTE,
+  ETA_SECTION_TITLE,
+  ETA_TEXT_MAX,
+  etaInitialValues,
+  getEtaFieldError,
+  hasAnyValue,
+  validateNationalId,
+} from "../../../utils/eta";
+import { CUSTOMER_TYPES } from "../../../utils/labels";
 import { validateMoney } from "../../../utils/money";
 import { createCustomer, updateCustomer } from "../customersApi";
 
 const FORM_ID = "customer-form";
+const ETA_KEYS = ["customerType", "nationalId", ...ETA_ADDRESS_KEYS];
 // Week 4: PATCH with a different openingBalance after posted documents / vouchers → 400, field openingBalance.
 const OPENING_BALANCE_LOCKED = "لا يمكن تعديل الرصيد الافتتاحي بعد ترحيل مستندات أو سندات لهذا العميل";
 
@@ -27,6 +43,7 @@ function getInitialForm(customer) {
     address: customer?.address ?? "",
     creditLimit: String(customer?.creditLimit ?? "0"),
     openingBalance: String(customer?.openingBalance ?? "0"),
+    ...etaInitialValues(customer, ETA_KEYS),
   };
 }
 
@@ -56,6 +73,8 @@ function CustomerFormModal({ customer, onClose, onSaved }) {
     if (creditLimitError) errors.creditLimit = creditLimitError;
     const openingBalanceError = validateMoney(form.openingBalance);
     if (openingBalanceError) errors.openingBalance = openingBalanceError;
+    const nationalIdError = validateNationalId(form.nationalId);
+    if (nationalIdError) errors.nationalId = nationalIdError;
 
     setFieldErrors(errors);
     return Object.keys(errors).length === 0;
@@ -77,7 +96,10 @@ function CustomerFormModal({ customer, onClose, onSaved }) {
     } catch (err) {
       // Keep the typed data so the user can fix it and try again.
       const { code, field } = err.response?.data || {};
-      if (code === "BAD_REQUEST" && field === "openingBalance") {
+      const etaError = getEtaFieldError(err);
+      if (etaError) {
+        setFieldErrors({ ...fieldErrors, [etaError.field]: etaError.message });
+      } else if (code === "BAD_REQUEST" && field === "openingBalance") {
         // Week 4: a different opening balance is refused once the customer has posted documents or vouchers.
         setFieldErrors({ ...fieldErrors, openingBalance: OPENING_BALANCE_LOCKED });
       } else {
@@ -158,6 +180,46 @@ function CustomerFormModal({ customer, onClose, onSaved }) {
           {/* Hint + live preview: "سيتم تسجيله: 250.50 دائن — للعميل علينا" */}
           <BalancePreview value={form.openingBalance} party="customer" />
         </div>
+        <CollapsibleSection
+          title={ETA_SECTION_TITLE}
+          note={ETA_SECTION_NOTE}
+          defaultOpen={hasAnyValue(initialForm, ETA_KEYS)}
+          forceOpen={ETA_KEYS.some((key) => fieldErrors[key])}
+          className="sm:col-span-2"
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Select
+              label="نوع العميل"
+              name="customerType"
+              value={form.customerType}
+              onChange={handleChange}
+              options={CUSTOMER_TYPES}
+              placeholder="-"
+              error={fieldErrors.customerType}
+            />
+            <Input
+              label="الرقم القومي"
+              name="nationalId"
+              inputMode="numeric"
+              dir="ltr"
+              maxLength={14}
+              value={form.nationalId}
+              onChange={handleChange}
+              error={fieldErrors.nationalId}
+            />
+            {ETA_ADDRESS_FIELDS.map((field) => (
+              <Input
+                key={field.name}
+                label={field.label}
+                name={field.name}
+                maxLength={ETA_TEXT_MAX}
+                value={form[field.name]}
+                onChange={handleChange}
+                error={fieldErrors[field.name]}
+              />
+            ))}
+          </div>
+        </CollapsibleSection>
       </form>
     </Modal>
   );

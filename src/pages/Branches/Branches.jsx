@@ -37,6 +37,15 @@ function getColumns(cashAccounts) {
   ];
 }
 
+// Week 5 (FRONTEND_WEEK5_READ_FIRST 0.17): DELETE refused while the branch still has active warehouses, employees or
+// users (400 BAD_REQUEST field id: its only meaning on DELETE /branch/:id; the counts in the English message are not read).
+const BRANCH_IN_USE = "الفرع ده لسه عليه مخازن أو موظفين أو مستخدمين: انقلهم أو امسحهم الأول";
+
+function getDeleteErrorMessage(err) {
+  const { code, field } = err?.response?.data || {};
+  return code === "BAD_REQUEST" && field === "id" ? BRANCH_IN_USE : getErrorMessage(err);
+}
+
 // Case-insensitive search in name, code and address.
 function matchesSearch(branch, search) {
   const text = search.trim().toLowerCase();
@@ -98,7 +107,7 @@ function Branches() {
       showSuccess("تم حذف الفرع بنجاح");
     } catch (err) {
       hideSuccessMessage();
-      setActionError(getErrorMessage(err));
+      setActionError(getDeleteErrorMessage(err));
     } finally {
       setDeleting(false);
       setBranchToDelete(null);

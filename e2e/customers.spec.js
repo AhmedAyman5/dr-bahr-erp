@@ -311,6 +311,13 @@ test.describe("with backend", () => {
       address: null,
       creditLimit: 20000.75,
       openingBalance: 1500.5,
+      // Week 5: the empty ETA fields are sent as null on edit too.
+      customerType: null,
+      nationalId: null,
+      governorate: null,
+      city: null,
+      street: null,
+      buildingNumber: null,
     });
 
     await expect(dialog).toBeHidden();

@@ -15,6 +15,18 @@ export const ITEM_TYPES = [
   { value: "SERVICE", label: "خدمي" },
 ];
 
+// Week 5 ETA (الفاتورة الإلكترونية, FRONTEND_WEEK5_READ_FIRST PART 1): a customer's type and a product's code type.
+// Optional: "" = none (not sent on create, null on edit).
+export const CUSTOMER_TYPES = [
+  { value: "BUSINESS", label: "شركة" },
+  { value: "PERSON", label: "فرد" },
+  { value: "FOREIGNER", label: "أجنبي" },
+];
+export const ETA_CODE_TYPES = [
+  { value: "GS1", label: "GS1" },
+  { value: "EGS", label: "EGS" },
+];
+
 // Purchase quotation status (عرض سعر شراء). Changed only by the status / convert actions, never sent in a body.
 export const QUOTATION_STATUSES = [
   { value: "DRAFT", label: "مسودة" },

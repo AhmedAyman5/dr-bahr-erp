@@ -7,18 +7,31 @@
 //   branch = null → add mode, branch = object → edit mode.
 //   cashAccounts = GET /accounts/cash (null when it failed to load). "خزنة الفرع" is shown in EDIT mode only
 //   (POST /branch refuses cashAccountId) and sent only when changed.
+//   Week 5: the optional ETA fields in a CollapsibleSection (utils/eta.js), open when one has a value.
 import { useState } from "react";
 import Alert from "../../../components/ui/Alert";
 import Button from "../../../components/ui/Button";
+import CollapsibleSection from "../../../components/ui/CollapsibleSection";
 import Input from "../../../components/ui/Input";
 import Modal from "../../../components/ui/Modal";
 import Select from "../../../components/ui/Select";
 import { accountLabel, branchCashId } from "../../../utils/accounts";
 import { getErrorMessage } from "../../../utils/errors";
+import {
+  ETA_ADDRESS_FIELDS,
+  ETA_ADDRESS_KEYS,
+  ETA_SECTION_NOTE,
+  ETA_SECTION_TITLE,
+  ETA_TEXT_MAX,
+  etaInitialValues,
+  getEtaFieldError,
+  hasAnyValue,
+} from "../../../utils/eta";
 import { createBranch, updateBranch } from "../branchesApi";
 import { branchCashAccountText } from "../cashAccounts";
 
 const FORM_ID = "branch-form";
+const ETA_KEYS = ["etaBranchCode", ...ETA_ADDRESS_KEYS];
 
 // cashAccountId errors (texts for this form only, not the global map).
 const CASH_ACCOUNT_ERRORS = {
@@ -38,6 +51,7 @@ function BranchFormModal({ branch, cashAccounts, onClose, onSaved, onRefreshList
     name: branch?.name ?? "",
     address: branch?.address ?? "",
     cashAccountId: isEdit ? branchCashId(branch) : "",
+    ...etaInitialValues(branch, ETA_KEYS),
   };
   // No cash list (empty / failed to load) → the field is read only and never sent.
   const canChooseCash = isEdit && cashAccounts?.length > 0;
@@ -48,7 +62,8 @@ function BranchFormModal({ branch, cashAccounts, onClose, onSaved, onRefreshList
   const [saving, setSaving] = useState(false);
 
   const cashChanged = canChooseCash && form.cashAccountId !== initialForm.cashAccountId;
-  const isDirty = form.name !== initialForm.name || form.address !== initialForm.address || cashChanged;
+  const textChanged = ["name", "address", ...ETA_KEYS].some((key) => form[key] !== initialForm[key]);
+  const isDirty = textChanged || cashChanged;
 
   function handleChange(event) {
     const { name, value } = event.target;
@@ -82,7 +97,10 @@ function BranchFormModal({ branch, cashAccounts, onClose, onSaved, onRefreshList
     } catch (err) {
       // Keep the typed data so the user can fix it and try again.
       const cashErrorCode = getCashAccountErrorCode(err);
-      if (cashErrorCode) {
+      const etaError = getEtaFieldError(err);
+      if (etaError) {
+        setFieldErrors({ ...fieldErrors, [etaError.field]: etaError.message });
+      } else if (cashErrorCode) {
         setFieldErrors({ ...fieldErrors, cashAccountId: CASH_ACCOUNT_ERRORS[cashErrorCode] });
         if (cashErrorCode === "DOES_NOT_EXIST") {
           // The account is gone: back to the starting choice + reload the cash list (the modal stays open).
@@ -145,6 +163,35 @@ function BranchFormModal({ branch, cashAccounts, onClose, onSaved, onRefreshList
             <p className="mt-1 text-xs text-slate-500">الفلوس المدفوعة مع فواتير هذا الفرع تدخل هذه الخزنة</p>
           </div>
         )}
+        <CollapsibleSection
+          title={ETA_SECTION_TITLE}
+          note={ETA_SECTION_NOTE}
+          defaultOpen={hasAnyValue(initialForm, ETA_KEYS)}
+          forceOpen={ETA_KEYS.some((key) => fieldErrors[key])}
+        >
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <Input
+              label="كود الفرع عند المصلحة"
+              name="etaBranchCode"
+              dir="ltr"
+              maxLength={20}
+              value={form.etaBranchCode}
+              onChange={handleChange}
+              error={fieldErrors.etaBranchCode}
+            />
+            {ETA_ADDRESS_FIELDS.map((field) => (
+              <Input
+                key={field.name}
+                label={field.label}
+                name={field.name}
+                maxLength={ETA_TEXT_MAX}
+                value={form[field.name]}
+                onChange={handleChange}
+                error={fieldErrors[field.name]}
+              />
+            ))}
+          </div>
+        </CollapsibleSection>
       </form>
     </Modal>
   );
