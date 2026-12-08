@@ -6,16 +6,17 @@ import EmptyState from "../../../components/ui/EmptyState";
 import ItemCardButton from "../../../components/ui/ItemCardButton";
 import StackedCell from "../../../components/ui/StackedCell";
 import PrintHeader from "../../../components/reports/PrintHeader";
+import { FiltersCard, ReportBar, ReportBody } from "../../../components/reports/ReportFrame";
 import ReportScopeFilters from "../../../components/reports/ReportScopeFilters";
+import useReport from "../../../hooks/useReport";
+import useReportExport from "../../../hooks/useReportExport";
 import useSessionUser from "../../../hooks/useSessionUser";
 import { canOpenPage } from "../../../routes/pagePermissions";
 import { formatNumber, formatQuantity } from "../../../utils/format";
-import { hasReport, isReportReady, reorderLines } from "../reportFilters";
+import { hasReport, isReportReady } from "../../../utils/reports";
+import { reorderLines } from "../reportFilters";
 import { REORDER_EXCEL_COLUMNS } from "../stockReportRows";
 import { getReorder } from "../stockReportsApi";
-import useReportExport from "../useReportExport";
-import useStockReport from "../useStockReport";
-import { FiltersCard, ReportBar, ReportBody } from "./ReportFrame";
 
 const TITLE = "تقرير حد الطلب";
 
@@ -46,7 +47,7 @@ const COLUMNS = [
 
 function ReorderTab({ lists, filters, onChange, onClear, noBranch, onFilterNotFound }) {
   const user = useSessionUser();
-  const report = useStockReport(() => getReorder(filters), [filters.branchId, filters.warehouseId], {
+  const report = useReport(() => getReorder(filters), [filters.branchId, filters.warehouseId], {
     noBranch,
     onFilterNotFound,
   });

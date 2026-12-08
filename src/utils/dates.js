@@ -39,6 +39,21 @@ export function toDay(value) {
   return value ? value.slice(0, 10) : "";
 }
 
+// monthStartDay("2026-12-08") → "2026-12-01" (the first day of that day's month; plain text, no Date).
+export function monthStartDay(day) {
+  return `${day.slice(0, 7)}-01`;
+}
+
+// monthEndDay("2026-11") → "2026-11-30" · "2026-02" → "2026-02-28" · "2028-02" → "2028-02-29" (also accepts a day
+// "2026-11-15"). Plain string math with a UTC day count, so no time zone can shift it.
+export function monthEndDay(month) {
+  const year = Number(month.slice(0, 4));
+  const monthNumber = Number(month.slice(5, 7));
+  // Day 0 of the next month = the last day of this month (UTC: never shifted).
+  const lastDay = new Date(Date.UTC(year, monthNumber, 0)).getUTCDate();
+  return `${month.slice(0, 7)}-${String(lastDay).padStart(2, "0")}`;
+}
+
 // ─── DD/MM/YYYY text (DateInput) ─────────────────────────────────────────────────────────────────────────
 
 // Years accepted by DateInput: catches typos like 0202 or 20266.

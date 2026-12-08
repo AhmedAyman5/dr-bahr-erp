@@ -8,16 +8,6 @@ export const NO_FILTERS = { branchId: "", warehouseId: "", categoryId: "", days:
 
 export const DAYS_ERROR = "عدد الأيام لازم يكون رقم صحيح من 1 لـ 365";
 
-// Is the report on screen and up to date (the print / Excel buttons may run)?
-export function isReportReady(report, noBranch) {
-  return !noBranch && Boolean(report.data) && !report.loading && !report.error;
-}
-
-// Is there an answer on screen (maybe dimmed while a filter loads) to sum up above the table?
-export function hasReport(report, noBranch) {
-  return !noBranch && Boolean(report.data) && !report.error;
-}
-
 // "30" → true; "0", "400", "abc", "1.5", "" → false.
 export function isValidDays(text) {
   const trimmed = String(text ?? "").trim();

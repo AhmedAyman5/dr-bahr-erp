@@ -1,7 +1,9 @@
-// The "تصدير Excel" state of one tab (a page-only hook): exporting (the button's spinner) + the Arabic error.
+// The "تصدير Excel" state of one report screen (used by pages/StockReports (each tab) and pages/TradeReports):
+// exporting (the button's spinner) + the Arabic error (shown by components/reports/ReportFrame ReportBar).
 // Usage: const exporter = useReportExport();  exporter.run({ fileName, title, lines, columns, rows });
+//        (the options of utils/excelExport.js exportToExcel)
 import { useState } from "react";
-import { exportToExcel } from "../../utils/excelExport";
+import { exportToExcel } from "../utils/excelExport";
 
 const EXPORT_ERROR = "تعذر تصدير الملف، حاول تاني";
 

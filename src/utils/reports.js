@@ -9,7 +9,10 @@
 // - 403 FORBIDDEN branchId / warehouseId → the Week 5 branch-scope texts (CODE_FIELD_AR).
 // - 404 NOT_FOUND                  → an id in the QUERY (branch / warehouse / category …) deleted or never existed:
 //                                    the page also reloads its filter lists.
-// - 400 BAD_REQUEST dateTo, 400 VALIDATION_FAILED days → CODE_FIELD_AR.
+// - 400 BAD_REQUEST dateTo, 400 VALIDATION_FAILED days / groupBy → CODE_FIELD_AR.
+//
+// Also: isReportReady / hasReport (what components/reports/ReportFrame shows) and scopeFilterLines (print / Excel).
+// Used by pages/StockReports and pages/TradeReports.
 import { getErrorMessage } from "./errors";
 import { isBranchScoped } from "./permissions";
 
@@ -22,6 +25,16 @@ export function getReportErrorMessage(error) {
   if (status === 403 && code === "FORBIDDEN" && !field) return REPORT_FORBIDDEN_TEXT;
   if (status === 404) return REPORT_NOT_FOUND_TEXT;
   return getErrorMessage(error);
+}
+
+// Is the report on screen and up to date (the print / Excel buttons may run)? report = hooks/useReport.
+export function isReportReady(report, noBranch) {
+  return !noBranch && Boolean(report.data) && !report.loading && !report.error;
+}
+
+// Is there an answer on screen (maybe dimmed while a filter loads) to sum up above the table?
+export function hasReport(report, noBranch) {
+  return !noBranch && Boolean(report.data) && !report.error;
 }
 
 // The print / Excel lines of ReportScopeFilters: ["الفرع: كل الفروع", "المخزن: مخزن العبور"]. A scoped user's branch is

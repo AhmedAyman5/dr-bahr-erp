@@ -5,23 +5,24 @@ import EmptyState from "../../../components/ui/EmptyState";
 import ClearFiltersButton from "../../../components/ui/ClearFiltersButton";
 import Select from "../../../components/ui/Select";
 import PrintHeader from "../../../components/reports/PrintHeader";
+import { FiltersCard, ReportBar, ReportBody } from "../../../components/reports/ReportFrame";
 import ReportScopeFilters from "../../../components/reports/ReportScopeFilters";
+import useReport from "../../../hooks/useReport";
+import useReportExport from "../../../hooks/useReportExport";
 import useSessionUser from "../../../hooks/useSessionUser";
 import { canOpenPage } from "../../../routes/pagePermissions";
 import { formatMoney, formatNumber } from "../../../utils/format";
-import { hasReport, isReportReady, valueLines } from "../reportFilters";
+import { hasReport, isReportReady } from "../../../utils/reports";
+import { valueLines } from "../reportFilters";
 import { buildValueRows, valueExcelColumns } from "../stockReportRows";
 import { getStockValue } from "../stockReportsApi";
-import useReportExport from "../useReportExport";
-import useStockReport from "../useStockReport";
-import { FiltersCard, ReportBar, ReportBody } from "./ReportFrame";
 import StockValueTable from "./StockValueTable";
 
 const TITLE = "تقرير قيمة المخزون";
 
 function StockValueTab({ lists, filters, onChange, onClear, showCost, noBranch, onFilterNotFound }) {
   const user = useSessionUser();
-  const report = useStockReport(
+  const report = useReport(
     () => getStockValue(filters),
     [filters.branchId, filters.warehouseId, filters.categoryId],
     { noBranch, onFilterNotFound },

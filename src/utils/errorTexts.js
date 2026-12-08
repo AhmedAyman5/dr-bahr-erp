@@ -229,10 +229,12 @@ export const CODE_FIELD_AR = {
   "FORBIDDEN:purchaseInvoiceId": "مسموح لك تشتغل على فرعك بس",
   "FORBIDDEN:salesInvoiceId": "مسموح لك تشتغل على فرعك بس",
   "FORBIDDEN:branchId": "مسموح لك تشتغل على فرعك بس (ولو حسابك مش مربوط بفرع كلّم مدير النظام)",
-  // Week 6 reports (FRONTEND_WEEK6_READ_FIRST PART 1): only the reports' query sends these two pairs.
+  // Week 6 reports (FRONTEND_WEEK6_READ_FIRST PART 1 + 3): only the reports' query sends these pairs.
   "BAD_REQUEST:dateTo": "تاريخ النهاية لازم يكون بعد تاريخ البداية أو نفس اليوم",
   // days of the expiry report: 0, over 365, a decimal or a word.
   "VALIDATION_FAILED:days": "عدد الأيام لازم يكون رقم صحيح من 1 لـ 365",
+  // groupBy of the sales / purchases reports: missing or not in the kind's list.
+  "VALIDATION_FAILED:groupBy": "اختار تجميع حسب",
 };
 
 // The key part of an error about a WHOLE line (field "lines.N", no sub-field). No line field is called "line".

@@ -9,16 +9,17 @@ import Input from "../../../components/ui/Input";
 import StackedCell from "../../../components/ui/StackedCell";
 import SectionCard from "../../../components/documents/SectionCard";
 import PrintHeader from "../../../components/reports/PrintHeader";
+import { FiltersCard, ReportBar, ReportBody } from "../../../components/reports/ReportFrame";
 import ReportScopeFilters from "../../../components/reports/ReportScopeFilters";
 import useDebouncedCallback from "../../../hooks/useDebouncedCallback";
+import useReport from "../../../hooks/useReport";
+import useReportExport from "../../../hooks/useReportExport";
 import useSessionUser from "../../../hooks/useSessionUser";
 import { formatDay, formatQuantity } from "../../../utils/format";
-import { DAYS_ERROR, DEFAULT_DAYS, expiryLines, hasReport, isReportReady, isValidDays } from "../reportFilters";
+import { hasReport, isReportReady } from "../../../utils/reports";
+import { DAYS_ERROR, DEFAULT_DAYS, expiryLines, isValidDays } from "../reportFilters";
 import { expiryExcelSections, getExpiryStatus } from "../stockReportRows";
 import { getExpiry } from "../stockReportsApi";
-import useReportExport from "../useReportExport";
-import useStockReport from "../useStockReport";
-import { FiltersCard, ReportBar, ReportBody } from "./ReportFrame";
 
 const TITLE = "تقرير الصلاحية التقديرية";
 const ESTIMATE_TEXT =
@@ -60,7 +61,7 @@ const UNKNOWN_COLUMNS = [
 
 function ExpiryTab({ lists, filters, onChange, onClear, noBranch, onFilterNotFound }) {
   const user = useSessionUser();
-  const report = useStockReport(() => getExpiry(filters), [filters.branchId, filters.days], {
+  const report = useReport(() => getExpiry(filters), [filters.branchId, filters.days], {
     noBranch,
     onFilterNotFound,
   });

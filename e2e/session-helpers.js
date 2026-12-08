@@ -31,6 +31,8 @@ export const NAV_LINKS = [
   { label: "سندات الصرف", path: "/payment-vouchers" },
   { label: "ميزان المراجعة", path: "/trial-balance" },
   { label: "فحص السلامة", path: "/integrity-check" },
+  { label: "تقرير المبيعات", path: "/reports/sales" },
+  { label: "تقرير المشتريات", path: "/reports/purchases" },
   { label: "تقارير المخزن", path: "/reports/stock" },
   { label: "العملاء", path: "/customers" },
   { label: "الموردين", path: "/suppliers" },

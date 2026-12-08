@@ -2,7 +2,15 @@
 // boundaries for date-time filters. The exact Cairo strings are checked in the browser (stock-movements.spec.js,
 // time zone Africa/Cairo); here the checks hold in ANY time zone.
 import { test, expect } from "@playwright/test";
-import { dayToText, formatDayTyping, localDayEndISO, localDayStartISO, textToDay } from "../src/utils/dates.js";
+import {
+  dayToText,
+  formatDayTyping,
+  localDayEndISO,
+  localDayStartISO,
+  monthEndDay,
+  monthStartDay,
+  textToDay,
+} from "../src/utils/dates.js";
 
 // "2026-12-31" → "2027-01-01"
 function nextDay(day) {
@@ -76,5 +84,16 @@ test.describe("utils/dates.js", () => {
       // The next day starts 1 ms after this one ends: no gap and no overlap at midnight.
       expect(new Date(localDayStartISO(nextDay(day))).getTime() - new Date(end).getTime(), day).toBe(1);
     }
+  });
+
+  test("monthStartDay / monthEndDay: plain month bounds (February and leap years too)", () => {
+    expect(monthStartDay("2026-12-08")).toBe("2026-12-01");
+    expect(monthStartDay("2026-01-31")).toBe("2026-01-01");
+    expect(monthEndDay("2026-11")).toBe("2026-11-30");
+    expect(monthEndDay("2026-12")).toBe("2026-12-31");
+    expect(monthEndDay("2026-02")).toBe("2026-02-28");
+    expect(monthEndDay("2028-02")).toBe("2028-02-29");
+    expect(monthEndDay("2100-02")).toBe("2100-02-28");
+    expect(monthEndDay("2000-02-10")).toBe("2000-02-29");
   });
 });

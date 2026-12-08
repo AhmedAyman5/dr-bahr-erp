@@ -29,7 +29,9 @@ import {
   Scale,
   Settings,
   ShieldCheck,
+  ShoppingCart,
   Tags,
+  TrendingUp,
   Truck,
   Undo2,
   UserCog,
@@ -99,7 +101,11 @@ const NAV_GROUPS = [
   {
     // Week 6 reports: one link per report key the user has.
     title: "التقارير",
-    items: [{ label: "تقارير المخزن", path: "/reports/stock", icon: PackageSearch }],
+    items: [
+      { label: "تقرير المبيعات", path: "/reports/sales", icon: TrendingUp },
+      { label: "تقرير المشتريات", path: "/reports/purchases", icon: ShoppingCart },
+      { label: "تقارير المخزن", path: "/reports/stock", icon: PackageSearch },
+    ],
   },
   {
     title: "العملاء والموردين",

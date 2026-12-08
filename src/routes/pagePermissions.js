@@ -53,6 +53,8 @@ const PAGE_RULES = [
   ["/trial-balance", "reports.accounts"],
   ["/integrity-check", "reports.accounts"],
   // التقارير (Week 6)
+  ["/reports/sales", "reports.sales"],
+  ["/reports/purchases", "reports.purchases"],
   ["/reports/stock", "reports.stock"],
   // العملاء والموردين (+ their statements)
   ["/customers", "customers.view"],

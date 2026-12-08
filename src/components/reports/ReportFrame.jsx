@@ -1,14 +1,20 @@
-// The shared frame of a stock report tab (page-only pieces):
+// The shared frame of a Week 6 report screen (used by pages/StockReports (each tab) and pages/TradeReports):
 //   FiltersCard  — the white filters card (hidden in print) + "مسح الفلاتر" / "جارٍ التحديث..." under it.
 //   ReportBar    — the line above the report: a summary on the start side, طباعة / تصدير Excel on the end side, and
 //                  the export error under it.
 //   ReportBody   — the report itself: the first load → LoadingState; an error → ErrorState (retry); a scoped user
 //                  without a branch → nothing (the filters say it); else the answer, dimmed while a filter loads.
-import Alert from "../../../components/ui/Alert";
-import ErrorState from "../../../components/ui/ErrorState";
-import FiltersStatusRow from "../../../components/ui/FiltersStatusRow";
-import LoadingState from "../../../components/ui/LoadingState";
-import ReportActions from "../../../components/reports/ReportActions";
+// Usage (report = hooks/useReport, exporter = hooks/useReportExport):
+//   <FiltersCard filtersSet={filtersSet} onClear={clear} loading={report.loading}>…grid items…</FiltersCard>
+//   <PrintHeader title={TITLE} lines={lines} />
+//   <ReportBar summary={hasReport(report, noBranch) && renderSummary()} ready={isReportReady(report, noBranch)}
+//     exporter={exporter} onExport={exportExcel} />
+//   <ReportBody report={report} noBranch={noBranch} loadingText="جارٍ التحميل...">{(data) => <Table data={data} />}</ReportBody>
+import Alert from "../ui/Alert";
+import ErrorState from "../ui/ErrorState";
+import FiltersStatusRow from "../ui/FiltersStatusRow";
+import LoadingState from "../ui/LoadingState";
+import ReportActions from "./ReportActions";
 
 export function FiltersCard({ children, filtersSet, onClear, loading }) {
   return (
