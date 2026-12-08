@@ -51,8 +51,9 @@ export function showsExpired(quotation) {
 }
 
 // Starting values. quotation = the saved quotation (edit) or null (new).
-// New: today's date, the branch already chosen when there is only one, one empty line.
-export function getInitialForm(quotation, branches) {
+// New: today's date, the branch already chosen when there is only one, one empty line, the company's default tax
+// (defaultTax: "14", services/companySettings).
+export function getInitialForm(quotation, branches, defaultTax = "0") {
   if (!quotation) {
     return {
       quotationDate: todayDay(),
@@ -63,7 +64,7 @@ export function getInitialForm(quotation, branches) {
       notes: "",
       discountType: "percent",
       discount: "0",
-      tax: "0",
+      tax: defaultTax,
       lines: [newLine()],
     };
   }

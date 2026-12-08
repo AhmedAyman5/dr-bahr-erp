@@ -194,6 +194,18 @@ test.describe("getErrorMessage", () => {
     expect(getErrorMessage(apiError("UNAUTHORIZED"), { context: "login" })).toBe("اسم المستخدم أو كلمة المرور غير صحيحة");
     expect(getErrorMessage(apiError("SOMETHING_NEW", "name"))).toBe("حدث خطأ غير متوقع، حاول مرة أخرى لاحقاً");
   });
+
+  test("413 (a body over 1mb) → its own text, before the code (BAD_REQUEST, field null)", () => {
+    const tooLarge = {
+      response: {
+        status: 413,
+        data: { statusCode: 413, message: "request entity too large", error: "Payload Too Large", code: "BAD_REQUEST", field: null },
+      },
+    };
+    expect(getErrorMessage(tooLarge)).toBe("حجم البيانات المرسلة كبير جدًا");
+    // Another BAD_REQUEST without a field keeps the general text.
+    expect(getErrorMessage(apiError("BAD_REQUEST"))).toBe("لا يمكن تنفيذ الطلب، راجع البيانات وحاول مرة أخرى");
+  });
 });
 
 test.describe("getLineError", () => {

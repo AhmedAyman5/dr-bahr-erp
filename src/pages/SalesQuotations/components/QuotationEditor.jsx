@@ -22,7 +22,7 @@ import useProductUnits from "../../../hooks/useProductUnits";
 import useUnsavedChanges from "../../../hooks/useUnsavedChanges";
 import { clearChangedLineMarks, filledLineIndexes } from "../../../utils/documentLines";
 import { getErrorMessage, getLineError } from "../../../utils/errors";
-import { createSalesQuotation, getProductUnits, updateSalesQuotation } from "../salesQuotationsApi";
+import { createSalesQuotation, getProductByBarcode, getProductUnits, updateSalesQuotation } from "../salesQuotationsApi";
 import {
   CLEAR_ON_MISSING,
   HEADER_FIELDS,
@@ -32,17 +32,17 @@ import {
   isFormDirty,
   validateForm,
 } from "../quotationForm";
-import { DEFAULT_PRICE_LEVEL, applyPriceSuggestions, refillAutoPrices } from "../../../utils/salesPrices";
+import { DEFAULT_PRICE_LEVEL, applyPriceSuggestions, refillAutoPrices, withScannedUnit } from "../../../utils/salesPrices";
 import QuotationHeaderFields from "./QuotationHeaderFields";
 
 const FORM_ID = "quotation-form";
 const CHECK_FIELDS = "راجع الحقول المحددة باللون الأحمر";
 
-function QuotationEditor({ quotation, lists, initialUnits, onRefreshLists }) {
+function QuotationEditor({ quotation, lists, initialUnits, defaultTax, onRefreshLists }) {
   const navigate = useNavigate();
   const isEdit = Boolean(quotation);
 
-  const [initialForm] = useState(() => getInitialForm(quotation, lists.branches));
+  const [initialForm] = useState(() => getInitialForm(quotation, lists.branches, defaultTax));
   const [form, setForm] = useState(initialForm);
   const [invalidDates, setInvalidDates] = useState({ quotationDate: false, validUntil: false });
   const [errors, setErrors] = useState({});
@@ -74,8 +74,10 @@ function QuotationEditor({ quotation, lists, initialUnits, onRefreshLists }) {
 
   // A new product / unit gets the suggested price (only an empty or auto-filled one).
   // A changed row loses its error marks. Adding / removing a row moves the rows: all marks go.
-  function changeLines(changed) {
-    const context = { products: lists.products, unitsByProduct, level: priceLevel };
+  // scan = a barcode scan's data (LinesTable): a scanned unit's price is known before its units load.
+  function changeLines(changed, scan) {
+    const units = withScannedUnit(unitsByProduct, scan);
+    const context = { products: lists.products, unitsByProduct: units, level: priceLevel };
     const lines = applyPriceSuggestions(form.lines, changed, context);
     const marks = clearChangedLineMarks(form.lines, lines, lineErrors, highlightIndex);
     setLineErrors(marks.lineErrors);
@@ -191,6 +193,7 @@ function QuotationEditor({ quotation, lists, initialUnits, onRefreshLists }) {
           errors={lineErrors}
           highlightIndex={highlightIndex}
           priceLabel="سعر البيع"
+          barcodeLookup={getProductByBarcode}
           disabled={saving}
         />
       </SectionCard>

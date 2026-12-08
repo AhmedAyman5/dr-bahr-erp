@@ -20,7 +20,9 @@
 //   const { errors, filledCount, hasErrors } = validateLines(lines);
 //   const sentIndexes = filledLineIndexes(lines); // server "lines.N" → form row sentIndexes[N]
 //   const marks = clearChangedLineMarks(form.lines, lines, lineErrors, highlightIndex); // the user changed the lines
+//   const { lines, increased } = addScannedLine(form.lines, productId, itemUnitId); // a barcode scan (LinesTable)
 import { toDay } from "./dates";
+import { roundHalfUp } from "./documentTotals";
 import { formatNumber, formatQuantity } from "./format";
 import { validateMoney } from "./money";
 
@@ -120,6 +122,30 @@ export function clearChangedLineMarks(oldLines, newLines, lineErrors, highlightI
     nextErrors[changedIndex] = {};
   }
   return { lineErrors: nextErrors, highlightIndex: changedIndex === highlightIndex ? null : highlightIndex };
+}
+
+// A scanned barcode (components/documents/BarcodeScanInput) → the lines with that product + unit, quantity 1:
+// - a row with the same product + unit already → its quantity + 1 (an unreadable quantity becomes 1);
+// - else the first completely empty row is filled, or a new row is added at the end.
+// The row is built like a manual pick (LinesTable's chooseProduct): the page's onChange then adds the price
+// suggestion (sales) and loads the units. → { lines, increased }
+export function addScannedLine(lines, productId, itemUnitId) {
+  const sameIndex = lines.findIndex((line) => line.productId === productId && line.itemUnitId === itemUnitId);
+  if (sameIndex !== -1) {
+    const current = lines[sameIndex].quantity;
+    const value = Number(current);
+    const quantity = isBlank(current) || !Number.isFinite(value) ? "1" : String(roundHalfUp(value + 1, 4));
+    const next = lines.map((line, index) => (index === sameIndex ? { ...line, quantity } : line));
+    return { lines: next, increased: true };
+  }
+
+  const scanned = { productId, itemUnitId, quantity: "1", savedProductName: "", savedProductCode: "", savedUnitName: "" };
+  const emptyIndex = lines.findIndex((line) => isEmptyLine(line));
+  if (emptyIndex !== -1) {
+    const next = lines.map((line, index) => (index === emptyIndex ? { ...line, ...scanned } : line));
+    return { lines: next, increased: false };
+  }
+  return { lines: [...lines, { ...newLine(), ...scanned }], increased: false };
 }
 
 // The unit dropdown of a line (LinesTable): the primary unit first ("قطعة"), then "كرتونة (12 قطعة)".

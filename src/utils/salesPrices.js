@@ -6,6 +6,7 @@
 //   const context = { products, unitsByProduct, level };
 //   lines = applyPriceSuggestions(form.lines, lines, context); // LinesTable's onChange
 //   lines = refillAutoPrices(form.lines, { ...context, level: newLevel }); // the فئة السعر Select
+//   unitsByProduct = withScannedUnit(unitsByProduct, scan); // a barcode scan of a unit (LinesTable onChange)
 //
 // The rule: a suggestion only fills an EMPTY price, or a price that was filled by a suggestion (priceAuto). A price
 // the user typed is never overwritten.
@@ -91,4 +92,15 @@ export function refillAutoPrices(lines, context) {
     const price = suggestionFor(line, context);
     return { ...line, price, priceAuto: price !== "" };
   });
+}
+
+// A barcode scan (GET /products/barcode/:barcode data) of a unit (carton…) whose units are not loaded yet: the
+// units with that one unit row taken from the scan (factor + its own retailPrice), so the suggestion of the scanned
+// line is known at once (retail: the unit's retailPrice, else the piece's price × factor). Loaded units, a scan of
+// the primary unit (unit null) or no scan → unitsByProduct unchanged. Never stored: only for that one change.
+export function withScannedUnit(unitsByProduct, scan) {
+  const productId = scan?.product?.id;
+  if (!scan?.unit || unitsByProduct[productId]?.status === "ready") return unitsByProduct;
+  const { itemUnitId, factor, retailPrice } = scan.unit;
+  return { ...unitsByProduct, [productId]: { status: "ready", units: [{ itemUnitId, factor, retailPrice }] } };
 }

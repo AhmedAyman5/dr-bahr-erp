@@ -16,6 +16,7 @@ import PageLink from "../../components/ui/PageLink";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useSessionUser from "../../hooks/useSessionUser";
+import { getDefaultTaxText } from "../../services/companySettings";
 import { loadLinesUnits } from "../../hooks/useProductUnits";
 import { scopeFormLists } from "../../utils/branchScope";
 import { isNotFoundError } from "../../utils/errors";
@@ -46,16 +47,18 @@ async function loadInvoice(id) {
 
 // Everything the form needs. Edit: also the units of every product already on the lines.
 async function loadFormData(id) {
-  const [suppliers, branches, inventories, products, currencies, invoice] = await Promise.all([
+  const [suppliers, branches, inventories, products, currencies, invoice, defaultTax] = await Promise.all([
     getSuppliers(),
     getBranches(),
     getInventories(),
     getProducts(),
     getCurrencies(),
     id ? loadInvoice(id) : null,
+    // A NEW form only: the company's default tax ("0" when the settings can't be read).
+    id ? null : getDefaultTaxText(),
   ]);
   const units = invoice && EDITABLE_STATUSES.includes(invoice.status) ? await loadLinesUnits(invoice.lines, getProductUnits) : {};
-  return { lists: { suppliers, branches, inventories, products, currencies }, invoice, units };
+  return { lists: { suppliers, branches, inventories, products, currencies }, invoice, units, defaultTax };
 }
 
 function PurchaseInvoiceForm() {
@@ -133,6 +136,7 @@ function PurchaseInvoiceForm() {
           invoice={invoice}
           lists={scopeFormLists(user, data.lists)}
           initialUnits={data.units}
+          defaultTax={data.defaultTax}
           onRefreshLists={refresh}
         />
       </>

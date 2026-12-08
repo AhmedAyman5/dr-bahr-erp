@@ -57,9 +57,10 @@ export const CLEAR_ON_MISSING = {
 };
 
 // Starting values. invoice = the saved invoice (edit) or null (new). lists = { branches, inventories, currencies }.
+// defaultTax = the company's default tax text ("14", services/companySettings: a NEW form only).
 // New: today's date, no payment type (the user must choose), the only branch / warehouse chosen by itself,
 // the default currency, one empty line. Saved lines start as typed prices (no priceAuto).
-export function getInitialForm(invoice, lists) {
+export function getInitialForm(invoice, lists, defaultTax = "0") {
   const defaultCurrency = getDefaultCurrency(lists.currencies);
   if (!invoice) {
     const branchId = lists.branches.length === 1 ? lists.branches[0].id : "";
@@ -75,7 +76,7 @@ export function getInitialForm(invoice, lists) {
       notes: "",
       discountType: "percent",
       discount: "0",
-      tax: "0",
+      tax: defaultTax,
       paidAmount: "0",
       lines: [newLine()],
     };

@@ -24,8 +24,14 @@ import { clearChangedLineMarks, filledLineIndexes } from "../../../utils/documen
 import { freeStockItems, getShortProducts, piecesByProduct, toStockMap } from "../../../utils/documentStock";
 import { autoWarehouseId, getDefaultCurrency } from "../../../utils/documents";
 import { getErrorMessage, getLineError, isNotFoundError } from "../../../utils/errors";
-import { DEFAULT_PRICE_LEVEL, applyPriceSuggestions, refillAutoPrices } from "../../../utils/salesPrices";
-import { createSalesInvoice, getProductUnits, getWarehouseStock, updateSalesInvoice } from "../salesInvoicesApi";
+import { DEFAULT_PRICE_LEVEL, applyPriceSuggestions, refillAutoPrices, withScannedUnit } from "../../../utils/salesPrices";
+import {
+  createSalesInvoice,
+  getProductByBarcode,
+  getProductUnits,
+  getWarehouseStock,
+  updateSalesInvoice,
+} from "../salesInvoicesApi";
 import {
   CLEAR_ON_MISSING,
   HEADER_FIELDS,
@@ -52,13 +58,13 @@ async function loadStock(warehouseId) {
   }
 }
 
-function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
+function InvoiceEditor({ invoice, lists, initialUnits, defaultTax, onRefreshLists }) {
   const navigate = useNavigate();
   const isEdit = Boolean(invoice);
   const defaultCurrency = getDefaultCurrency(lists.currencies);
   const productById = new Map(lists.products.map((product) => [product.id, product]));
 
-  const [initialForm] = useState(() => getInitialForm(invoice, lists));
+  const [initialForm] = useState(() => getInitialForm(invoice, lists, defaultTax));
   const [form, setForm] = useState(initialForm);
   const [invalidDates, setInvalidDates] = useState({ invoiceDate: false, dueDate: false });
   const [errors, setErrors] = useState({});
@@ -111,8 +117,10 @@ function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
 
   // A new product / unit gets the suggested price (only an empty or auto-filled one).
   // A changed row loses its error marks. Adding / removing a row moves the rows: all marks go.
-  function changeLines(changed) {
-    const context = { products: lists.products, unitsByProduct, level: priceLevel };
+  // scan = a barcode scan's data (LinesTable): a scanned unit's price is known before its units load.
+  function changeLines(changed, scan) {
+    const units = withScannedUnit(unitsByProduct, scan);
+    const context = { products: lists.products, unitsByProduct: units, level: priceLevel };
     const lines = applyPriceSuggestions(form.lines, changed, context);
     const marks = clearChangedLineMarks(form.lines, lines, lineErrors, highlightIndex);
     setLineErrors(marks.lineErrors);
@@ -252,6 +260,7 @@ function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
           priceLabel="سعر البيع"
           showBaseQuantity
           renderLineDetails={renderLineDetails}
+          barcodeLookup={getProductByBarcode}
           disabled={saving}
         />
       </SectionCard>

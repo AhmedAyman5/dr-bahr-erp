@@ -5,7 +5,8 @@
 // Usage:
 //   <LinesTable
 //     lines={lines}                       // the line objects (utils/documentLines.js)
-//     onChange={setLines}                 // receives the whole new array
+//     onChange={setLines}                 // (lines, scan?) the whole new array; scan = the barcode data when the
+//                                         // change came from the scan box (sales: utils/salesPrices withScannedUnit)
 //     products={products}                 // GET /products (all of them: SERVICE is allowed on documents)
 //     unitsByProduct={unitsByProduct}     // { [productId]: { status: "loading" | "ready" | "missing" | "error", units } }
 //     onLoadUnits={loadUnits}             // (productId) → the page loads GET /products/:id/units (if not cached)
@@ -18,6 +19,7 @@
 //     extraColumns={[]}                   // more inputs before الإجمالي: { key, label, render(line, index, update) }
 //     renderLineDetails={(line, index, update) => <LineExpiryFields ... />} // more fields UNDER the product
 //     getLineLinks={(line, index, update) => [{ key, label: "+ رقم التشغيلة", onClick }]} // next to "+ ملاحظة للبند"
+//     barcodeLookup={getProductByBarcode} // the page's GET /products/barcode/:barcode → the "مسح باركود" box above
 //     disabled={saving}
 //   />
 // update(changes) merges changes into that line (e.g. update({ batchOpen: true })).
@@ -34,14 +36,18 @@
 // - الإجمالي: live preview (utils/documentTotals). The server computes the real totals.
 // - showPrice={false}: a document without prices (stock transfer): product, unit, quantity (+ "= 24 قطعة"), notes,
 //   renderLineDetails and delete only; validate it with validateLines(lines, { requirePrice: false }).
+// - barcodeLookup: a scanned product + unit (unit null = the primary unit) fills a row like a manual pick (quantity 1;
+//   the same product + unit again → its quantity + 1; utils/documentLines addScannedLine) and loads its units.
+//   A product that is not in `products` → "الصنف ده مش متاح في المستند ده" (components/documents/BarcodeScanInput).
 // - Fits 1280×720 at font size متوسط; when it overflows (كبير) DataTable's fade + sticky delete column work.
 import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import Button from "../ui/Button";
 import ConfirmDialog from "../ui/ConfirmDialog";
 import DataTable from "../ui/DataTable";
+import BarcodeScanInput from "./BarcodeScanInput";
 import { getLinesTableColumns } from "./linesTableColumns";
-import { isEmptyLine, newLine } from "../../utils/documentLines";
+import { addScannedLine, isEmptyLine, newLine } from "../../utils/documentLines";
 
 function LinesTable({
   lines,
@@ -58,6 +64,7 @@ function LinesTable({
   extraColumns = [],
   renderLineDetails,
   getLineLinks,
+  barcodeLookup,
   disabled = false,
 }) {
   const containerRef = useRef(null);
@@ -89,6 +96,17 @@ function LinesTable({
       savedUnitName: "",
     });
     onLoadUnits?.(productId);
+  }
+
+  // A barcode scan (data = { product, unit, factor }) → "added" | "increased" | "unavailable" (BarcodeScanInput).
+  function addScanned(data) {
+    const productId = data.product.id;
+    if (!productById.has(productId)) return "unavailable";
+    const itemUnitId = data.unit ? data.unit.itemUnitId : data.product.primaryItemUnit.id;
+    const result = addScannedLine(lines, productId, itemUnitId);
+    onChange(result.lines, data);
+    onLoadUnits?.(productId);
+    return result.increased ? "increased" : "added";
   }
 
   function addLine() {
@@ -128,6 +146,7 @@ function LinesTable({
 
   return (
     <div ref={containerRef}>
+      {barcodeLookup && <BarcodeScanInput lookup={barcodeLookup} onFound={addScanned} disabled={disabled} />}
       <DataTable
         dense
         columns={shownColumns}

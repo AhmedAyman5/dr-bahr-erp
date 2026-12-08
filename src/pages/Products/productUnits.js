@@ -33,3 +33,20 @@ export function getInitialForm(unit) {
     retailPrice: unit?.retailPrice == null ? "" : String(unit.retailPrice),
   };
 }
+
+// The barcode 409 of the product form AND this form (Week 5, FRONTEND_WEEK5_READ_FIRST 0.16): a barcode already used
+// in the OTHER table (a product's own barcode vs a unit's barcode, deleted rows too). Its message is STABLE (Mazen,
+// like the "in use" delete messages: CLAUDE.md §3 rule 9): "barcode is already used by PRD-915885 فرشة (كرتونة)".
+// The old 409s inside the same table ("barcode already exists", …) keep their own texts (FIELD_MESSAGES).
+// Usage: const place = getBarcodeConflictPlace(err); // "PRD-915885 فرشة (كرتونة)" or null
+//        if (place) → under the barcode field: <>{BARCODE_USED_TEXT} <bdi>{place}</bdi></>
+const PREFIX = "barcode is already used by ";
+
+export const BARCODE_USED_TEXT = "الباركود ده مستخدم قبل كده في:";
+
+export function getBarcodeConflictPlace(err) {
+  const { code, field, message } = err?.response?.data || {};
+  if (code !== "ALREADY_EXISTS" || field !== "barcode" || typeof message !== "string") return null;
+  if (!message.startsWith(PREFIX)) return null;
+  return message.slice(PREFIX.length);
+}

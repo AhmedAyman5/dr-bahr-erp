@@ -21,6 +21,7 @@ import {
   LINE_CODE_FIELD_AR,
   LOGIN_FAILED_AR,
   NETWORK_ERROR_AR,
+  PAYLOAD_TOO_LARGE_AR,
   UNKNOWN_FIELD_AR,
   WHOLE_LINE,
 } from "./errorTexts";
@@ -51,6 +52,9 @@ export function getErrorMessage(error, options = {}) {
   if (!error?.response) {
     return NETWORK_ERROR_AR;
   }
+
+  // 413: the body was too big (before the code: it comes as BAD_REQUEST with no field).
+  if (error.response.status === 413) return PAYLOAD_TOO_LARGE_AR;
 
   const { code, field } = error.response.data || {};
 

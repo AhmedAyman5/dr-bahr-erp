@@ -116,6 +116,13 @@ export const FIELD_AR = {
   partyType: "نوع الطرف",
   amount: "المبلغ",
   reference: "رقم الإيصال / التحويل",
+  // Week 5: company settings (إعدادات الشركة).
+  companyName: "اسم الشركة",
+  companyNameEn: "الاسم بالإنجليزي",
+  invoiceFooter: "تذييل الفاتورة",
+  etaActivityCode: "كود النشاط",
+  defaultTaxPercent: "الضريبة الافتراضية",
+  logo: "الشعار",
   // Query string of the paginated lists.
   page: "رقم الصفحة",
   pageSize: "عدد الصفوف في الصفحة",
@@ -252,3 +259,5 @@ export const LINE_CODE_FIELD_AR = {
 export const UNKNOWN_FIELD_AR = "أحد الحقول";
 export const NETWORK_ERROR_AR = "تعذر الاتصال بالخادم، تحقق من الاتصال وحاول مرة أخرى";
 export const LOGIN_FAILED_AR = "اسم المستخدم أو كلمة المرور غير صحيحة";
+// 413 (a JSON body over 1mb, FRONTEND_WEEK5_READ_FIRST 0.15): its code is BAD_REQUEST with field null.
+export const PAYLOAD_TOO_LARGE_AR = "حجم البيانات المرسلة كبير جدًا";

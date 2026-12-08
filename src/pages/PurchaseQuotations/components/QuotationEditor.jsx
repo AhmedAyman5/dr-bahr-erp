@@ -19,7 +19,7 @@ import useProductUnits from "../../../hooks/useProductUnits";
 import useUnsavedChanges from "../../../hooks/useUnsavedChanges";
 import { clearChangedLineMarks, filledLineIndexes } from "../../../utils/documentLines";
 import { getErrorMessage, getLineError } from "../../../utils/errors";
-import { createPurchaseQuotation, getProductUnits, updatePurchaseQuotation } from "../purchaseQuotationsApi";
+import { createPurchaseQuotation, getProductByBarcode, getProductUnits, updatePurchaseQuotation } from "../purchaseQuotationsApi";
 import {
   CLEAR_ON_MISSING,
   HEADER_FIELDS,
@@ -34,11 +34,11 @@ import QuotationHeaderFields from "./QuotationHeaderFields";
 const FORM_ID = "quotation-form";
 const CHECK_FIELDS = "راجع الحقول المحددة باللون الأحمر";
 
-function QuotationEditor({ quotation, lists, initialUnits, onRefreshLists }) {
+function QuotationEditor({ quotation, lists, initialUnits, defaultTax, onRefreshLists }) {
   const navigate = useNavigate();
   const isEdit = Boolean(quotation);
 
-  const [initialForm] = useState(() => getInitialForm(quotation, lists.branches));
+  const [initialForm] = useState(() => getInitialForm(quotation, lists.branches, defaultTax));
   const [form, setForm] = useState(initialForm);
   const [invalidDates, setInvalidDates] = useState({ quotationDate: false, validUntil: false });
   const [errors, setErrors] = useState({});
@@ -171,6 +171,7 @@ function QuotationEditor({ quotation, lists, initialUnits, onRefreshLists }) {
           errors={lineErrors}
           highlightIndex={highlightIndex}
           priceLabel="سعر الوحدة"
+          barcodeLookup={getProductByBarcode}
           disabled={saving}
         />
       </SectionCard>

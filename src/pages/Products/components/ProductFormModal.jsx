@@ -21,6 +21,7 @@ import { getErrorMessage } from "../../../utils/errors";
 import { ITEM_TYPES } from "../../../utils/labels";
 import { validateMoney } from "../../../utils/money";
 import { createProduct, getProduct, updateProduct } from "../productsApi";
+import { BARCODE_USED_TEXT, getBarcodeConflictPlace } from "../productUnits";
 
 const FORM_ID = "product-form";
 const PRIMARY_UNIT_LOCKED = "لا يمكن تغيير الوحدة الأساسية بعد استخدام الصنف (له حركات مخزن أو وحدات)";
@@ -140,6 +141,13 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
       }
       onSaved(isEdit ? "تم تعديل الصنف بنجاح" : "تمت إضافة الصنف بنجاح");
     } catch (err) {
+      // A barcode of another product's unit (or a unit's barcode): under the field, with where it is used.
+      const place = getBarcodeConflictPlace(err);
+      if (place) {
+        setFieldErrors({ ...fieldErrors, barcode: <>{BARCODE_USED_TEXT} <bdi>{place}</bdi></> });
+        setSaving(false);
+        return;
+      }
       // Keep the typed data so the user can fix it and try again.
       setError(getErrorMessage(err));
       // The chosen category / unit was deleted meanwhile: clear that choice and reload the lists,
@@ -198,7 +206,14 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
             required
             autoFocus
           />
-          <Input label="الباركود" name="barcode" dir="ltr" value={form.barcode} onChange={handleChange} />
+          <Input
+            label="الباركود"
+            name="barcode"
+            dir="ltr"
+            value={form.barcode}
+            onChange={handleChange}
+            error={fieldErrors.barcode}
+          />
           <Select
             label="التصنيف"
             name="categoryId"

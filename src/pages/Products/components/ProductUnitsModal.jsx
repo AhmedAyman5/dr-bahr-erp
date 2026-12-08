@@ -31,7 +31,15 @@ import {
   getProductUnits,
   updateProductUnit,
 } from "../productsApi";
-import { DECIMALS, FIELD_MESSAGES, FORM_FIELDS, getFactorError, getInitialForm } from "../productUnits";
+import {
+  BARCODE_USED_TEXT,
+  DECIMALS,
+  FIELD_MESSAGES,
+  FORM_FIELDS,
+  getBarcodeConflictPlace,
+  getFactorError,
+  getInitialForm,
+} from "../productUnits";
 import ProductUnitForm from "./ProductUnitForm";
 import ProductUnitsList from "./ProductUnitsList";
 
@@ -142,7 +150,10 @@ function ProductUnitsModal({ product, canManage = true, onClose, onProductMissin
       setFormError(getErrorMessage(err));
       return;
     }
-    setFieldErrors({ ...fieldErrors, [field]: FIELD_MESSAGES[`${code}:${field}`] ?? getErrorMessage(err) });
+    // A barcode of another product / unit: the server says where (a stable message, ../productUnits).
+    const place = getBarcodeConflictPlace(err);
+    const text = place ? <>{BARCODE_USED_TEXT} <bdi>{place}</bdi></> : FIELD_MESSAGES[`${code}:${field}`];
+    setFieldErrors({ ...fieldErrors, [field]: text ?? getErrorMessage(err) });
 
     // The chosen unit was deleted, or was added meanwhile (another tab): reload the list and the
     // options, and clear the choice (it is no longer in the Select).
@@ -197,34 +208,6 @@ function ProductUnitsModal({ product, canManage = true, onClose, onProductMissin
     }
   }
 
-  function renderForm() {
-    return (
-      <>
-        <h3 className="mb-3 border-b border-slate-200 pb-2 text-sm font-semibold text-slate-700">
-          {isEdit ? `تعديل وحدة ${chosenUnitName}` : "إضافة وحدة"}
-        </h3>
-        {formError && (
-          <Alert type="error" className="mb-4">
-            {formError}
-          </Alert>
-        )}
-        <ProductUnitForm
-          formId={FORM_ID}
-          form={form}
-          fieldErrors={fieldErrors}
-          onChange={handleChange}
-          onSubmit={handleSubmit}
-          isEdit={isEdit}
-          unitOptions={unitOptions}
-          unitName={chosenUnitName}
-          primaryName={primaryName}
-          primaryRetailPrice={primary?.retailPrice ?? product.retailPrice}
-          factorValid={factorError === ""}
-        />
-      </>
-    );
-  }
-
   const noUnitsLeft = formOpen && !isEdit && unitOptions.length === 0;
 
   return (
@@ -267,7 +250,20 @@ function ProductUnitsModal({ product, canManage = true, onClose, onProductMissin
           </Alert>
         )}
         {formOpen ? (
-          renderForm()
+          <ProductUnitForm
+            formId={FORM_ID}
+            form={form}
+            fieldErrors={fieldErrors}
+            onChange={handleChange}
+            onSubmit={handleSubmit}
+            isEdit={isEdit}
+            unitOptions={unitOptions}
+            unitName={chosenUnitName}
+            primaryName={primaryName}
+            primaryRetailPrice={primary?.retailPrice ?? product.retailPrice}
+            factorValid={factorError === ""}
+            formError={formError}
+          />
         ) : (
           <ProductUnitsList
             units={units}

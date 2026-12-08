@@ -25,6 +25,7 @@ import {
   ReceiptText,
   Ruler,
   Scale,
+  Settings,
   ShieldCheck,
   Tags,
   Truck,
@@ -111,7 +112,10 @@ const NAV_GROUPS = [
   {
     // Week 5 administration.
     title: "الإدارة",
-    items: [{ label: "سجل العمليات", path: "/audit-logs", icon: History }],
+    items: [
+      { label: "سجل العمليات", path: "/audit-logs", icon: History },
+      { label: "إعدادات الشركة", path: "/settings", icon: Settings },
+    ],
   },
 ];
 

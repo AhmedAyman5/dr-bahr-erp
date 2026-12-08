@@ -21,7 +21,7 @@ import useUnsavedChanges from "../../../hooks/useUnsavedChanges";
 import { clearChangedLineMarks, filledLineIndexes } from "../../../utils/documentLines";
 import { autoWarehouseId, getDefaultCurrency } from "../../../utils/documents";
 import { getErrorMessage, getLineError } from "../../../utils/errors";
-import { createPurchaseInvoice, getProductUnits, updatePurchaseInvoice } from "../purchaseInvoicesApi";
+import { createPurchaseInvoice, getProductByBarcode, getProductUnits, updatePurchaseInvoice } from "../purchaseInvoicesApi";
 import {
   CLEAR_ON_MISSING,
   HEADER_FIELDS,
@@ -40,13 +40,13 @@ import LineExpiryFields from "./LineExpiryFields";
 const FORM_ID = "invoice-form";
 const CHECK_FIELDS = "راجع الحقول المحددة باللون الأحمر";
 
-function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
+function InvoiceEditor({ invoice, lists, initialUnits, defaultTax, onRefreshLists }) {
   const navigate = useNavigate();
   const isEdit = Boolean(invoice);
   const defaultCurrency = getDefaultCurrency(lists.currencies);
   const productById = new Map(lists.products.map((product) => [product.id, product]));
 
-  const [initialForm] = useState(() => getInitialForm(invoice, lists));
+  const [initialForm] = useState(() => getInitialForm(invoice, lists, defaultTax));
   const [form, setForm] = useState(initialForm);
   const [invalidDates, setInvalidDates] = useState({ invoiceDate: false, dueDate: false });
   const [errors, setErrors] = useState({});
@@ -250,6 +250,7 @@ function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
           showBaseQuantity
           renderLineDetails={renderLineDetails}
           getLineLinks={getLineLinks}
+          barcodeLookup={getProductByBarcode}
           disabled={saving}
         />
       </SectionCard>

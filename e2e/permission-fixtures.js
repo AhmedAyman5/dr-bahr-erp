@@ -59,7 +59,27 @@ export async function mockOtherApi(page) {
         json: { statusCode: 404, message: "Not Found", error: "Not Found", code: "NOT_FOUND", field: null },
       }),
   );
+  // The company settings row always exists (GET /settings: any logged-in user). New invoice / quotation forms read
+  // it for the default tax (Week 5): "0" here, like a fresh database. A test may mock its own answer after this.
+  await mockGet(page, "/settings", DEFAULT_SETTINGS);
 }
+
+const DEFAULT_SETTINGS = {
+  id: "company",
+  companyName: "",
+  companyNameEn: null,
+  logo: null,
+  phone: null,
+  email: null,
+  address: null,
+  taxNumber: null,
+  commercialRecord: null,
+  defaultTaxPercent: "0",
+  invoiceFooter: null,
+  etaActivityCode: null,
+  updatedAt: "2026-12-01T10:00:00.000Z",
+  updatedBy: null,
+};
 
 export async function mockStatus(page, pathname, status, body) {
   await page.route(

@@ -133,3 +133,10 @@ export async function getProductUnits(productId) {
   const response = await api.get(`/products/${productId}/units`);
   return response.data.data;
 }
+
+// The scan box above the lines (مسح باركود, Week 5, products.txt section 6): GET /products/barcode/:barcode →
+// { product, unit (null = the primary unit), factor }. 404 = an unknown barcode.
+export async function getProductByBarcode(barcode) {
+  const response = await api.get(`/products/barcode/${encodeURIComponent(barcode)}`);
+  return response.data.data;
+}

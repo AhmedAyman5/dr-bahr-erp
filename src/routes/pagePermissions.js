@@ -62,6 +62,7 @@ const PAGE_RULES = [
   ["/roles", "roles.manage"],
   // الإدارة
   ["/audit-logs", "audit.view"],
+  ["/settings", "settings.manage"],
 ];
 
 // The path parts, without a query string or a hash ("/journal-entries?sourceType=SI" → ["journal-entries"]).
