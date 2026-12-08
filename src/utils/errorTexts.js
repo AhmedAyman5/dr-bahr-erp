@@ -235,6 +235,8 @@ export const CODE_FIELD_AR = {
   "VALIDATION_FAILED:days": "عدد الأيام لازم يكون رقم صحيح من 1 لـ 365",
   // groupBy of the sales / purchases reports: missing or not in the kind's list.
   "VALIDATION_FAILED:groupBy": "اختار تجميع حسب",
+  // date of the daily report (and the Dashboard): not YYYY-MM-DD or a day that doesn't exist (2026-11-31).
+  "VALIDATION_FAILED:date": "التاريخ غير صحيح",
 };
 
 // The key part of an error about a WHOLE line (field "lines.N", no sub-field). No line field is called "line".

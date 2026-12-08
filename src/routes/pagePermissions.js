@@ -53,6 +53,7 @@ const PAGE_RULES = [
   ["/trial-balance", "reports.accounts"],
   ["/integrity-check", "reports.accounts"],
   // التقارير (Week 6)
+  ["/reports/daily", "reports.daily"],
   ["/reports/sales", "reports.sales"],
   ["/reports/purchases", "reports.purchases"],
   ["/reports/stock", "reports.stock"],

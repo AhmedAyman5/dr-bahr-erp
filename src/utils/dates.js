@@ -54,6 +54,15 @@ export function monthEndDay(month) {
   return `${month.slice(0, 7)}-${String(lastDay).padStart(2, "0")}`;
 }
 
+// addDaysToDay("2026-12-01", -1) → "2026-11-30" · ("2026-12-31", 1) → "2027-01-01" (the daily report's
+// اليوم السابق / التالي). Plain day math in UTC, so no time zone or summer time can shift the day.
+export function addDaysToDay(day, count) {
+  const [year, month, date] = day.split("-").map(Number);
+  const next = new Date(Date.UTC(year, month - 1, date + count));
+  const pad = (n) => String(n).padStart(2, "0");
+  return `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`;
+}
+
 // ─── DD/MM/YYYY text (DateInput) ─────────────────────────────────────────────────────────────────────────
 
 // Years accepted by DateInput: catches typos like 0202 or 20266.

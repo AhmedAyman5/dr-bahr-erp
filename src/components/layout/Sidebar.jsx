@@ -11,6 +11,7 @@ import {
   BookOpenText,
   Boxes,
   Building2,
+  CalendarDays,
   ClipboardCheck,
   ClipboardList,
   Coins,
@@ -102,6 +103,7 @@ const NAV_GROUPS = [
     // Week 6 reports: one link per report key the user has.
     title: "التقارير",
     items: [
+      { label: "التقرير اليومي", path: "/reports/daily", icon: CalendarDays },
       { label: "تقرير المبيعات", path: "/reports/sales", icon: TrendingUp },
       { label: "تقرير المشتريات", path: "/reports/purchases", icon: ShoppingCart },
       { label: "تقارير المخزن", path: "/reports/stock", icon: PackageSearch },
