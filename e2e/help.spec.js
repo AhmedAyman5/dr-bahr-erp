@@ -11,6 +11,8 @@ import PURCHASES_HELP from "../src/help/content/purchases.js";
 import HOME_HELP from "../src/help/content/home.js";
 import STOCK_HELP from "../src/help/content/stock.js";
 import SETUP_HELP from "../src/help/content/setup.js";
+import REPORTS_HELP from "../src/help/content/reports.js";
+import { todayDay } from "../src/utils/dates.js";
 
 const EMPTY_PAGE = { items: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } };
 const HELP_BUTTON = { name: "شرح الصفحة دي" };
@@ -129,6 +131,36 @@ test("الجرد and الفروع: the «?» opens their own help (المخزو�
   await expect(branchDialog.getByRole("link", { name: "المخازن" })).toHaveAttribute("href", "/inventories");
 });
 
+// GET /reports/daily of a day with nothing in it (../backend/doc/week6/reports.txt section 1: every part empty).
+const NOTHING = { count: 0, amount: "0.00", taxValue: "0.00", totalWithTax: "0.00" };
+const EMPTY_DAILY_REPORT = {
+  date: todayDay(),
+  branch: null,
+  sales: {
+    cash: NOTHING,
+    credit: { ...NOTHING, paidAmount: "0.00" },
+    returns: NOTHING,
+    net: { amount: "0.00", taxValue: "0.00", totalWithTax: "0.00" },
+  },
+  cash: [],
+  profit: { netSales: "0.00", totalCost: "0.00", grossProfit: "0.00", grossMargin: "0.00" },
+  newCredit: [],
+  documents: [],
+};
+
+test("التقرير اليومي: the «?» opens its own help (التقارير texts)", async ({ page }) => {
+  await openMocked(page, "/reports/daily", async () => {
+    await mockGet(page, "/reports/daily", EMPTY_DAILY_REPORT);
+  });
+  await expect(page.getByText("مفيش مستندات مُرحّلة في اليوم ده")).toBeVisible();
+  await page.getByRole("main").getByRole("button", HELP_BUTTON).click();
+  const dialog = page.getByRole("dialog", { name: "شرح: التقرير اليومي" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText(REPORTS_HELP["daily-report"].oneLine)).toBeVisible();
+  await expect(dialog.getByRole("term").filter({ hasText: "نسبة الربح" })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "تقرير المبيعات" })).toHaveAttribute("href", "/reports/sales");
+});
+
 test("دليل الاستخدام: the 3 entries under المبيعات, the search, «اقرأ الشرح» opens one inline", async ({ page }) => {
   await openMocked(page, "/help", async () => {});
   const main = page.getByRole("main");
@@ -140,10 +172,11 @@ test("دليل الاستخدام: the 3 entries under المبيعات, the sea
   await expect(main.getByRole("button", HELP_BUTTON)).toHaveCount(0);
 
   const search = main.getByRole("searchbox", { name: "ابحث في الشروحات" });
-  // Two words, both needed: "مرتجع" alone also finds the purchase returns and the parties.
+  // Two words, both needed: "مرتجع" alone also finds the purchase returns and the parties. The sales report (another
+  // group: التقارير) speaks of the sales returns too.
   await search.fill("مرتجعات البيع");
-  await expect(main.getByRole("heading", { level: 3 })).toHaveText(["مرتجعات البيع"]);
-  const card = main.getByRole("article");
+  await expect(main.getByRole("heading", { level: 3 })).toHaveText(["مرتجعات البيع", "تقرير المبيعات"]);
+  const card = main.getByRole("region", { name: "المبيعات" }).getByRole("article");
   await expect(card.getByRole("link", { name: "افتح الصفحة" })).toHaveAttribute("href", "/sales-returns");
   const readButton = card.getByRole("button", { name: "اقرأ الشرح" });
   await expect(readButton).toHaveAttribute("aria-expanded", "false");
@@ -158,7 +191,7 @@ test("دليل الاستخدام: the 3 entries under المبيعات, the sea
   await expect(main.getByRole("article")).toHaveCount(0);
 });
 
-test("دليل الاستخدام follows the permissions: a بياع sees only his pages, an أمين مخزن only الرئيسية + المخزون", async ({
+test("دليل الاستخدام follows the permissions: a بياع sees only his pages, an أمين مخزن only الرئيسية + المخزون + تقارير المخزن", async ({
   page,
 }) => {
   await openMocked(page, "/help", async () => {}, SALES_USER);
@@ -185,6 +218,8 @@ test("دليل الاستخدام follows the permissions: a بياع sees only 
     "التحويلات المخزنية",
     "الجرد",
     "حركات المخزون",
+    // reports.stock (Week 6 default role)
+    "تقارير المخزن",
   ]);
   expect(helpRequests, "no sales page: the sales help text is not downloaded").toEqual([]);
 });
@@ -225,7 +260,15 @@ test("دليل الاستخدام as the system administrator: the groups in the
     "الخزنة",
     "العملاء والموردين",
     "المخزون",
+    "التقارير",
     "البيانات الأساسية",
+  ]);
+  await expect(main.getByRole("region", { name: "التقارير" }).getByRole("heading", { level: 3 })).toHaveText([
+    "التقرير اليومي",
+    "تقرير المبيعات",
+    "تقرير المشتريات",
+    "تقارير المخزن",
+    "أعمار الديون",
   ]);
   await expect(main.getByRole("region", { name: "البيانات الأساسية" }).getByRole("heading", { level: 3 })).toHaveText([
     "الفروع",

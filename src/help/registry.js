@@ -79,6 +79,13 @@ export const HELP_PAGES = [
   // The list + the count sheet (no form pages).
   { id: "stock-counts", group: "stock", paths: ["/stock-counts", "/stock-counts/:id"] },
   { id: "stock-movements", group: "stock", paths: ["/stock-movements"] },
+  // التقارير, in the Sidebar's order (أعمار الديون needs reports.accounts, but it sits in this Sidebar group).
+  { id: "daily-report", group: "reports", paths: ["/reports/daily"] },
+  { id: "sales-report", group: "reports", paths: ["/reports/sales"] },
+  { id: "purchases-report", group: "reports", paths: ["/reports/purchases"] },
+  // ONE entry for the 3 tabs (?tab=value | reorder | expiry: the query is not part of the path).
+  { id: "stock-reports", group: "reports", paths: ["/reports/stock"] },
+  { id: "aging-report", group: "reports", paths: ["/reports/aging"] },
   // البيانات الأساسية, in the Sidebar's order.
   { id: "branches", group: "setup", paths: ["/branches"] },
   { id: "inventories", group: "setup", paths: ["/inventories"] },
@@ -96,6 +103,7 @@ const GROUP_LOADERS = {
   cash: () => import("./content/cash.js"),
   parties: () => import("./content/parties.js"),
   stock: () => import("./content/stock.js"),
+  reports: () => import("./content/reports.js"),
   setup: () => import("./content/setup.js"),
 };
 
