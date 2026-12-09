@@ -1,5 +1,5 @@
 // دليل الاستخدام (/help): every page's explanation in one place, for every logged-in user (the Sidebar's bottom link,
-// "كل الشروحات" of a page's "?"). Only the entries of pages the user may open (help/registry.js, the first path);
+// "كل الشروحات" of a page's "?"). Only the entries the user may open (any of their paths, helpGuide.helpGroupsFor);
 // their text is downloaded once (one lazy file per Sidebar group, helpGuide.loadHelpTexts). The groups follow the
 // Sidebar's order; each page is a card (HelpCard) that opens its full explanation inline.
 // A search box filters the cards (title, one-line summary, summary, glossary words; Arabic letter forms ignored).
@@ -11,7 +11,7 @@ import LoadingState from "../../components/ui/LoadingState";
 import SearchInput from "../../components/ui/SearchInput";
 import useLoadData from "../../hooks/useLoadData";
 import useSessionUser from "../../hooks/useSessionUser";
-import { entryMatches, helpGroupsFor, loadHelpTexts, pageLinkOf } from "./helpGuide";
+import { entryMatches, helpGroupsFor, loadHelpTexts } from "./helpGuide";
 import HelpCard from "./components/HelpCard";
 
 const LOAD_ERROR = "تعذر تحميل الشرح، حاول تاني";
@@ -47,7 +47,7 @@ function Help() {
         </h2>
         <div className="space-y-3">
           {group.pages.map((page) => (
-            <HelpCard key={page.id} entry={data.entries[page.id]} glossary={data.glossary} pageLink={pageLinkOf(page)} />
+            <HelpCard key={page.id} entry={data.entries[page.id]} glossary={data.glossary} pageLink={page.pageLink} />
           ))}
         </div>
       </section>

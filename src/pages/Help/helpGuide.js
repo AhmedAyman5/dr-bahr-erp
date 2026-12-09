@@ -1,14 +1,18 @@
 // Plain helpers of دليل الاستخدام (/help): which entries the user sees, loading their text, the search. No React.
 import { NAV_GROUPS } from "../../components/layout/sidebarGroups";
 import { HELP_PAGES, loadHelpGroup } from "../../help/registry.js";
-import { canOpenPage } from "../../routes/pagePermissions";
+import { canOpenAnyPage, canOpenPage } from "../../routes/pagePermissions";
 import { matchesAllWords } from "../../utils/search";
 
-// The Sidebar groups with the help entries the user may open (the entry's FIRST path), in the Sidebar's order:
-//   [{ id: "sales", title: "المبيعات", pages: [{ id: "sales-invoices", group, paths }, ...] }, ...]
+// The Sidebar groups with the help entries the user may open (ANY of the entry's paths: one entry may cover two
+// screens, e.g. سندات القبض + سندات الصرف), in the Sidebar's order. Each page gets its card link (pageLink):
+//   [{ id: "cash", title: "الخزنة", pages: [{ id: "vouchers", group, paths, pageLink: "/payment-vouchers" }] }, ...]
 // Groups without such an entry are left out.
 export function helpGroupsFor(user) {
-  const pages = HELP_PAGES.filter((page) => canOpenPage(user, page.paths[0]));
+  const pages = HELP_PAGES.filter((page) => canOpenAnyPage(user, page.paths)).map((page) => ({
+    ...page,
+    pageLink: pageLinkOf(page, user),
+  }));
   return NAV_GROUPS.map((group) => ({
     id: group.id,
     title: group.title || "الرئيسية",
@@ -31,8 +35,8 @@ export function entryMatches(entry, glossary, search) {
   return matchesAllWords(`${entry.title} ${entry.oneLine} ${entry.summary} ${termWords}`, search);
 }
 
-// The page link of a card ("افتح الصفحة"): the entry's first path, unless it needs a record id.
-export function pageLinkOf(page) {
-  const path = page.paths[0];
-  return path.includes(":id") ? null : path;
+// The page link of a card ("افتح الصفحة"): the first path without a record id (":id") the user may open, or null
+// (a statement needs a record: no link).
+export function pageLinkOf(page, user) {
+  return page.paths.find((path) => !path.includes(":id") && canOpenPage(user, path)) ?? null;
 }

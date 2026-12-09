@@ -6,11 +6,13 @@
 // A new entry = one line here (id, the Sidebar group id of components/layout/sidebarGroups.js, its path patterns)
 // + the same id in content/<group>.js (+ a loader below for a new group).
 // Paths use the patterns of routes/pagePermissions.js (":id" = any part); the LONGEST pattern wins (utils/pathMatch).
+// The home page "/" matches ONLY itself (as a pattern it would cover every path: see getHelpPage).
 // The FIRST path is the page itself: /help links to it ("افتح الصفحة") and shows the entry only when the user may
 // open it.
-import { longestMatch } from "../utils/pathMatch.js";
+import { longestMatch, toParts } from "../utils/pathMatch.js";
 
 export const HELP_PAGES = [
+  { id: "home", group: "home", paths: ["/"] },
   {
     id: "sales-invoices",
     group: "sales",
@@ -26,19 +28,64 @@ export const HELP_PAGES = [
     group: "sales",
     paths: ["/sales-returns", "/sales-returns/new", "/sales-returns/:id", "/sales-returns/:id/edit"],
   },
+  {
+    id: "purchase-invoices",
+    group: "purchases",
+    paths: ["/purchase-invoices", "/purchase-invoices/new", "/purchase-invoices/:id", "/purchase-invoices/:id/edit"],
+  },
+  {
+    id: "purchase-quotations",
+    group: "purchases",
+    paths: [
+      "/purchase-quotations",
+      "/purchase-quotations/new",
+      "/purchase-quotations/:id",
+      "/purchase-quotations/:id/edit",
+    ],
+  },
+  {
+    id: "purchase-returns",
+    group: "purchases",
+    paths: ["/purchase-returns", "/purchase-returns/new", "/purchase-returns/:id", "/purchase-returns/:id/edit"],
+  },
+  // ONE entry for both voucher screens (one component): /help shows it to whoever may open سندات القبض.
+  {
+    id: "vouchers",
+    group: "cash",
+    paths: [
+      "/receipt-vouchers",
+      "/receipt-vouchers/new",
+      "/receipt-vouchers/:id",
+      "/receipt-vouchers/:id/edit",
+      "/payment-vouchers",
+      "/payment-vouchers/new",
+      "/payment-vouchers/:id",
+      "/payment-vouchers/:id/edit",
+    ],
+  },
+  { id: "customers", group: "parties", paths: ["/customers"] },
+  { id: "suppliers", group: "parties", paths: ["/suppliers"] },
+  // The longer pattern wins over "/customers" / "/suppliers". No "افتح الصفحة" on /help (it needs a record id).
+  { id: "party-statements", group: "parties", paths: ["/customers/:id/statement", "/suppliers/:id/statement"] },
 ];
 
 // One lazy file per group (Vite makes each import() its own chunk).
 const GROUP_LOADERS = {
+  home: () => import("./content/home.js"),
   sales: () => import("./content/sales.js"),
+  purchases: () => import("./content/purchases.js"),
+  cash: () => import("./content/cash.js"),
+  parties: () => import("./content/parties.js"),
 };
 
-// [pattern, entry] pairs for longestMatch.
-const RULES = HELP_PAGES.flatMap((page) => page.paths.map((path) => [path, page]));
+// [pattern, entry] pairs for longestMatch, without "/" (as a pattern "/" covers every path).
+const RULES = HELP_PAGES.flatMap((page) => page.paths.filter((path) => path !== "/").map((path) => [path, page]));
+const HOME_PAGE = HELP_PAGES.find((page) => page.paths.includes("/")) ?? null;
 
 // The help entry of a page, or null: getHelpPage("/sales-invoices/x1/edit") → { id: "sales-invoices", group, paths }.
-// The home page "/" and pages without an entry → null.
+// "/" → the home entry (only "/" itself); a page without an entry → null.
 export function getHelpPage(pathname) {
+  if (toParts(pathname).length === 0) return HOME_PAGE;
   const match = longestMatch(RULES, pathname);
   return match.found ? match.value : null;
 }

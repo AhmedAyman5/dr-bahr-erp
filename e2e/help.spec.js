@@ -7,6 +7,8 @@ import { SALES_USER, STOREKEEPER_USER, mockGet, openMocked } from "./permission-
 import { BRANCH, CUSTOMER, WAREHOUSE, mockDetailsLists, salesInvoice } from "./fake-records";
 import { HELP_LINK_LABEL } from "./session-helpers";
 import SALES_HELP from "../src/help/content/sales.js";
+import PURCHASES_HELP from "../src/help/content/purchases.js";
+import HOME_HELP from "../src/help/content/home.js";
 
 const EMPTY_PAGE = { items: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } };
 const HELP_BUTTON = { name: "شرح الصفحة دي" };
@@ -19,7 +21,6 @@ const SECTION_TITLES = [
   "خد بالك",
   "صفحات ليها علاقة",
 ];
-const NOTHING_YET = "لسه مفيش شروحات للصفحات اللي تقدر تفتحها";
 
 // The requests of the sales help text (in dev every module is its own file).
 function recordHelpTextRequests(page) {
@@ -111,7 +112,8 @@ test("دليل الاستخدام: the 3 entries under المبيعات, the sea
   await expect(main.getByRole("button", HELP_BUTTON)).toHaveCount(0);
 
   const search = main.getByRole("searchbox", { name: "ابحث في الشروحات" });
-  await search.fill("مرتجع");
+  // Two words, both needed: "مرتجع" alone also finds the purchase returns and the parties.
+  await search.fill("مرتجعات البيع");
   await expect(main.getByRole("heading", { level: 3 })).toHaveText(["مرتجعات البيع"]);
   const card = main.getByRole("article");
   await expect(card.getByRole("link", { name: "افتح الصفحة" })).toHaveAttribute("href", "/sales-returns");
@@ -128,16 +130,91 @@ test("دليل الاستخدام: the 3 entries under المبيعات, the sea
   await expect(main.getByRole("article")).toHaveCount(0);
 });
 
-test("دليل الاستخدام follows the permissions: a بياع sees only his pages, an أمين مخزن sees none yet", async ({ page }) => {
+test("دليل الاستخدام follows the permissions: a بياع sees only his pages, an أمين مخزن only الرئيسية", async ({ page }) => {
   await openMocked(page, "/help", async () => {}, SALES_USER);
-  await expect(page.getByRole("main").getByRole("heading", { level: 3 })).toHaveText(["فواتير البيع", "عروض أسعار البيع"]);
+  await expect(page.getByRole("main").getByRole("heading", { level: 3 })).toHaveText([
+    "الرئيسية",
+    "فواتير البيع",
+    "عروض أسعار البيع",
+    "العملاء",
+  ]);
 
+  // The sales text is never downloaded for a user without a sales page.
   const helpRequests = recordHelpTextRequests(page);
   await openMocked(page, "/help", async () => {}, STOREKEEPER_USER);
   await expect(page.getByRole("banner")).toContainText(STOREKEEPER_USER.username);
-  await expect(page.getByRole("main").getByText(NOTHING_YET)).toBeVisible();
-  await expect(page.getByRole("main").getByRole("searchbox")).toHaveCount(0);
-  expect(helpRequests, "nothing to show: no help text downloaded").toEqual([]);
+  await expect(page.getByRole("main").getByRole("heading", { level: 3 })).toHaveText(["الرئيسية"]);
+  expect(helpRequests, "no sales page: the sales help text is not downloaded").toEqual([]);
+});
+
+test("فواتير الشراء and الرئيسية: the «?» opens their own help", async ({ page }) => {
+  await openMocked(page, "/purchase-invoices", async () => {
+    await mockGet(page, "/supplier", []);
+    await mockGet(page, "/branch", [BRANCH]);
+    await mockGet(page, "/inventory", [WAREHOUSE]);
+    await mockGet(page, "/purchase-invoices", EMPTY_PAGE);
+  });
+  await expect(page.getByText("لا توجد فواتير شراء بعد")).toBeVisible();
+  await page.getByRole("main").getByRole("button", HELP_BUTTON).click();
+  const purchaseDialog = page.getByRole("dialog", { name: "شرح: فواتير الشراء" });
+  await expect(purchaseDialog).toBeVisible();
+  await expect(purchaseDialog.getByText(PURCHASES_HELP["purchase-invoices"].oneLine)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  // "/" (the Dashboard for the system administrator): "/" matches only itself, not every page.
+  await page.goto("/");
+  await expect(page.getByRole("heading", { level: 1, name: "الرئيسية" })).toBeVisible();
+  await page.getByRole("main").getByRole("button", HELP_BUTTON).click();
+  const homeDialog = page.getByRole("dialog", { name: "شرح: الرئيسية" });
+  await expect(homeDialog).toBeVisible();
+  await expect(homeDialog.getByText(HOME_HELP.home.oneLine)).toBeVisible();
+});
+
+test("دليل الاستخدام as the system administrator: the groups in the Sidebar's order, a statement card without a page link", async ({
+  page,
+}) => {
+  await openMocked(page, "/help", async () => {});
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 2 })).toHaveText([
+    "الرئيسية",
+    "المبيعات",
+    "المشتريات",
+    "الخزنة",
+    "العملاء والموردين",
+  ]);
+  await expect(main.getByRole("region", { name: "المشتريات" }).getByRole("heading", { level: 3 })).toHaveText([
+    "فواتير الشراء",
+    "عروض أسعار الشراء",
+    "مرتجعات الشراء",
+  ]);
+  await expect(main.getByRole("region", { name: "الخزنة" }).getByRole("heading", { level: 3 })).toHaveText([
+    "سندات القبض والصرف",
+  ]);
+  const parties = main.getByRole("region", { name: "العملاء والموردين" });
+  await expect(parties.getByRole("heading", { level: 3 })).toHaveText(["العملاء", "الموردين", "كشف حساب العميل والمورد"]);
+  // A statement needs a record id: no "افتح الصفحة" on its card.
+  const statementCard = parties.getByRole("article").filter({ hasText: "كشف حساب العميل والمورد" });
+  await expect(statementCard.getByRole("link", { name: "افتح الصفحة" })).toHaveCount(0);
+  await expect(parties.getByRole("article").first().getByRole("link", { name: "افتح الصفحة" })).toHaveAttribute(
+    "href",
+    "/customers",
+  );
+});
+
+test("دليل الاستخدام: a role with only سندات الصرف sees the vouchers entry, linked to /payment-vouchers", async ({ page }) => {
+  const paymentsOnly = {
+    id: "e2e-payments",
+    username: "e2e-payments",
+    branchId: "b1",
+    role: { id: "role-payments", name: "صرف فقط", isSuperAdmin: false },
+    permissions: ["payment-vouchers.view"],
+  };
+  await openMocked(page, "/help", async () => {}, paymentsOnly);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 3 })).toHaveText(["الرئيسية", "سندات القبض والصرف"]);
+  const card = main.getByRole("region", { name: "الخزنة" }).getByRole("article");
+  await expect(card.getByRole("link", { name: "افتح الصفحة" })).toHaveAttribute("href", "/payment-vouchers");
 });
 
 test("the Sidebar's bottom link دليل الاستخدام is there for every user", async ({ page }) => {
