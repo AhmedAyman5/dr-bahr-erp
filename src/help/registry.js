@@ -67,6 +67,25 @@ export const HELP_PAGES = [
   { id: "suppliers", group: "parties", paths: ["/suppliers"] },
   // The longer pattern wins over "/customers" / "/suppliers". No "افتح الصفحة" on /help (it needs a record id).
   { id: "party-statements", group: "parties", paths: ["/customers/:id/statement", "/suppliers/:id/statement"] },
+  // المخزون, in the Sidebar's order.
+  { id: "stock", group: "stock", paths: ["/stock"] },
+  { id: "item-card", group: "stock", paths: ["/item-card"] },
+  { id: "products", group: "stock", paths: ["/products"] },
+  {
+    id: "stock-transfers",
+    group: "stock",
+    paths: ["/stock-transfers", "/stock-transfers/new", "/stock-transfers/:id", "/stock-transfers/:id/edit"],
+  },
+  // The list + the count sheet (no form pages).
+  { id: "stock-counts", group: "stock", paths: ["/stock-counts", "/stock-counts/:id"] },
+  { id: "stock-movements", group: "stock", paths: ["/stock-movements"] },
+  // البيانات الأساسية, in the Sidebar's order.
+  { id: "branches", group: "setup", paths: ["/branches"] },
+  { id: "inventories", group: "setup", paths: ["/inventories"] },
+  { id: "categories", group: "setup", paths: ["/categories"] },
+  { id: "units", group: "setup", paths: ["/units"] },
+  { id: "currencies", group: "setup", paths: ["/currencies"] },
+  { id: "employees", group: "setup", paths: ["/employees"] },
 ];
 
 // One lazy file per group (Vite makes each import() its own chunk).
@@ -76,6 +95,8 @@ const GROUP_LOADERS = {
   purchases: () => import("./content/purchases.js"),
   cash: () => import("./content/cash.js"),
   parties: () => import("./content/parties.js"),
+  stock: () => import("./content/stock.js"),
+  setup: () => import("./content/setup.js"),
 };
 
 // [pattern, entry] pairs for longestMatch, without "/" (as a pattern "/" covers every path).

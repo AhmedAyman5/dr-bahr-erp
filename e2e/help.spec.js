@@ -9,6 +9,8 @@ import { HELP_LINK_LABEL } from "./session-helpers";
 import SALES_HELP from "../src/help/content/sales.js";
 import PURCHASES_HELP from "../src/help/content/purchases.js";
 import HOME_HELP from "../src/help/content/home.js";
+import STOCK_HELP from "../src/help/content/stock.js";
+import SETUP_HELP from "../src/help/content/setup.js";
 
 const EMPTY_PAGE = { items: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } };
 const HELP_BUTTON = { name: "شرح الصفحة دي" };
@@ -73,7 +75,7 @@ test("فواتير البيع: the «?» downloads the text on the first click, 
   await expect(page.getByRole("heading", { level: 1, name: "دليل الاستخدام" })).toBeVisible();
 });
 
-test("the «?» is on a sales invoice's details and on عروض أسعار البيع, not on a page without an entry (الفروع)", async ({
+test("the «?» is on a sales invoice's details and on عروض أسعار البيع, not on a page without an entry (الأدوار والصلاحيات)", async ({
   page,
 }) => {
   await openMocked(page, "/sales-invoices/si1", async () => {
@@ -94,11 +96,37 @@ test("the «?» is on a sales invoice's details and on عروض أسعار ال�
   await expect(page.getByRole("dialog").getByText(SALES_HELP["sales-quotations"].oneLine)).toBeVisible();
   await page.keyboard.press("Escape");
 
+  await mockGet(page, "/roles", []);
+  await mockGet(page, "/permissions", []);
+  await page.goto("/roles");
+  await expect(page.getByRole("heading", { level: 1, name: "الأدوار والصلاحيات" })).toBeVisible();
+  await expect(page.getByText("لا توجد أدوار بعد")).toBeVisible();
+  await expect(page.getByRole("button", HELP_BUTTON)).toHaveCount(0);
+});
+
+test("الجرد and الفروع: the «?» opens their own help (المخزون / البيانات الأساسية texts)", async ({ page }) => {
+  await openMocked(page, "/stock-counts", async () => {
+    await mockGet(page, "/branch", [BRANCH]);
+    await mockGet(page, "/inventory", [WAREHOUSE]);
+    await mockGet(page, "/stock-counts", EMPTY_PAGE);
+  });
+  await expect(page.getByText("لا يوجد جرد بعد")).toBeVisible();
+  await page.getByRole("main").getByRole("button", HELP_BUTTON).click();
+  const countDialog = page.getByRole("dialog", { name: "شرح: الجرد" });
+  await expect(countDialog).toBeVisible();
+  await expect(countDialog.getByText(STOCK_HELP["stock-counts"].oneLine)).toBeVisible();
+  await expect(countDialog.getByRole("term").filter({ hasText: "الكمية في السيستم" })).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
   await mockGet(page, "/accounts/cash", []);
   await page.goto("/branches");
-  await expect(page.getByRole("heading", { level: 1, name: "الفروع" })).toBeVisible();
   await expect(page.getByRole("cell", { name: BRANCH.name, exact: true })).toBeVisible();
-  await expect(page.getByRole("button", HELP_BUTTON)).toHaveCount(0);
+  await page.getByRole("main").getByRole("button", HELP_BUTTON).click();
+  const branchDialog = page.getByRole("dialog", { name: "شرح: الفروع" });
+  await expect(branchDialog).toBeVisible();
+  await expect(branchDialog.getByText(SETUP_HELP.branches.oneLine)).toBeVisible();
+  await expect(branchDialog.getByRole("link", { name: "المخازن" })).toHaveAttribute("href", "/inventories");
 });
 
 test("دليل الاستخدام: the 3 entries under المبيعات, the search, «اقرأ الشرح» opens one inline", async ({ page }) => {
@@ -130,20 +158,34 @@ test("دليل الاستخدام: the 3 entries under المبيعات, the sea
   await expect(main.getByRole("article")).toHaveCount(0);
 });
 
-test("دليل الاستخدام follows the permissions: a بياع sees only his pages, an أمين مخزن only الرئيسية", async ({ page }) => {
+test("دليل الاستخدام follows the permissions: a بياع sees only his pages, an أمين مخزن only الرئيسية + المخزون", async ({
+  page,
+}) => {
   await openMocked(page, "/help", async () => {}, SALES_USER);
   await expect(page.getByRole("main").getByRole("heading", { level: 3 })).toHaveText([
     "الرئيسية",
     "فواتير البيع",
     "عروض أسعار البيع",
     "العملاء",
+    "أرصدة المخزون",
+    "كارت الصنف",
+    "الأصناف",
+    "حركات المخزون",
   ]);
 
   // The sales text is never downloaded for a user without a sales page.
   const helpRequests = recordHelpTextRequests(page);
   await openMocked(page, "/help", async () => {}, STOREKEEPER_USER);
   await expect(page.getByRole("banner")).toContainText(STOREKEEPER_USER.username);
-  await expect(page.getByRole("main").getByRole("heading", { level: 3 })).toHaveText(["الرئيسية"]);
+  await expect(page.getByRole("main").getByRole("heading", { level: 3 })).toHaveText([
+    "الرئيسية",
+    "أرصدة المخزون",
+    "كارت الصنف",
+    "الأصناف",
+    "التحويلات المخزنية",
+    "الجرد",
+    "حركات المخزون",
+  ]);
   expect(helpRequests, "no sales page: the sales help text is not downloaded").toEqual([]);
 });
 
@@ -182,6 +224,16 @@ test("دليل الاستخدام as the system administrator: the groups in the
     "المشتريات",
     "الخزنة",
     "العملاء والموردين",
+    "المخزون",
+    "البيانات الأساسية",
+  ]);
+  await expect(main.getByRole("region", { name: "البيانات الأساسية" }).getByRole("heading", { level: 3 })).toHaveText([
+    "الفروع",
+    "المخازن",
+    "التصنيفات",
+    "الوحدات",
+    "العملات",
+    "الموظفين",
   ]);
   await expect(main.getByRole("region", { name: "المشتريات" }).getByRole("heading", { level: 3 })).toHaveText([
     "فواتير الشراء",
