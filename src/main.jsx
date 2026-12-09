@@ -1,5 +1,10 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+// The Cairo font is bundled (the app runs offline): only the weights the app uses (Arabic + latin glyphs).
+import "@fontsource/cairo/400.css";
+import "@fontsource/cairo/500.css";
+import "@fontsource/cairo/600.css";
+import "@fontsource/cairo/700.css";
 import "./index.css";
 import App from "./App.jsx";
 import { applyFontSize, getFontSize } from "./utils/fontSize";

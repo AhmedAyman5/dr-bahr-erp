@@ -6,6 +6,7 @@ Read this file fully before writing any code. It is short on purpose: every rule
 
 - The frontend of **Dr. Bahr ERP**, for an Egyptian import & distribution company (NOT a medical system).
 - Stack: **React 19 + Vite + JavaScript (JSX) + Tailwind CSS v4 + React Router + Axios + lucide-react (icons)**.
+- Offline app: no CDN or outside URL at runtime (fonts are bundled with @fontsource/cairo); e2e/offline.spec.js checks it.
 - The UI is **Arabic only, RTL**. Code (files, variables, functions, comments) is **English**.
 - The backend is a separate NestJS API built by Mazen. The backend owns business logic, calculations, validation and the database. The frontend displays data, collects input, calls the API, and handles loading / error / empty / success states.
 - The code must stay **simple and beginner-friendly**. The developer is learning React: readable code beats clever code.
