@@ -1,7 +1,7 @@
 // Week 5 permissions on the frontend: the Sidebar + the page guard (routes/pagePermissions.js), GET /auth/me on load,
 // 401 → login with "انتهت الجلسة", the Header's role name and "تغيير كلمة المرور". No backend: fake sessions
 // (setFakeSession mocks GET /auth/me) and EVERY other API call mocked (mockOtherApi: 404 unless a test says otherwise).
-import { test, expect, setFakeSession, getStoredToken, FAKE_USER, API_URL, WEEK4_PAGES, WEEK5_PAGES } from "./helpers";
+import { test, expect, setFakeSession, getStoredToken, FAKE_USER, API_URL, WEEK4_PAGES, WEEK5_PAGES, WEEK6_PAGES } from "./helpers";
 import { HELP_LINK_LABEL, NAV_LINKS, openAllSidebarGroups } from "./session-helpers";
 import { CORS, SALES_USER, VIEWER_USER, mockOtherApi, mockStatus } from "./permission-fixtures";
 
@@ -42,8 +42,8 @@ async function expectRefused(page, path) {
 }
 
 test("بياع: the Sidebar shows only the role's pages; other pages are refused without any API call", async ({ page }) => {
-  // ~15 full page loads (each one runs GET /auth/me first): ~20 s alone, more with 4 workers.
-  test.setTimeout(60_000);
+  // ~24 full page loads (each one runs GET /auth/me first): ~30 s alone, more with 4 workers.
+  test.setTimeout(90_000);
   await mockOtherApi(page);
   await openAllSidebarGroups(page);
   await setFakeSession(page, SALES_USER);
@@ -72,6 +72,8 @@ test("بياع: the Sidebar shows only the role's pages; other pages are refused
     "/users",
     ...WEEK4_PAGES.map((item) => item.path),
     ...WEEK5_PAGES.map((item) => item.path),
+    // Week 6: every report + backups are refused to بياع (dashboard.view only); /help is open to everyone.
+    ...WEEK6_PAGES.filter((item) => item.path !== "/help").map((item) => item.path),
     "/customers/x1/statement",
   ]) {
     await expectRefused(page, path);

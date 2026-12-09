@@ -409,6 +409,22 @@ export const WEEK5_PAGES = [
   { path: "/import", heading: "الاستيراد من Excel" },
 ];
 
+// Every Week 6 screen (reports, backups, the help page) with its page heading, for the same cross-page specs. Read
+// only: a report only reads; the backups page writes only on its button (never clicked by these specs). /help is open
+// to every logged-in user (permissions.spec leaves it out of the refused pages).
+export const WEEK6_PAGES = [
+  { path: "/reports/daily", heading: "التقرير اليومي" },
+  { path: "/reports/sales", heading: "تقرير المبيعات والأرباح" },
+  { path: "/reports/purchases", heading: "تقرير المشتريات" },
+  { path: "/reports/stock", heading: "تقارير المخزن" },
+  { path: "/reports/aging", heading: "أعمار الديون" },
+  { path: "/reports/income-statement", heading: "قائمة الدخل" },
+  { path: "/reports/balance-sheet", heading: "الميزانية" },
+  { path: "/reports/vat", heading: "تقرير الضريبة" },
+  { path: "/backups", heading: "النسخ الاحتياطي" },
+  { path: "/help", heading: "دليل الاستخدام" },
+];
+
 export async function getStoredToken(page) {
   return page.evaluate((tokenKey) => localStorage.getItem(tokenKey), TOKEN_KEY);
 }

@@ -169,6 +169,26 @@ test.describe("with backend: Week 4 lists", () => {
     await details.click();
     await expect(page.getByRole("dialog", { name: "تفاصيل العملية" })).toBeVisible();
   });
+
+  // Week 6: the only report tables with a row action (كارت الصنف) are the stock value and reorder tabs.
+  test("stock reports (value, reorder): كارت الصنف is clickable before and after scrolling", async ({ page, request }) => {
+    await openAt(page, request, "large", "/reports/stock");
+    const card = page.locator("main table tbody tr").first().getByRole("link", { name: /^كارت الصنف/ });
+    await expectClickable(card);
+    await scrollTable(page, "end");
+    await expectClickable(card);
+
+    const reorderAnswer = page.waitForResponse((res) => new URL(res.url()).pathname === "/reports/reorder");
+    await page.getByRole("tab", { name: "حد الطلب" }).click();
+    const reorder = (await (await reorderAnswer).json()).data;
+    test.skip(reorder.rows.length === 0, "No item at its reorder level (run npm run seed:demo)");
+    const reorderCard = page.locator("main table tbody tr").first().getByRole("link", { name: /^كارت الصنف/ });
+    await expectClickable(reorderCard);
+    await scrollTable(page, "end");
+    await expectClickable(reorderCard);
+    await reorderCard.click();
+    await expect(page).toHaveURL(/\/item-card\?product=/);
+  });
 });
 
 // Mocked list (fixed data): other tests running in parallel add products with long names, so the

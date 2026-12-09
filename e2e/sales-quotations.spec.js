@@ -40,8 +40,9 @@ function typedDay(offset = 0) {
 
 test.use({ timezoneId: "Africa/Cairo" });
 
+// The screen's table rows: a details page also holds the printed sheet's table (hidden on screen, prompt 55).
 function bodyRows(page) {
-  return page.locator("main table tbody tr");
+  return page.locator("main table:visible tbody tr");
 }
 
 // Chooses an option of a SearchSelect (combobox) by typing.

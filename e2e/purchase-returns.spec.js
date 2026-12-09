@@ -47,8 +47,9 @@ const RETURN_DAY = addDays(TEST_DOC_DATE, 5);
 
 test.use({ timezoneId: "Africa/Cairo" });
 
+// The screen's table rows: a details page also holds the printed sheet's table (hidden on screen, prompt 55).
 function bodyRows(page) {
-  return page.locator("main table tbody tr");
+  return page.locator("main table:visible tbody tr");
 }
 
 // Chooses an option of a SearchSelect (combobox) by typing.
@@ -1110,6 +1111,10 @@ async function mockFormLists(page) {
   await page.route(`${API_URL}/branch`, (route) => route.fulfill(ok([BRANCH])));
   await page.route(`${API_URL}/inventory`, (route) => route.fulfill(ok([WAREHOUSE])));
   await page.route(`${API_URL}/currency`, (route) => route.fulfill(ok([EGP])));
+  // The details' printed sheet (prompt 55) reads the company settings + the full supplier: unmocked they would reach
+  // the real server with the fake token → 401 → logout.
+  await page.route(`${API_URL}/settings`, (route) => route.fulfill(ok({ id: "company", companyName: "شركة", defaultTaxPercent: "0" })));
+  await page.route(`${API_URL}/supplier/*`, (route) => route.fulfill(ok({ ...SUPPLIER, balance: "0.00" })));
   await page.route(`${API_URL}/products`, (route) => route.fulfill(ok(PRODUCTS)));
   await page.route(`${API_URL}/products/*/units`, (route) =>
     route.fulfill(

@@ -50,8 +50,9 @@ function arabicDigits(text) {
 
 test.use({ timezoneId: "Africa/Cairo" });
 
+// The screen's table rows: a details page also holds the printed sheet's table (hidden on screen, prompt 55).
 function bodyRows(page) {
-  return page.locator("main table tbody tr");
+  return page.locator("main table:visible tbody tr");
 }
 
 // Chooses an option of a SearchSelect (combobox) by typing.
@@ -788,6 +789,12 @@ async function mockLists(page) {
   // A NEW form reads the company's default tax (GET /settings, Week 5). Unmocked it would reach the real server with
   // the fake token → 401 → logout. "0" = a fresh database.
   await page.route(`${API_URL}/settings`, (route) => route.fulfill(ok({ id: "company", defaultTaxPercent: "0" })));
+  // The details' printed sheet (prompt 55) reads the default currency + the full supplier: unmocked they would reach
+  // the real server with the fake token → 401 → logout.
+  await page.route(`${API_URL}/currency`, (route) =>
+    route.fulfill(ok([{ id: "c1", code: "EGP", name: "جنيه مصري", symbol: "ج.م", isDefault: true }])),
+  );
+  await page.route(`${API_URL}/supplier/*`, (route) => route.fulfill(ok({ ...SUPPLIER, balance: "0.00" })));
 }
 
 test.describe("mocked API", () => {
