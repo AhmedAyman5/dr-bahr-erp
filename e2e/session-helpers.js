@@ -49,7 +49,12 @@ export const NAV_LINKS = [
   { group: "admin", label: "الاستيراد من Excel", path: "/import" },
   { group: "admin", label: "النسخ الاحتياطي", path: "/backups" },
   { group: "admin", label: "سجل العمليات", path: "/audit-logs" },
+  // The fixed link at the Sidebar's BOTTOM (prompt 57): outside the groups, every user, never collapsed or searched.
+  { group: "help", label: "دليل الاستخدام", path: "/help" },
 ];
+
+// The Sidebar's bottom link (the last NAV_LINKS item): shown for every user, also while "ابحث عن صفحة" has text.
+export const HELP_LINK_LABEL = "دليل الاستخدام";
 
 // The Sidebar's group titles by id (the untitled "home" group has none).
 export const SIDEBAR_GROUP_TITLES = {

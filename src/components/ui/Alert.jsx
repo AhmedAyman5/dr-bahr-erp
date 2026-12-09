@@ -2,6 +2,8 @@
 //   <Alert type="error">{error}</Alert>
 //   <Alert type="success" onClose={() => setSuccess("")}>تم الحفظ بنجاح</Alert>
 // types: error | success | warning
+// role: "alert" (default: read out when it appears) · "note" for fixed text that is part of the page (the help's
+// "خد بالك" box), so a screen reader does not announce it as news.
 import { AlertCircle, AlertTriangle, CheckCircle2, X } from "lucide-react";
 
 const TYPE_STYLES = {
@@ -10,11 +12,11 @@ const TYPE_STYLES = {
   warning: { classes: "border-amber-200 bg-amber-50 text-amber-700", Icon: AlertTriangle },
 };
 
-function Alert({ type = "error", children, onClose, className = "" }) {
+function Alert({ type = "error", children, onClose, className = "", role = "alert" }) {
   const { classes, Icon } = TYPE_STYLES[type];
 
   return (
-    <div role="alert" className={`flex items-start gap-2 rounded-lg border px-4 py-3 text-sm ${classes} ${className}`}>
+    <div role={role} className={`flex items-start gap-2 rounded-lg border px-4 py-3 text-sm ${classes} ${className}`}>
       <Icon size={18} className="mt-0.5 shrink-0" />
       <div className="flex-1">{children}</div>
       {onClose && (

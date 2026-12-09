@@ -130,8 +130,11 @@ src/
 │   ├── documents/       # shared document pieces (§7) — never call the API
 │   ├── reports/         # shared report pieces (§7, Week 6): ReportScopeFilters · ReportActions · PrintHeader · ReportFrame
 │   │                    #   · PeriodPresets
-│   └── print/           # printed documents (§7, prompt 55): CompanyPrintBlock · PrintDocument · PrintVoucher · PrintButton
-│                        #   · PrintParts
+│   ├── print/           # printed documents (§7, prompt 55): CompanyPrintBlock · PrintDocument · PrintVoucher · PrintButton
+│   │                    #   · PrintParts
+│   └── help/            # the page help (§6 Help, prompt 57): HelpButton (the "?" PageHeader renders) · HelpModal · HelpSections
+├── help/                # the help TEXT (§6 Help, prompt 57): registry.js (ids / groups / paths, main bundle) · terms.js
+│                        #   (GLOSSARY) · content/<group>.js (lazy, one file per Sidebar group) · STYLE_GUIDE.md (Arabic)
 ├── hooks/               # useLoadData · usePaginatedData · useAutoHideMessage · useRouteMessage · useDebouncedCallback
 │                        #   · useUnsavedChanges · useDateRangeFilter · useProductUnits (§5) · useSessionUser
 │                        #   · useReport + useReportExport (Week 6 reports) · useCompanySettings (print: settings or null)
@@ -151,6 +154,7 @@ src/
 │   ├── errors.js             # getErrorMessage (Arabic), getLineError, isNotFoundError · errorTexts.js = its Arabic maps
 │   ├── format.js             # formatNumber, formatMoney, formatMoney4, formatDate, formatDay, formatDateTime, ...
 │   ├── search.js             # matchesAllWords (Arabic-aware client search: SearchSelect, ChartOfAccounts)
+│   ├── pathMatch.js          # toParts, patternMatches, longestMatch (":id" patterns: pagePermissions + help/registry)
 │   ├── accounts.js           # Week 4 fixed account ids, accountLabel, accountOption (SearchSelect), branchCashId
 │   ├── permissions.js        # hasPermission, isBranchScoped, canViewCost · branchScope.js: scopedWarehouses, scopeFormLists,
 │   │                         #   isScopedWithoutBranch + NO_BRANCH_TEXT, inScopeWarehouseId · eta.js: the ETA fields (§5)
@@ -165,7 +169,7 @@ src/
                          #   Roles (list + wide checkbox modal), AuditLogs (paginated, filters from a link),
                          #   StockReports (Week 6: tabs, each tab its own report + print + Excel), TradeReports (ONE
                          #   component, two routes: sales / purchases), FinancialStatements (two lazy pages + a shared
-                         #   AccountSection: income statement / balance sheet)
+                         #   AccountSection: income statement / balance sheet), Help (دليل الاستخدام, /help)
 ```
 
 Do not add new top-level folders without asking.
@@ -304,7 +308,9 @@ pages/PurchaseQuotations/
 4. Add the Arabic link to `NAV_GROUPS` (`components/layout/sidebarGroups.js`): the group of its kind, placed by how often the page is used (most used first); optional `keywords` = other words "ابحث عن صفحة" finds it by (the singular of a plural label). Add it to `NAV_LINKS` (`e2e/session-helpers.js`) in the same place.
 5. Build the UI with `components/ui/` (+ `components/documents/` for a document).
 6. e2e per the TEMPORARY rule (§10): `e2e/<page>.spec.js` only where there is real risk.
-7. Run `npm run build` + `npm run lint`. Do not touch unrelated pages.
+7. + a help entry (`src/help/registry.js` + `src/help/content/<group>.js`, written by `src/help/STYLE_GUIDE.md`) —
+   `e2e/help-content.spec.js` lists the pages still missing one.
+8. Run `npm run build` + `npm run lint`. Do not touch unrelated pages.
 
 ## 6. Core infrastructure (built once — reuse it)
 
@@ -322,6 +328,23 @@ pages/PurchaseQuotations/
 **Permissions (`routes/pagePermissions.js`)**: one table path → key (`:id` = any part, a rule covers its sub-pages, the longest match wins); `/` is always allowed, an unknown path refused. The Sidebar shows an item when `canOpenPage(user, item.path)` (empty groups hidden); a refused page by URL → "ليس لديك صلاحية لعرض هذه الصفحة" (`PermissionRoute` → `pages/NoPermission`, no page code / API call) + a link home. Buttons inside pages: `hasPermission(user, key)` (§3 Week 5 rule 2: hidden without the key). Never check `role.id` / a role name; do not invent permissions.
 
 **Sidebar** (prompt 56; `components/layout/Sidebar.jsx` + `SidebarGroup.jsx` + `sidebarGroups.js`): `NAV_GROUPS` ordered by DAILY USE — (untitled) الرئيسية · المبيعات · المشتريات · الخزنة (vouchers) · العملاء والموردين · المخزون · التقارير · الحسابات · البيانات الأساسية · الإدارة; each group has a stable `id` (saved: never change one). Desktop (lg and up): a group title = a full-width button (title + the count of its visible links + a ChevronDown turned when open, `aria-expanded` / `aria-controls`); closed = its links NOT rendered; several open at once; الرئيسية never collapses. The group of the CURRENT page opens by itself whenever the route moves to one of its pages (another page of the same group too); the user may close it, it stays closed until the route changes. A click toggles the group in the set SHOWN as open (saved + the auto-opened one) and saves that whole set per user by `services/sidebarState.js` (`getOpenGroups(userId)` / `saveOpenGroups(userId, ids)`, key `sidebar-open-groups:<userId>`, a JSON array, try/catch); nothing saved → "المبيعات" + the current page's group; unknown ids ignored; `SidebarNav` is keyed by the user id. "ابحث عن صفحة" (sticky on top of `<nav>`, `SearchInput`): `matchesAllWords` on label + `keywords`; while typed, every group with a match is shown open (titles as text, the saved state untouched), the others hidden, "مفيش صفحة بالاسم ده" when none; Enter → the first match + the box cleared; Escape → cleared. Tablet (below lg = 64rem, `matchMedia`): icons only, no titles / search / collapsing, a divider between groups.
+
+**Help** (prompt 57; `src/help/`, `components/help/`, `pages/Help`): every page gets a plain-Arabic explanation.
+- `help/registry.js` = ONLY `HELP_PAGES [{ id, group (a NAV_GROUPS id), paths (pagePermissions patterns, ":id") }]` +
+  `getHelpPage` / `getHelpId(pathname)` (longest pattern wins, `utils/pathMatch.js`) + `loadHelpGroup(group)`: the one
+  help file in the main bundle. The TEXT = `help/content/<group>.js` (`export default { [id]: entry }`, a lazy chunk per
+  Sidebar group, registered in `GROUP_LOADERS`): `{ title, oneLine, summary, whenToUse[], steps[], example[], terms[keys],
+  warnings[], related[{ label, to }] }`. Word meanings once in `help/terms.js` (`GLOSSARY { key: { term, meaning } }`).
+  How to write (Egyptian Arabic, short sentences, «…» = an exact app label, one story with numbers that add up, the
+  permission / cost / branch sentences): `help/STYLE_GUIDE.md`. Never invent: the app wins over the docs.
+- `PageHeader` renders `HelpButton` ("?" `CircleHelp` after the h1, "شرح الصفحة دي", `print:hidden`) only when the
+  path has an entry; a click → `HelpModal` (downloads the group's text the first time; "تعذر تحميل الشرح، حاول تاني" +
+  retry; 7 sections `HelpSections`; "كل الشروحات" → /help; focus back to "?"). `/help` "دليل الاستخدام" (rule
+  `["/help", null]` = every user): the entries whose first path `canOpenPage`, by Sidebar group, search, cards opened
+  inline. Sidebar: a fixed bottom link `HELP_LINK` (outside the groups, never collapsed or searched; last of NAV_LINKS).
+- Tests: `e2e/help-content.spec.js` (Node: coverage printed until `STRICT = true`, registry ↔ content, the fields, glossary
+  keys, related routes, no English but Excel / PDF; every «…» found in `src/` outside `src/help/`) + `e2e/help.spec.js`
+  (mocked: the "?", the lazy text, Escape / focus, /help search + permissions, the Sidebar link).
 
 **Users page (Week 5)**: `roleId` (required) + `role { id, name, isSuperAdmin }`; الدور = GET /roles (one loader with the lists; a deleted saved role → "<name> (محذوف)"). Own row: حذف disabled, الدور read only. A session user who is NOT a system administrator: no isSuperAdmin role in the Select, تعديل / حذف disabled on a system administrator's row. A role without `branches.all` (not isSuperAdmin) → الفرع* + client error when there is neither a branch nor an employee. Server errors: page texts in `pages/Users/userRules.js` (roleId / branchId under the field, the rest in the Alert; its `BAD_REQUEST:branchId` replaces the global one on this page only). The backend now blocks deleting yourself / the last system administrator and frees a deleted user's email + employee (`BELONGS_TO_DELETED` only for the username: generic text). Saving yourself → `updateSessionUser({ username, role })` (the role object).
 
@@ -514,6 +537,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 3 | `doc/week3/` | Old screens + movement types, Sales quotations / invoices / returns, Stock transfers, Stock counts; week-end test (403 tests green) + closing review | ✅ |
 | 4 | `doc/week4/` | Old screens (branch cash box, balances, delete rules, credit limit, payment labels), Chart of accounts, Journal entries (+ "عرض القيد", manual form), Receipt / payment vouchers, Statements, Trial balance, Integrity check; week-end test (445 green) + closing review (prompts 31–40) | ✅ |
 | 5 | `doc/week5/` | Foundation: session user + permissions, GET /auth/me on load, page → permission map, 401 / 403, change password (prompt 41); Users on roles, Roles, Audit log (prompt 42); buttons / links by permission + "السجل" on every record (prompt 43); branch scope on the old screens (prompt 44); hidden cost (prompt 45); company settings, default tax, barcode scan box + 409, 413 (prompt 46); import from Excel, ETA fields, branch delete refusal (prompt 47); week-end test: real-API roles / session / audit specs (539 green, prompt 48); closing review (prompt 49) | ✅ |
-| 6 | `doc/week6/` | Prep (PART 0: integrity stockValue hidden, 68 keys; Week 5 leftovers: audit user click, settings "بواسطة"); the report kit (`components/reports`, print CSS, `excelExport.js`, `getReportErrorMessage`); Stock reports (value / reorder / expiry) (prompt 50); Sales + purchases reports (one component, two routes; report pieces shared: `ReportFrame`, `useReport`, `useReportExport`) (prompt 51); Daily report (prompt 52); Accounting reports: income statement, balance sheet, VAT, aging (`PeriodPresets`; statements read their dates from a link) (prompt 53); Dashboard on "/" + Backups screen (prompt 54); Document printing with the company logo (`components/print`, `amountInWords`) (prompt 55); Sidebar by daily use: collapsible groups saved per user + "ابحث عن صفحة" (prompt 56) | 🚧 |
+| 6 | `doc/week6/` | Prep (PART 0: integrity stockValue hidden, 68 keys; Week 5 leftovers: audit user click, settings "بواسطة"); the report kit (`components/reports`, print CSS, `excelExport.js`, `getReportErrorMessage`); Stock reports (value / reorder / expiry) (prompt 50); Sales + purchases reports (one component, two routes; report pieces shared: `ReportFrame`, `useReport`, `useReportExport`) (prompt 51); Daily report (prompt 52); Accounting reports: income statement, balance sheet, VAT, aging (`PeriodPresets`; statements read their dates from a link) (prompt 53); Dashboard on "/" + Backups screen (prompt 54); Document printing with the company logo (`components/print`, `amountInWords`) (prompt 55); Sidebar by daily use: collapsible groups saved per user + "ابحث عن صفحة" (prompt 56); Help foundation + the sales pilot ("?" + /help, `src/help`) (prompt 57) | 🚧 |
 
 Update this table when a page is finished.

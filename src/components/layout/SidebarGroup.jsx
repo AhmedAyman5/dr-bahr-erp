@@ -11,7 +11,8 @@
 import { ChevronDown } from "lucide-react";
 import { NavLink } from "react-router-dom";
 
-function SidebarLink({ item }) {
+// One link (also the Sidebar's fixed "دليل الاستخدام" at the bottom): icon + label (tablet: the icon, title = label).
+export function SidebarLink({ item }) {
   const Icon = item.icon;
   return (
     <NavLink

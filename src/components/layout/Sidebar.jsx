@@ -13,14 +13,15 @@
 //     with a match is shown open (the saved state is not changed), "مفيش صفحة بالاسم ده" when nothing matches.
 //     Enter → opens the first match and clears the box · Escape → clears it · cleared → the saved state again.
 // Tablet (below lg): icons only, no titles, no search and NO collapsing: every allowed icon, a divider between groups.
+// At the bottom, outside the scrolling groups: "دليل الاستخدام" (HELP_LINK), always shown, never collapsed or searched.
 import { useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import logo from "../../assets/logo.png";
 import useSessionUser from "../../hooks/useSessionUser";
 import { getOpenGroups, saveOpenGroups } from "../../services/sidebarState";
 import SearchInput from "../ui/SearchInput";
-import SidebarGroup from "./SidebarGroup";
-import { DEFAULT_OPEN_GROUPS, HOME_GROUP_ID, groupOfPath, knownGroupIds, visibleGroups } from "./sidebarGroups";
+import SidebarGroup, { SidebarLink } from "./SidebarGroup";
+import { DEFAULT_OPEN_GROUPS, HELP_LINK, HOME_GROUP_ID, groupOfPath, knownGroupIds, visibleGroups } from "./sidebarGroups";
 
 // Tailwind's lg breakpoint (64rem = 1024px): the width where the Sidebar shows its labels.
 const DESKTOP_QUERY = "(min-width: 64rem)";
@@ -86,32 +87,38 @@ function SidebarNav({ user }) {
   }
 
   return (
-    <nav className="flex-1 overflow-y-auto p-3">
-      {isDesktop && (
-        <div className="sticky top-0 z-10 -mx-3 -mt-3 mb-2 bg-white px-3 pt-3 pb-2">
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            onKeyDown={handleSearchKey}
-            placeholder="ابحث عن صفحة"
-            aria-label="ابحث عن صفحة"
+    <nav className="flex min-h-0 flex-1 flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        {isDesktop && (
+          <div className="sticky top-0 z-10 -mx-3 -mt-3 mb-2 bg-white px-3 pt-3 pb-2">
+            <SearchInput
+              value={search}
+              onChange={setSearch}
+              onKeyDown={handleSearchKey}
+              placeholder="ابحث عن صفحة"
+              aria-label="ابحث عن صفحة"
+            />
+          </div>
+        )}
+
+        {groups.map((group, index) => (
+          <SidebarGroup
+            key={group.id}
+            group={group}
+            index={index}
+            isDesktop={isDesktop}
+            open={openIds.includes(group.id)}
+            searching={searching}
+            onToggle={() => toggleGroup(group.id)}
           />
-        </div>
-      )}
+        ))}
 
-      {groups.map((group, index) => (
-        <SidebarGroup
-          key={group.id}
-          group={group}
-          index={index}
-          isDesktop={isDesktop}
-          open={openIds.includes(group.id)}
-          searching={searching}
-          onToggle={() => toggleGroup(group.id)}
-        />
-      ))}
+        {searching && groups.length === 0 && <p className="px-3 py-2 text-sm text-slate-500">مفيش صفحة بالاسم ده</p>}
+      </div>
 
-      {searching && groups.length === 0 && <p className="px-3 py-2 text-sm text-slate-500">مفيش صفحة بالاسم ده</p>}
+      <div className="shrink-0 border-t border-slate-200 p-3">
+        <SidebarLink item={HELP_LINK} />
+      </div>
     </nav>
   );
 }

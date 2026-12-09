@@ -2,13 +2,13 @@
 // 401 → login with "انتهت الجلسة", the Header's role name and "تغيير كلمة المرور". No backend: fake sessions
 // (setFakeSession mocks GET /auth/me) and EVERY other API call mocked (mockOtherApi: 404 unless a test says otherwise).
 import { test, expect, setFakeSession, getStoredToken, FAKE_USER, API_URL, WEEK4_PAGES, WEEK5_PAGES } from "./helpers";
-import { NAV_LINKS, openAllSidebarGroups } from "./session-helpers";
+import { HELP_LINK_LABEL, NAV_LINKS, openAllSidebarGroups } from "./session-helpers";
 import { CORS, SALES_USER, VIEWER_USER, mockOtherApi, mockStatus } from "./permission-fixtures";
 
 const NO_PERMISSION = "ليس لديك صلاحية لعرض هذه الصفحة";
 const SESSION_EXPIRED = "انتهت الجلسة، من فضلك سجّل الدخول مرة أخرى";
 
-// The بياع's links with every group open (openAllSidebarGroups), in the Sidebar's order.
+// The بياع's links with every group open (openAllSidebarGroups), in the Sidebar's order (+ the bottom link).
 const SALES_LINKS = [
   "الرئيسية",
   "فواتير البيع",
@@ -18,6 +18,7 @@ const SALES_LINKS = [
   "كارت الصنف",
   "الأصناف",
   "حركات المخزون",
+  HELP_LINK_LABEL,
 ];
 
 // Every Sidebar link (the system administrator sees them all).
@@ -89,8 +90,17 @@ test("عرض فقط: a sales invoice's form pages are refused; the Sidebar has t
   await openAllSidebarGroups(page);
   await setFakeSession(page, VIEWER_USER);
   const apiRequests = recordApiRequests(page);
+  // "/" is the Dashboard for عرض فقط (dashboard.view): its lazy chunk asks GET /dashboard + /branch at a random moment.
+  // Wait for both answers (React asks everything at mount, StrictMode twice included), then start counting: the
+  // refused pages below must not call the API.
+  const dashboardAnswers = Promise.all(
+    ["/dashboard", "/branch"].map((path) => page.waitForResponse((res) => new URL(res.url()).pathname === path)),
+  );
 
   await page.goto("/");
+  await dashboardAnswers;
+  expect(apiRequests).toEqual(expect.arrayContaining(["GET /dashboard", "GET /branch"]));
+  apiRequests.length = 0;
   await expect(page.getByRole("navigation").getByRole("link")).toHaveText([
     "الرئيسية",
     "فواتير البيع",
@@ -101,6 +111,7 @@ test("عرض فقط: a sales invoice's form pages are refused; the Sidebar has t
     "كارت الصنف",
     "الأصناف",
     "حركات المخزون",
+    HELP_LINK_LABEL,
   ]);
   await expect(page.getByRole("banner")).toContainText("عرض فقط");
 
@@ -225,9 +236,11 @@ test.describe("401 → the login page with «انتهت الجلسة»", () => {
     await mockStatus(page, "/branch", 401, UNAUTHORIZED);
     await mockStatus(page, "/accounts/cash", 401, UNAUTHORIZED);
 
+    // Start on a page WITHOUT any API call (/help): "/" is the Dashboard, whose own GET /branch would answer 401 at a
+    // random moment. The 401 must come from the page opened by the click (الفروع: GET /branch).
     await openAllSidebarGroups(page);
-    await page.goto("/");
-    await expect(page.getByRole("heading", { name: "الرئيسية" })).toBeVisible();
+    await page.goto("/help");
+    await expect(page.getByRole("heading", { level: 1, name: "دليل الاستخدام" })).toBeVisible();
     await page.getByRole("navigation").getByRole("link", { name: "الفروع" }).click();
 
     await expect(page).toHaveURL(/\/login$/);

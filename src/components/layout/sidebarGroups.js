@@ -12,6 +12,7 @@ import {
   BanknoteArrowDown,
   BanknoteArrowUp,
   BookOpenText,
+  BookOpen,
   Boxes,
   Building2,
   CalendarDays,
@@ -156,6 +157,10 @@ export const NAV_GROUPS = [
     ],
   },
 ];
+
+// The fixed link at the BOTTOM of the Sidebar, outside the groups (never collapsed, not in the search): every
+// logged-in user may open it (routes/pagePermissions.js: "/help" needs no permission).
+export const HELP_LINK = { label: "دليل الاستخدام", path: "/help", icon: BookOpen };
 
 // Open when nothing is saved yet for the user (+ the group of the current page).
 export const DEFAULT_OPEN_GROUPS = ["sales"];

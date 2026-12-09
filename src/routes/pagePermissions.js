@@ -5,9 +5,11 @@
 //
 // A new page = a new route in AppRoutes.jsx + its rule here. A page missing from the table is REFUSED.
 //
-// How a path finds its rule: ":id" matches any one part of the path, and a rule also covers its sub-pages
-// ("/products" covers "/products/123"). When several rules match, the LONGEST one wins:
+// How a path finds its rule (utils/pathMatch.js): ":id" matches any one part of the path, and a rule also covers its
+// sub-pages ("/products" covers "/products/123"). When several rules match, the LONGEST one wins:
 // "/sales-invoices/x1/edit" → "/sales-invoices/:id/edit" (create), "/sales-invoices/x1" → "/sales-invoices" (view).
+// A rule with the key null is open to every logged-in user (like the home page "/").
+import { longestMatch, toParts } from "../utils/pathMatch";
 import { hasPermission } from "../utils/permissions";
 
 // Document pages: list + "/:id" = "<module>.view"; "/new" + "/:id/edit" = "<module>.create".
@@ -76,33 +78,20 @@ const PAGE_RULES = [
   ["/settings", "settings.manage"],
   ["/import", "import.run"],
   ["/backups", "backup.manage"],
+  // دليل الاستخدام: every logged-in user (null = no permission needed).
+  ["/help", null],
 ];
 
-// The path parts, without a query string or a hash ("/journal-entries?sourceType=SI" → ["journal-entries"]).
-function toParts(path) {
-  return path.split(/[?#]/)[0].split("/").filter(Boolean);
-}
-
-// Does the rule's path cover these path parts (the page itself or one of its sub-pages)?
-function ruleMatches(ruleParts, pathParts) {
-  if (ruleParts.length > pathParts.length) return false;
-  return ruleParts.every((part, index) => part === ":id" || part === pathParts[index]);
-}
+// Every page pattern of the table (e2e/help-content.spec.js checks that each page has a help entry).
+export const PAGE_PATTERNS = PAGE_RULES.map(([path]) => path);
 
 // getPagePermission("/sales-invoices/new") → "sales-invoices.create" (a "?…" / "#…" part is ignored).
-// null = the home page "/" (always allowed); undefined = a page missing from the table (refused).
+// null = open to every logged-in user (the home page "/", "/help"); undefined = a page missing from the table
+// (refused).
 function getPagePermission(pathname) {
-  const pathParts = toParts(pathname);
-  if (pathParts.length === 0) return null;
-
-  let best;
-  for (const [rulePath, key] of PAGE_RULES) {
-    const ruleParts = toParts(rulePath);
-    if (ruleMatches(ruleParts, pathParts) && (!best || ruleParts.length > best.length)) {
-      best = { length: ruleParts.length, key };
-    }
-  }
-  return best?.key;
+  if (toParts(pathname).length === 0) return null;
+  const match = longestMatch(PAGE_RULES, pathname);
+  return match.found ? match.value : undefined;
 }
 
 // canOpenPage(user, "/branches") → true / false. The home page "/" is always allowed. Also used for every link:

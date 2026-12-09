@@ -78,6 +78,7 @@ const Suppliers = lazy(() => import("../pages/Suppliers/Suppliers"));
 const Users = lazy(() => import("../pages/Users/Users"));
 const Roles = lazy(() => import("../pages/Roles/Roles"));
 const AuditLogs = lazy(() => import("../pages/AuditLogs/AuditLogs"));
+const Help = lazy(() => import("../pages/Help/Help"));
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -186,6 +187,8 @@ const router = createBrowserRouter(
           <Route path="settings" element={<CompanySettings />} />
           <Route path="import" element={<Import />} />
           <Route path="backups" element={<Backups />} />
+          {/* دليل الاستخدام: every logged-in user (the Sidebar's bottom link). */}
+          <Route path="help" element={<Help />} />
         </Route>
       </Route>
 
