@@ -42,6 +42,7 @@ export default {
       "draft",
       "post",
       "posted",
+      "cancel",
       "cancelled",
       "customerBalance",
       "supplierBalance",

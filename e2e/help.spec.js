@@ -13,6 +13,7 @@ import STOCK_HELP from "../src/help/content/stock.js";
 import SETUP_HELP from "../src/help/content/setup.js";
 import REPORTS_HELP from "../src/help/content/reports.js";
 import ACCOUNTING_HELP from "../src/help/content/accounting.js";
+import ADMIN_HELP from "../src/help/content/admin.js";
 import { todayDay } from "../src/utils/dates.js";
 
 const EMPTY_PAGE = { items: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } };
@@ -78,7 +79,7 @@ test("فواتير البيع: the «?» downloads the text on the first click, 
   await expect(page.getByRole("heading", { level: 1, name: "دليل الاستخدام" })).toBeVisible();
 });
 
-test("the «?» is on a sales invoice's details and on عروض أسعار البيع, not on a page without an entry (الأدوار والصلاحيات)", async ({
+test("the «?» is on a sales invoice's details, on عروض أسعار البيع and on الأدوار والصلاحيات (every page has an entry)", async ({
   page,
 }) => {
   await openMocked(page, "/sales-invoices/si1", async () => {
@@ -104,7 +105,30 @@ test("the «?» is on a sales invoice's details and on عروض أسعار ال�
   await page.goto("/roles");
   await expect(page.getByRole("heading", { level: 1, name: "الأدوار والصلاحيات" })).toBeVisible();
   await expect(page.getByText("لا توجد أدوار بعد")).toBeVisible();
-  await expect(page.getByRole("button", HELP_BUTTON)).toHaveCount(0);
+  await page.getByRole("main").getByRole("button", HELP_BUTTON).click();
+  const rolesDialog = page.getByRole("dialog", { name: "شرح: الأدوار والصلاحيات" });
+  await expect(rolesDialog).toBeVisible();
+  await expect(rolesDialog.getByText(ADMIN_HELP.roles.oneLine)).toBeVisible();
+});
+
+test("إعدادات الشركة: the «?» opens its own help (الإدارة texts)", async ({ page }) => {
+  // GET /settings: mockOtherApi's default row; GET /audit-logs (the "بواسطة" of the system administrator): no line.
+  await openMocked(page, "/settings", async () => {
+    await mockGet(page, "/audit-logs", EMPTY_PAGE);
+  });
+  await expect(page.getByRole("heading", { level: 1, name: "إعدادات الشركة" })).toBeVisible();
+  await expect(page.getByLabel("اسم الشركة")).toBeVisible();
+  await page.getByRole("main").getByRole("button", HELP_BUTTON).click();
+  const dialog = page.getByRole("dialog", { name: "شرح: إعدادات الشركة" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText(ADMIN_HELP.settings.oneLine)).toBeVisible();
+  for (const title of SECTION_TITLES) await expect(dialog.getByRole("heading", { name: title })).toBeVisible();
+  await expect(dialog.locator("strong", { hasText: "«الضريبة الافتراضية %»" }).first()).toBeVisible();
+  await expect(dialog.getByRole("term").filter({ hasText: "تذييل الفاتورة" })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "فواتير البيع" })).toHaveAttribute("href", "/sales-invoices");
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
+  await expect(page.getByRole("main").getByRole("button", HELP_BUTTON)).toBeFocused();
 });
 
 test("الجرد and الفروع: the «?» opens their own help (المخزون / البيانات الأساسية texts)", async ({ page }) => {
@@ -288,6 +312,15 @@ test("دليل الاستخدام as the system administrator: the groups in the
     "التقارير",
     "الحسابات",
     "البيانات الأساسية",
+    "الإدارة",
+  ]);
+  await expect(main.getByRole("region", { name: "الإدارة" }).getByRole("heading", { level: 3 })).toHaveText([
+    "المستخدمين",
+    "الأدوار والصلاحيات",
+    "إعدادات الشركة",
+    "الاستيراد من Excel",
+    "النسخ الاحتياطي",
+    "سجل العمليات",
   ]);
   await expect(main.getByRole("region", { name: "الحسابات" }).getByRole("heading", { level: 3 })).toHaveText([
     "القيود اليومية",

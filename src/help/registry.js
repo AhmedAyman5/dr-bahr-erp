@@ -1,7 +1,7 @@
 // The help registry ("?" next to a page title + دليل الاستخدام /help). SMALL on purpose: it is in the main bundle,
 // so it holds only ids, Sidebar groups and paths — never text. The text of each group is its own lazy file
 // (content/<group>.js, loaded the first time a "?" of that group is clicked) + the shared glossary (terms.js).
-// How to write the text: STYLE_GUIDE.md. Coverage: e2e/help-content.spec.js lists the pages still without an entry.
+// How to write the text: STYLE_GUIDE.md. Coverage: e2e/help-content.spec.js fails when a page has no entry (STRICT).
 //
 // A new entry = one line here (id, the Sidebar group id of components/layout/sidebarGroups.js, its path patterns)
 // + the same id in content/<group>.js (+ a loader below for a new group).
@@ -107,6 +107,13 @@ export const HELP_PAGES = [
   { id: "units", group: "setup", paths: ["/units"] },
   { id: "currencies", group: "setup", paths: ["/currencies"] },
   { id: "employees", group: "setup", paths: ["/employees"] },
+  // الإدارة, in the Sidebar's order.
+  { id: "users", group: "admin", paths: ["/users"] },
+  { id: "roles", group: "admin", paths: ["/roles"] },
+  { id: "settings", group: "admin", paths: ["/settings"] },
+  { id: "import", group: "admin", paths: ["/import"] },
+  { id: "backups", group: "admin", paths: ["/backups"] },
+  { id: "audit-logs", group: "admin", paths: ["/audit-logs"] },
 ];
 
 // One lazy file per group (Vite makes each import() its own chunk).
@@ -120,6 +127,7 @@ const GROUP_LOADERS = {
   reports: () => import("./content/reports.js"),
   accounting: () => import("./content/accounting.js"),
   setup: () => import("./content/setup.js"),
+  admin: () => import("./content/admin.js"),
 };
 
 // [pattern, entry] pairs for longestMatch, without "/" (as a pattern "/" covers every path).

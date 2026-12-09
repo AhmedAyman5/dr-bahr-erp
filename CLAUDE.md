@@ -305,11 +305,11 @@ pages/PurchaseQuotations/
 1. Read the module doc(s) in `../backend/doc/`.
 2. Create `pages/<Name>/<Name>.jsx` and `pages/<Name>/<name>Api.js`.
 3. Add the route (lazy) inside the `PermissionRoute` group in `routes/AppRoutes.jsx` + its rule (path → permission key, from `permissions.txt`) in `routes/pagePermissions.js` (without a rule the page is refused, even for the system administrator).
-4. Add the Arabic link to `NAV_GROUPS` (`components/layout/sidebarGroups.js`): the group of its kind, placed by how often the page is used (most used first); optional `keywords` = other words "ابحث عن صفحة" finds it by (the singular of a plural label). Add it to `NAV_LINKS` (`e2e/session-helpers.js`) in the same place.
+4. Add the Arabic link to `NAV_GROUPS` (`components/layout/sidebarGroups.js`): the group of its kind, placed by how often the page is used (most used first); optional `keywords` = other words "ابحث عن صفحة" finds it by (the singular of a plural label). Add it to `NAV_LINKS` (`e2e/session-helpers.js`) in the same place. + a help entry (step 7).
 5. Build the UI with `components/ui/` (+ `components/documents/` for a document).
 6. e2e per the TEMPORARY rule (§10): `e2e/<page>.spec.js` only where there is real risk.
-7. + a help entry (`src/help/registry.js` + `src/help/content/<group>.js`, written by `src/help/STYLE_GUIDE.md`) —
-   `e2e/help-content.spec.js` lists the pages still missing one.
+7. + a help entry (`src/help/registry.js` + `src/help/content/<group>.js`, written by `src/help/STYLE_GUIDE.md`): the
+   STRICT coverage test of `e2e/help-content.spec.js` fails otherwise.
 8. Run `npm run build` + `npm run lint`. Do not touch unrelated pages.
 
 ## 6. Core infrastructure (built once — reuse it)
@@ -342,8 +342,9 @@ pages/PurchaseQuotations/
   retry; 7 sections `HelpSections`; "كل الشروحات" → /help; focus back to "?"). `/help` "دليل الاستخدام" (rule
   `["/help", null]` = every user): the entries whose first path `canOpenPage`, by Sidebar group, search, cards opened
   inline. Sidebar: a fixed bottom link `HELP_LINK` (outside the groups, never collapsed or searched; last of NAV_LINKS).
-- Tests: `e2e/help-content.spec.js` (Node: coverage printed until `STRICT = true`, registry ↔ content, the fields, glossary
-  keys, related routes, no English but Excel / PDF; every «…» found in `src/` outside `src/help/`) + `e2e/help.spec.js`
+- Tests: `e2e/help-content.spec.js` (Node: coverage STRICT 64 / 64, registry ↔ content, the fields, glossary keys known +
+  none unused, related = a real page with its Sidebar label, no English but Excel / PDF / PNG / JPEG, no banned synonym /
+  formal word, the rule-9 sentences in the last warning; every «…» found in `src/` outside `src/help/`) + `e2e/help.spec.js`
   (mocked: the "?", the lazy text, Escape / focus, /help search + permissions, the Sidebar link).
 
 **Users page (Week 5)**: `roleId` (required) + `role { id, name, isSuperAdmin }`; الدور = GET /roles (one loader with the lists; a deleted saved role → "<name> (محذوف)"). Own row: حذف disabled, الدور read only. A session user who is NOT a system administrator: no isSuperAdmin role in the Select, تعديل / حذف disabled on a system administrator's row. A role without `branches.all` (not isSuperAdmin) → الفرع* + client error when there is neither a branch nor an employee. Server errors: page texts in `pages/Users/userRules.js` (roleId / branchId under the field, the rest in the Alert; its `BAD_REQUEST:branchId` replaces the global one on this page only). The backend now blocks deleting yourself / the last system administrator and frees a deleted user's email + employee (`BELONGS_TO_DELETED` only for the username: generic text). Saving yourself → `updateSessionUser({ username, role })` (the role object).
@@ -537,6 +538,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 3 | `doc/week3/` | Old screens + movement types, Sales quotations / invoices / returns, Stock transfers, Stock counts; week-end test (403 tests green) + closing review | ✅ |
 | 4 | `doc/week4/` | Old screens (branch cash box, balances, delete rules, credit limit, payment labels), Chart of accounts, Journal entries (+ "عرض القيد", manual form), Receipt / payment vouchers, Statements, Trial balance, Integrity check; week-end test (445 green) + closing review (prompts 31–40) | ✅ |
 | 5 | `doc/week5/` | Foundation: session user + permissions, GET /auth/me on load, page → permission map, 401 / 403, change password (prompt 41); Users on roles, Roles, Audit log (prompt 42); buttons / links by permission + "السجل" on every record (prompt 43); branch scope on the old screens (prompt 44); hidden cost (prompt 45); company settings, default tax, barcode scan box + 409, 413 (prompt 46); import from Excel, ETA fields, branch delete refusal (prompt 47); week-end test: real-API roles / session / audit specs (539 green, prompt 48); closing review (prompt 49) | ✅ |
-| 6 | `doc/week6/` | Prep (PART 0: integrity stockValue hidden, 68 keys; Week 5 leftovers: audit user click, settings "بواسطة"); the report kit (`components/reports`, print CSS, `excelExport.js`, `getReportErrorMessage`); Stock reports (value / reorder / expiry) (prompt 50); Sales + purchases reports (one component, two routes; report pieces shared: `ReportFrame`, `useReport`, `useReportExport`) (prompt 51); Daily report (prompt 52); Accounting reports: income statement, balance sheet, VAT, aging (`PeriodPresets`; statements read their dates from a link) (prompt 53); Dashboard on "/" + Backups screen (prompt 54); Document printing with the company logo (`components/print`, `amountInWords`) (prompt 55); Sidebar by daily use: collapsible groups saved per user + "ابحث عن صفحة" (prompt 56); Help foundation + the sales pilot ("?" + /help, `src/help`) (prompt 57) | 🚧 |
+| 6 | `doc/week6/` | Prep (PART 0: integrity stockValue hidden, 68 keys; Week 5 leftovers: audit user click, settings "بواسطة"); the report kit (`components/reports`, print CSS, `excelExport.js`, `getReportErrorMessage`); Stock reports (value / reorder / expiry) (prompt 50); Sales + purchases reports (one component, two routes; report pieces shared: `ReportFrame`, `useReport`, `useReportExport`) (prompt 51); Daily report (prompt 52); Accounting reports: income statement, balance sheet, VAT, aging (`PeriodPresets`; statements read their dates from a link) (prompt 53); Dashboard on "/" + Backups screen (prompt 54); Document printing with the company logo (`components/print`, `amountInWords`) (prompt 55); Sidebar groups by daily use + "ابحث عن صفحة"; page help ("?" + /help, `src/help`) for every page, 64 / 64 coverage (prompts 56–62) | 🚧 |
 
 Update this table when a page is finished.

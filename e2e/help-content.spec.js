@@ -1,26 +1,29 @@
 // Node-only checks of the help text (no page): src/help/registry.js, src/help/content/*.js, src/help/terms.js.
-// a. COVERAGE + SHAPE: which pages still have no entry (printed; a failure only once STRICT is true), registry ↔
-//    content, the fields of every entry (help/STYLE_GUIDE.md), the glossary keys, the related links, no English.
-// b. LABELS: every «…» must be a text that exists EXACTLY in the app (a .js / .jsx file of src/ outside src/help/).
+// a. COVERAGE + SHAPE: every page has an entry (STRICT), registry ↔ content, the fields of every entry
+//    (help/STYLE_GUIDE.md), the glossary keys (known, none unused), the related links (a real page + its Sidebar
+//    label), no English.
+// b. WORDING: no synonym of a screen word, no formal / written-Arabic word, the same rule-9 sentences (permission,
+//    cost, branch) in the LAST warning of every entry (STYLE_GUIDE.md §3).
+// c. LABELS: every «…» must be a text that exists EXACTLY in the app (a .js / .jsx file of src/ outside src/help/).
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import { test, expect } from "@playwright/test";
 import { HELP_PAGES, getHelpId, loadHelpGroup } from "../src/help/registry.js";
-import { NAV_GROUPS } from "../src/components/layout/sidebarGroups.js";
+import { HELP_LINK, NAV_GROUPS } from "../src/components/layout/sidebarGroups.js";
 import { PAGE_PATTERNS } from "../src/routes/pagePermissions.js";
 import { patternMatches, toParts } from "../src/utils/pathMatch.js";
 
-// Progress mode while the content is written (prompts 57–61): the pages without an entry are only printed.
-// Prompt 62 (the last group, الإدارة) turns it true: then every page must have one.
-const STRICT = false;
+// Every page must have an entry (Prompt 62: the last group, الإدارة, is written). A NEW page without one fails here:
+// add it to src/help/registry.js + src/help/content/<group>.js (STYLE_GUIDE.md). false = only print the missing ones.
+const STRICT = true;
 
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
 const HELP_DIR = join(SRC, "help");
 // Pages that need no entry: the help itself (the login page is outside the table).
 const NO_ENTRY_NEEDED = ["/help"];
-// The only Latin words allowed in a help text.
-const ALLOWED_LATIN = ["Excel", "PDF"];
+// The only Latin words allowed in a help text (PNG / JPEG: the logo's file types, as the settings screen says them).
+const ALLOWED_LATIN = ["Excel", "PDF", "PNG", "JPEG"];
 // ONE word per idea (help/STYLE_GUIDE.md §3 rule 8): synonyms of a screen word are never written in the help text
 // (content/*.js + terms.js). EXTEND this list whenever a new synonym is found (screen word in the comment).
 const BANNED_SYNONYMS = [
@@ -74,7 +77,58 @@ const BANNED_SYNONYMS = [
   "الأرباح المحتجزة", // → أرباح مرحلة
   "مجمل الدخل", // → مجمل الربح
   "صافي الدخل", // → صافي الربح
+  // Prompt 62 (الإدارة).
+  "كلمة السر", // → كلمة المرور
+  "الباك أب", // → النسخ الاحتياطي / النسخة الاحتياطية
+  "استعادة النسخة", // → استرجاع نسخة
+  "اللوجو", // → الشعار
+  "الفوتر", // → تذييل الفاتورة
+  "مدير السيستم", // → مدير النظام (the role)
+  "سجل الأحداث", // → سجل العمليات
+  "سجل التدقيق", // → سجل العمليات
+  "الصلاحيات الكاملة", // → كل الصلاحيات
 ];
+
+// Formal / written-Arabic words (STYLE_GUIDE.md §3 rule 1: Egyptian Arabic, "اضغط" not "يرجى الضغط"), searched as
+// whole words OUTSIDE «…» (a screen label may be formal: «لا توجد تفاصيل إضافية»), in every entry text and every
+// glossary meaning (a glossary `term` is the screen word itself). "السيستم": the app calls itself البرنامج.
+// EXTEND this list whenever a new one is found.
+const FORMAL_WORDS = [
+  "يتم",
+  "تم",
+  "يرجى",
+  "برجاء",
+  "الرجاء",
+  "يجب",
+  "قم ب",
+  "حيث",
+  "سوف",
+  "إذا",
+  "يمكنك",
+  "لا يمكن",
+  "الذي",
+  "التي",
+  "هذا",
+  "هذه",
+  "ذلك",
+  "فقط",
+  "أيضًا",
+  "لم",
+  "لن",
+  "ليس",
+  "عزيزي",
+  "السيستم",
+];
+// Data names that hold a formal word: the default role "عرض فقط" (a name, written as the Roles screen lists it).
+const FORMAL_ALLOWED = ["عرض فقط"];
+
+// The rule-9 sentences (STYLE_GUIDE.md §3 rule 9), in the LAST warning of an entry: the same base wording everywhere.
+// Allowed variations: WHAT is not seen ("لو مش شايف زرار من دول" / "…«متوسط التكلفة»"), and what a scoped user sees
+// ("هتشوف فواتير فرعك بس" / "…مخازن فرعك بس") or "مش مربوط(ة) بفرع" on a page that is not scoped.
+const PERMISSION_END = "يبقى دورك مالوش الصلاحية دي: كلّم المدير.";
+const COST_END = "يبقى دورك مالوش صلاحية التكلفة.";
+const BRANCH_SCOPED = /^و?لو مربوط بفرع، هتشوف /;
+const BRANCH_FREE = /مش مربوطة? بفرع/;
 
 function filesUnder(dir, extensions) {
   return readdirSync(dir).flatMap((name) => {
@@ -116,7 +170,7 @@ function appRoutePatterns() {
   return ["/", ...paths.filter((path) => path !== "/*")];
 }
 
-test("coverage: the pages without a help entry (printed; a failure only when STRICT)", () => {
+test("coverage: every page has a help entry (64 / 64; only printed when STRICT is false)", () => {
   const pages = ["/", ...PAGE_PATTERNS].filter((pattern) => !NO_ENTRY_NEEDED.includes(pattern));
   const missing = pages.filter((pattern) => getHelpId(pattern.replaceAll(":id", "x1")) === null);
   console.log(`Help coverage: ${pages.length - missing.length} / ${pages.length} page patterns have an entry.`);
@@ -190,6 +244,102 @@ test("one word per idea: no banned synonym in the help text (content/*.js + term
     }
   }
   expect(found, `synonyms of a screen word (use the screen's word):\n${found.join("\n")}`).toEqual([]);
+});
+
+// The text outside «…» (a screen label is quoted as it is, even when formal).
+function unquoted(text) {
+  return text.replace(/«[^»]*»/g, "«»");
+}
+
+// A whole Arabic word / phrase (not inside a longer word: "تم" ≠ "تمن", "لم" ≠ "لما").
+function hasWord(text, word) {
+  const letter = "[\\u0600-\\u06FF]";
+  return new RegExp(`(?<!${letter})${word}(?!${letter})`).test(text);
+}
+
+// "a. b. c." → ["a.", "b.", "c."] (a warning's sentences).
+function sentences(text) {
+  return text.split(/(?<=[.؟!])\s+/).filter(Boolean);
+}
+
+test("no formal / written-Arabic word in the help text (outside «…»)", async () => {
+  const { entries, glossary } = await loadAll();
+  const found = [];
+  const check = (where, text) => {
+    const plain = FORMAL_ALLOWED.reduce((rest, name) => rest.replaceAll(name, ""), unquoted(text));
+    for (const word of FORMAL_WORDS) if (hasWord(plain, word)) found.push(`${where}: "${word}" in: ${text}`);
+  };
+  for (const [id, entry] of Object.entries(entries)) for (const text of entryTexts(entry)) check(id, text);
+  for (const [key, item] of Object.entries(glossary)) check(`glossary ${key}`, item.meaning);
+  expect(found, `formal words (write Egyptian Arabic, STYLE_GUIDE.md §3 rule 1):\n${found.join("\n")}`).toEqual([]);
+});
+
+test("glossary: every word is used by at least one entry (no orphan)", async () => {
+  const { entries, glossary } = await loadAll();
+  const used = new Set(Object.values(entries).flatMap((entry) => entry.terms));
+  const orphans = Object.keys(glossary).filter((key) => !used.has(key));
+  expect(orphans, `glossary words no entry lists (add them to an entry's terms, or remove them):\n${orphans.join("\n")}`).toEqual([]);
+});
+
+test("related links: a real page, labelled with its Sidebar label (or its entry title without a Sidebar link)", async () => {
+  const { entries } = await loadAll();
+  const sidebarLabels = new Map(
+    [...NAV_GROUPS.flatMap((group) => group.items), HELP_LINK].map((item) => [item.path, item.label]),
+  );
+  const problems = [];
+  for (const [id, entry] of Object.entries(entries)) {
+    for (const { label, to } of entry.related) {
+      const parts = toParts(to);
+      const isPage =
+        !to.includes(":") &&
+        !/[?#]/.test(to) &&
+        (to === "/" ||
+          PAGE_PATTERNS.some((pattern) => toParts(pattern).length === parts.length && patternMatches(toParts(pattern), parts)));
+      if (!isPage) {
+        problems.push(`${id}: "${to}" is not a static page of routes/pagePermissions.js`);
+        continue;
+      }
+      const expected = sidebarLabels.get(to) ?? entries[getHelpId(to)]?.title;
+      if (label !== expected) problems.push(`${id}: "${to}" is labelled "${label}", the page is "${expected}"`);
+    }
+  }
+  expect(problems, problems.join("\n")).toEqual([]);
+});
+
+test("rule 9: the permission / cost / branch sentences are in the LAST warning, with the same base wording", async () => {
+  const { entries } = await loadAll();
+  const problems = [];
+  for (const [id, entry] of Object.entries(entries)) {
+    const last = entry.warnings.at(-1);
+    entry.warnings.slice(0, -1).forEach((warning, index) => {
+      if (warning.includes("يبقى دورك مالوش") || /مربوط بفرع، هتشوف/.test(warning) || BRANCH_FREE.test(warning)) {
+        problems.push(`${id}: warning ${index + 1} has a rule-9 sentence: it belongs in the LAST warning`);
+      }
+    });
+    let rule9 = 0;
+    for (const sentence of sentences(last)) {
+      if (sentence.includes("كلّم المدير") || sentence.includes("مالوش الصلاحية")) {
+        rule9 += 1;
+        if (!/^و?لو /.test(sentence) || !sentence.endsWith(PERMISSION_END)) {
+          problems.push(`${id}: permission sentence must be "لو مش شايف …، ${PERMISSION_END}" — got: ${sentence}`);
+        }
+      }
+      if (sentence.includes("صلاحية التكلفة")) {
+        rule9 += 1;
+        if (!/^و?لو مش شايف /.test(sentence) || !sentence.endsWith(COST_END)) {
+          problems.push(`${id}: cost sentence must be "ولو مش شايف …، ${COST_END}" — got: ${sentence}`);
+        }
+      }
+      if (sentence.includes("بفرع")) {
+        rule9 += 1;
+        if (!BRANCH_SCOPED.test(sentence) && !BRANCH_FREE.test(sentence)) {
+          problems.push(`${id}: branch sentence must be "ولو مربوط بفرع، هتشوف … بس" or "… مش مربوط بفرع: …" — got: ${sentence}`);
+        }
+      }
+    }
+    if (rule9 === 0) problems.push(`${id}: the last warning has no permission / cost / branch sentence`);
+  }
+  expect(problems, problems.join("\n")).toEqual([]);
 });
 
 test("labels: every «…» in the help text exists exactly in the app (src/ outside src/help/)", () => {
