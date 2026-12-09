@@ -12,7 +12,7 @@ import { PAGE_PATTERNS } from "../src/routes/pagePermissions.js";
 import { patternMatches, toParts } from "../src/utils/pathMatch.js";
 
 // Progress mode while the content is written (prompts 57–61): the pages without an entry are only printed.
-// Prompt 61 turns it true: then every page must have one.
+// Prompt 62 (the last group, الإدارة) turns it true: then every page must have one.
 const STRICT = false;
 
 const SRC = fileURLToPath(new URL("../src", import.meta.url));
@@ -59,6 +59,21 @@ const BANNED_SYNONYMS = [
   "دفعة مقدمة", // → مدفوع مقدم
   "تقرير المخزون", // → تقارير المخزن
   "إكسل", // → Excel
+  // Prompt 61 (الحسابات).
+  "دفتر الأستاذ", // → كشف حساب
+  "قائمة المركز المالي", // → الميزانية
+  "الأرباح والخسائر", // → قائمة الدخل
+  "القيد المعكوس", // → القيد العكسي
+  "قيد تلقائي", // → قيد آلي
+  "الحساب الأب", // → الحساب الرئيسي
+  "حساب تحليلي", // → حساب فرعي
+  "المطلوبات", // → الخصوم
+  "الالتزامات", // → الخصوم
+  "الذمم", // → العملاء / الموردين (الرصيد)
+  "حقوق المساهمين", // → حقوق الملكية
+  "الأرباح المحتجزة", // → أرباح مرحلة
+  "مجمل الدخل", // → مجمل الربح
+  "صافي الدخل", // → صافي الربح
 ];
 
 function filesUnder(dir, extensions) {

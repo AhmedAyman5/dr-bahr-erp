@@ -86,6 +86,20 @@ export const HELP_PAGES = [
   // ONE entry for the 3 tabs (?tab=value | reorder | expiry: the query is not part of the path).
   { id: "stock-reports", group: "reports", paths: ["/reports/stock"] },
   { id: "aging-report", group: "reports", paths: ["/reports/aging"] },
+  // الحسابات, in the Sidebar's order (+ the ledger of an account: no Sidebar link; "/accounts/:id/ledger" is longer
+  // than "/accounts", so it wins).
+  {
+    id: "journal-entries",
+    group: "accounting",
+    paths: ["/journal-entries", "/journal-entries/new", "/journal-entries/:id", "/journal-entries/:id/edit"],
+  },
+  { id: "accounts", group: "accounting", paths: ["/accounts"] },
+  { id: "account-ledger", group: "accounting", paths: ["/accounts/:id/ledger"] },
+  { id: "trial-balance", group: "accounting", paths: ["/trial-balance"] },
+  { id: "income-statement", group: "accounting", paths: ["/reports/income-statement"] },
+  { id: "balance-sheet", group: "accounting", paths: ["/reports/balance-sheet"] },
+  { id: "vat-report", group: "accounting", paths: ["/reports/vat"] },
+  { id: "integrity-check", group: "accounting", paths: ["/integrity-check"] },
   // البيانات الأساسية, in the Sidebar's order.
   { id: "branches", group: "setup", paths: ["/branches"] },
   { id: "inventories", group: "setup", paths: ["/inventories"] },
@@ -104,6 +118,7 @@ const GROUP_LOADERS = {
   parties: () => import("./content/parties.js"),
   stock: () => import("./content/stock.js"),
   reports: () => import("./content/reports.js"),
+  accounting: () => import("./content/accounting.js"),
   setup: () => import("./content/setup.js"),
 };
 

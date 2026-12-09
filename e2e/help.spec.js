@@ -12,6 +12,7 @@ import HOME_HELP from "../src/help/content/home.js";
 import STOCK_HELP from "../src/help/content/stock.js";
 import SETUP_HELP from "../src/help/content/setup.js";
 import REPORTS_HELP from "../src/help/content/reports.js";
+import ACCOUNTING_HELP from "../src/help/content/accounting.js";
 import { todayDay } from "../src/utils/dates.js";
 
 const EMPTY_PAGE = { items: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } };
@@ -161,6 +162,30 @@ test("التقرير اليومي: the «?» opens its own help (التقاري�
   await expect(dialog.getByRole("link", { name: "تقرير المبيعات" })).toHaveAttribute("href", "/reports/sales");
 });
 
+// A small balanced answer of GET /accounts/trial-balance (statements.txt §4): the capital only.
+const BALANCED_TRIAL_BALANCE = {
+  dateTo: null,
+  accounts: [
+    { accountId: "acc-1101", code: "1101", name: "الخزنة الرئيسية", type: "ASSET", debit: "10000.00", credit: "0.00", balanceDebit: "10000.00", balanceCredit: "0.00" },
+    { accountId: "acc-3101", code: "3101", name: "رأس المال", type: "EQUITY", debit: "0.00", credit: "10000.00", balanceDebit: "0.00", balanceCredit: "10000.00" },
+  ],
+  totals: { debit: "10000.00", credit: "10000.00", balanceDebit: "10000.00", balanceCredit: "10000.00" },
+  balanced: true,
+};
+
+test("ميزان المراجعة: the «?» opens its own help (الحسابات texts)", async ({ page }) => {
+  await openMocked(page, "/trial-balance", async () => {
+    await mockGet(page, "/accounts/trial-balance", BALANCED_TRIAL_BALANCE);
+  });
+  await expect(page.getByRole("alert").filter({ hasText: "الميزان متوازن ✓" })).toBeVisible();
+  await page.getByRole("main").getByRole("button", HELP_BUTTON).click();
+  const dialog = page.getByRole("dialog", { name: "شرح: ميزان المراجعة" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText(ACCOUNTING_HELP["trial-balance"].oneLine)).toBeVisible();
+  await expect(dialog.getByRole("term").filter({ hasText: /^متوازن$/ })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "فحص السلامة" })).toHaveAttribute("href", "/integrity-check");
+});
+
 test("دليل الاستخدام: the 3 entries under المبيعات, the search, «اقرأ الشرح» opens one inline", async ({ page }) => {
   await openMocked(page, "/help", async () => {});
   const main = page.getByRole("main");
@@ -261,7 +286,18 @@ test("دليل الاستخدام as the system administrator: the groups in the
     "العملاء والموردين",
     "المخزون",
     "التقارير",
+    "الحسابات",
     "البيانات الأساسية",
+  ]);
+  await expect(main.getByRole("region", { name: "الحسابات" }).getByRole("heading", { level: 3 })).toHaveText([
+    "القيود اليومية",
+    "دليل الحسابات",
+    "كشف حساب",
+    "ميزان المراجعة",
+    "قائمة الدخل",
+    "الميزانية",
+    "تقرير الضريبة",
+    "فحص السلامة",
   ]);
   await expect(main.getByRole("region", { name: "التقارير" }).getByRole("heading", { level: 3 })).toHaveText([
     "التقرير اليومي",
