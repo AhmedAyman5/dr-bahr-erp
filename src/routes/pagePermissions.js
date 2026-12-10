@@ -7,9 +7,10 @@
 // How a path finds its rule (utils/pathMatch.js): ":id" matches any one part of the path, and a rule also covers its
 // sub-pages ("/products" covers "/products/123"). When several rules match, the LONGEST one wins:
 // "/sales-invoices/x1/edit" → "/sales-invoices/:id/edit" (create), "/sales-invoices/x1" → "/sales-invoices" (view).
-// A rule with the key null is open to every logged-in user (like the home page "/").
+// A rule with the key null is open to every logged-in user (like the home page "/"). A rule with an ARRAY of keys
+// opens the page with ANY ONE of them (Week 7: the employee statement = reports.accounts OR reports.fleet).
 import { longestMatch, toParts } from "../utils/pathMatch";
-import { hasPermission } from "../utils/permissions";
+import { hasAnyPermission } from "../utils/permissions";
 
 // Document pages: list + "/:id" = "<module>.view"; "/new" + "/:id/edit" = "<module>.create".
 const DOCUMENT_MODULES = [
@@ -70,6 +71,8 @@ const PAGE_RULES = [
   ["/suppliers/:id/statement", "reports.accounts"],
   // الموظفين والمستخدمين
   ["/employees", "employees.view"],
+  // كشف حساب الموظف (Week 7, fleet-reports.txt 4): the server takes either key.
+  ["/employees/:id/statement", ["reports.accounts", "reports.fleet"]],
   ["/users", "users.manage"],
   ["/roles", "roles.manage"],
   // الأسطول (Week 7): the vehicles = a list + a details page (add / edit in a modal: no form pages); the expenses =
@@ -78,6 +81,9 @@ const PAGE_RULES = [
   ["/vehicle-expenses", "vehicle-expenses.view"],
   ["/vehicle-expenses/new", "vehicle-expenses.create"],
   ["/vehicle-expenses/:id/edit", "vehicle-expenses.create"],
+  // The vehicle days: list + the day's page ("/:id"); opened from a modal (no form pages).
+  ["/vehicle-days", "vehicle-days.view"],
+  ["/reports/fleet", "reports.fleet"],
   // الإدارة
   ["/audit-logs", "audit.view"],
   ["/settings", "settings.manage"],
@@ -92,7 +98,7 @@ export const PAGE_PATTERNS = PAGE_RULES.map(([path]) => path);
 
 // getPagePermission("/sales-invoices/new") → "sales-invoices.create" (a "?…" / "#…" part is ignored).
 // null = open to every logged-in user (the home page "/", "/help"); undefined = a page missing from the table
-// (refused).
+// (refused); an array = any one of these keys.
 function getPagePermission(pathname) {
   if (toParts(pathname).length === 0) return null;
   const match = longestMatch(PAGE_RULES, pathname);
@@ -105,7 +111,7 @@ export function canOpenPage(user, pathname) {
   const key = getPagePermission(pathname);
   if (key === null) return true;
   if (key === undefined) return false;
-  return hasPermission(user, key);
+  return hasAnyPermission(user, Array.isArray(key) ? key : [key]);
 }
 
 // canOpenAnyPage(user, ["/customers/x/statement", "/audit-logs"]) → true when at least one of them may be opened

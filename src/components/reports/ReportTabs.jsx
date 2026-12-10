@@ -1,5 +1,5 @@
-// The tab bar of تقارير المخزن (hidden in print): role="tablist" + role="tab" (aria-selected), one tab stop (the
-// active tab); ← / → move to the next / previous tab and open it (RTL: ← = the next one, on the left), Home / End.
+// The tab bar of a report page with tabs (تقارير المخزن, تقارير الأسطول; hidden in print): role="tablist" +
+// role="tab" (aria-selected), one tab stop (the active tab); ← / → move to the next / previous tab and open it (RTL: ← = the next one, on the left), Home / End.
 // Usage: <ReportTabs tabs={[{ id, label }]} activeId={tab.id} onChange={changeTab} />
 import { useRef } from "react";
 

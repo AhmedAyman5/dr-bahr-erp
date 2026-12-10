@@ -4,6 +4,9 @@
 //
 // New: the query string may prefill it (links from a sales / purchase invoice or the customers / suppliers lists):
 //   ?customer=<id> / ?supplier=<id> → that party · ?source=<invoice code> → the notes ("تحصيل فاتورة SI-…").
+// Week 7 links: ?employee=<id>&amount=<debt> (the drivers report «سداد»: party «موظف» + the amount he owes) ·
+//   ?account=<id> (a vehicle day's «عهدة الصبح»: party «حساب آخر» = the van's custody) · ?cash=<id> (its «تحصيل»:
+//   the cash box = the van's custody) · ?branch=<id> · ?date=<YYYY-MM-DD> (the day's branch and date).
 // Edit: only a DRAFT (week4flow §6.3); another status → a message + "عرض التفاصيل"; an unknown / deleted id (or a
 // voucher of the other type) → "<singular> غير موجود أو محذوف". The query string is ignored on edit.
 import { useState } from "react";
@@ -73,6 +76,12 @@ function VoucherForm({ type }) {
           customer: searchParams.get("customer") || "",
           supplier: searchParams.get("supplier") || "",
           source: searchParams.get("source") || "",
+          employee: searchParams.get("employee") || "",
+          amount: searchParams.get("amount") || "",
+          account: searchParams.get("account") || "",
+          cash: searchParams.get("cash") || "",
+          branch: searchParams.get("branch") || "",
+          date: searchParams.get("date") || "",
         },
   );
   const canListEmployees = hasPermission(user, "employees.view") || hasPermission(user, "users.manage");

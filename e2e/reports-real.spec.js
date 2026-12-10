@@ -4,7 +4,8 @@
 //      sales netSales = 4101 + 4102 (credit balances), totalCost = 5101, taxValue = 2102; purchases taxValue = 1105;
 //      VAT (no dates) outputTax = 2102, inputTax = 1105; income statement (1 January → today) netProfit = balance sheet
 //      currentYearProfit; every balance sheet account = its trial balance (dateTo today) balance; stock value total =
-//      GET /accounts/integrity INVENTORY_VALUE total stockValue; aging rows = GET /customer/:id balance;
+//      GET /accounts/integrity INVENTORY_VALUE total stockValue; aging rows = GET /customer/:id balance; Week 7: the
+//      fleet drivers total = 1107 in the trial balance;
 //   2. each screen shows the numbers of ITS OWN answer (waitForResponse), formatted with formatMoney (no frontend math).
 // RACE: other specs post / cancel documents at the same moment. Every cross-check reads BOTH sides in one step inside
 // expect(…).toPass(): a post landing between two GETs makes one attempt fail, the next attempt reads both again. A
@@ -222,6 +223,29 @@ test.describe("with backend: the reports agree, the screens show the server's nu
     await expect(rowOf(page, first.name).first()).toContainText(formatMoney(first.balance));
     await expect(totalRow(page)).toContainText(formatMoney(aging.totals.balance));
     await expect(totalRow(page)).toContainText(formatMoney(aging.totals.d0_30));
+  });
+
+  // Week 7 (prompt 72): مديونية السواقين = every employee's balance on 1107 سلف وعهد الموظفين.
+  test("fleet drivers (today) total = 1107 in the trial balance (dateTo today); the screen = its answer", async ({
+    page,
+    request,
+  }) => {
+    await expect(async () => {
+      const [drivers, trialBalance] = await Promise.all([
+        apiGet(request, "/reports/fleet-drivers", { asOf: TODAY }),
+        apiGet(request, "/accounts/trial-balance", { dateTo: TODAY }),
+      ]);
+      expect(cents(drivers.total), "fleet drivers total = 1107").toBe(trialBalanceOf(trialBalance, "1107"));
+    }).toPass(AGREE);
+
+    const answer = pageAnswer(page, "/reports/fleet-drivers", { asOf: TODAY });
+    await page.goto("/reports/fleet?tab=drivers");
+    const drivers = await answer;
+    await expect(page.getByRole("heading", { level: 1, name: "تقارير الأسطول" })).toBeVisible();
+    test.skip(drivers.rows.length === 0, "No employee balance on 1107 today");
+    const first = drivers.rows[0];
+    await expect(rowOf(page, first.employee.fullName).first()).toContainText(formatMoney(Math.abs(Number(first.balance))));
+    await expect(totalRow(page)).toContainText(formatMoney(Math.abs(Number(drivers.total))));
   });
 
   test("daily report today, no branch: the cards and the cash boxes = the page's answer", async ({ page }) => {

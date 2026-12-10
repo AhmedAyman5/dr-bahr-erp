@@ -36,7 +36,7 @@ function VehicleExpenseEditor({ expense, lists, prefill, onRefreshLists }) {
   const isEdit = Boolean(expense);
   const canListEmployees = hasPermission(user, "employees.view") || hasPermission(user, "users.manage");
 
-  const [initialForm] = useState(() => getInitialForm(expense, lists.vehicles, prefill));
+  const [initialForm] = useState(() => getInitialForm(expense, lists, prefill));
   const [form, setForm] = useState(initialForm);
   const [invalid, setInvalid] = useState({ expenseDate: false, nextServiceDate: false });
   const [errors, setErrors] = useState({});

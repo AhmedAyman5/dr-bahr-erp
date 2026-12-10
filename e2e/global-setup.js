@@ -36,7 +36,7 @@
 //     vehicle expenses, + what the server makes with it: its warehouse "عربية <plate>" (/inventory) and its custody
 //     account "عهدة عربية <plate>" under acc-1106 (/accounts?flat=true). New only on its first run.
 //   - a NEW vehicle expense with status POSTED or CANCELLED whose notes contain "e2e-" (Week 7, same rule as the
-//     invoices: the test cancels what it posted, a DRAFT is deleted).
+//     invoices: the test cancels what it posted, a DRAFT is deleted). Same for a NEW vehicle day (prompt 72).
 // Those invoices only use the tests' own products / warehouses (the item cards above stay the same) and the
 // default currency (a posted invoice locks its currency: the tests' throwaway currency is only used on DRAFTs).
 // They are dated 2001 (TEST_DOC_DATE in helpers.js): their own PI-2001-… / PQ-2001-… / PR-2001-… numbers, at the end
@@ -95,6 +95,7 @@ const PAGINATED_LISTS = [
   "/journal-entries",
   // Week 7.
   "/vehicle-expenses",
+  "/vehicle-days",
 ];
 
 const IGNORED_FIELDS = new Set(["updatedAt", "lastLoginDate", "isExpired"]);
@@ -117,6 +118,7 @@ function isAllowedLeftover(path, record) {
     "/sales-returns",
     "/stock-transfers",
     "/vehicle-expenses",
+    "/vehicle-days",
   ];
   if (undeletable.includes(path)) {
     return isTestDocument && ["POSTED", "CANCELLED"].includes(record.status);

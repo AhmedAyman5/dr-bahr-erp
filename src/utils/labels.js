@@ -198,6 +198,19 @@ export const VEHICLE_DOCUMENT_TYPES = [
   { value: "INSPECTION", label: "الفحص الفني" },
   { value: "OTHER", label: "أخرى" },
 ];
+// A vehicle day's status (vehicle-days.txt): the document statuses with the day's own words (StatusBadge `labels`).
+export const VEHICLE_DAY_STATUSES = [
+  { value: "DRAFT", label: "مفتوحة" },
+  { value: "POSTED", label: "مقفولة" },
+  { value: "CANCELLED", label: "ملغية" },
+];
+// The kind of a fleet alert row (fleet-reports.txt 2).
+export const FLEET_ALERT_KINDS = [
+  { value: "VEHICLE_DOCUMENT", label: "مستند عربية" },
+  { value: "DRIVING_LICENSE", label: "رخصة سواق" },
+  { value: "MAINTENANCE_DATE", label: "صيانة بالتاريخ" },
+  { value: "MAINTENANCE_KM", label: "صيانة بالكيلو" },
+];
 export const VEHICLE_EXPENSE_TYPES = [
   { value: "FUEL", label: "بنزين / سولار" },
   { value: "MAINTENANCE", label: "صيانة وقطع غيار" },

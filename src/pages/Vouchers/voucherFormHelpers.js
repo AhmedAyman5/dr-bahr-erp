@@ -36,6 +36,7 @@ export const PARTY_FIELD = { CUSTOMER: "customerId", SUPPLIER: "supplierId", ACC
 // A party type change clears every party id.
 export const NO_PARTY = { customerId: "", supplierId: "", accountId: "", employeeId: "" };
 
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const AMOUNT_ERROR = "المبلغ يجب أن يكون أكبر من صفر برقمين عشريين بحد أقصى";
 const PICK_PARTY = {
   customerId: "اختر العميل",
@@ -70,9 +71,12 @@ export function branchCashAccountId(branch, cashAccounts) {
 // Starting values.
 //   edit:  the saved voucher (the cash box counts as chosen by hand: a branch change keeps it).
 //   new:   today, the branch when there is exactly one (+ its cash box), the type's party type, and the prefill of
-//          a link (prefill = { customer, supplier, source } from the query string): ?customer=<id> / ?supplier=<id>
-//          choose that party (an id not in the list is ignored), ?source=<code> writes the notes. Never the amount
-//          (a voucher is not linked to an invoice, decision 9).
+//          a link (prefill = the query string, VoucherForm): ?customer=<id> / ?supplier=<id> / ?employee=<id> /
+//          ?account=<id> choose that party, ?cash=<id> the cash box (as if picked by hand), ?branch=<id> the branch
+//          (+ its cash box), ?date=<YYYY-MM-DD> the date, ?source=<code> writes the notes. An id not in its list (a
+//          scoped user's other branch, a deleted record, a refused party account) is ignored. The amount ONLY with
+//          ?employee= (the drivers report «سداد»: his debt on 1107); never for an invoice (decision 9: a voucher is
+//          not linked to an invoice).
 export function getInitialForm(config, lists, voucher, prefill = {}) {
   if (voucher) {
     return {
@@ -91,11 +95,13 @@ export function getInitialForm(config, lists, voucher, prefill = {}) {
     };
   }
 
-  const onlyBranch = lists.branches.length === 1 ? lists.branches[0] : null;
+  const linkedBranch = lists.branches.find((branch) => branch.id === prefill.branch);
+  const branch = linkedBranch ?? (lists.branches.length === 1 ? lists.branches[0] : null);
+  const linkedCash = lists.cashAccounts.some((account) => account.id === prefill.cash) ? prefill.cash : "";
   const form = {
-    voucherDate: todayDay(),
-    branchId: onlyBranch?.id ?? "",
-    cashAccountId: branchCashAccountId(onlyBranch, lists.cashAccounts),
+    voucherDate: DAY_PATTERN.test(prefill.date ?? "") ? prefill.date : todayDay(),
+    branchId: branch?.id ?? "",
+    cashAccountId: linkedCash || branchCashAccountId(branch, lists.cashAccounts),
     partyType: config.defaultPartyType,
     customerId: "",
     supplierId: "",
@@ -104,7 +110,7 @@ export function getInitialForm(config, lists, voucher, prefill = {}) {
     amount: "",
     reference: "",
     notes: prefill.source ? config.sourceNotes(prefill.source) : "",
-    cashPicked: false,
+    cashPicked: Boolean(linkedCash),
   };
   if (prefill.customer && lists.customers.some((customer) => customer.id === prefill.customer)) {
     form.partyType = "CUSTOMER";
@@ -112,6 +118,13 @@ export function getInitialForm(config, lists, voucher, prefill = {}) {
   } else if (prefill.supplier && lists.suppliers.some((supplier) => supplier.id === prefill.supplier)) {
     form.partyType = "SUPPLIER";
     form.supplierId = prefill.supplier;
+  } else if (prefill.employee && lists.employees.some((employee) => employee.id === prefill.employee)) {
+    form.partyType = "EMPLOYEE";
+    form.employeeId = prefill.employee;
+    if (prefill.amount && !validateAmount(prefill.amount)) form.amount = prefill.amount;
+  } else if (getPartyAccounts(lists.accounts, form.cashAccountId).some((account) => account.id === prefill.account)) {
+    form.partyType = "ACCOUNT";
+    form.accountId = prefill.account;
   }
   return form;
 }

@@ -1,7 +1,9 @@
 // New / edit vehicle expense: /vehicle-expenses/new and /vehicle-expenses/:id/edit (vehicle-expenses.create).
 // A FULL PAGE like the vouchers: this file loads the data and shows the page states; the form itself is
 // components/VehicleExpenseEditor (it starts from the loaded data).
-// New: ?vehicle=<id> (from a vehicle's details) chooses that vehicle (+ its driver). Edit: only a DRAFT; another
+// New: ?vehicle=<id> (from a vehicle's details or a vehicle day) chooses that vehicle (+ its driver); a vehicle day's
+// «بنزين» also sends ?type=FUEL&cash=<the van's custody>&date=<the day> (expenseForm.getInitialForm checks each one).
+// Edit: only a DRAFT; another
 // status → a message + "عرض التفاصيل"; an unknown / deleted id → "المصروف غير موجود أو محذوف".
 // Lists (week7flow §8): the vehicles (vehicles.view) always; «اتدفع من» = GET /accounts/cash only with accounts.view
 // or receipt- / payment-vouchers.create, «آجل على مورد» = GET /supplier only with suppliers.view (else null: the
@@ -47,7 +49,16 @@ function VehicleExpenseForm() {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const [searchParams] = useSearchParams();
-  const [prefill] = useState(() => (isEdit ? {} : { vehicleId: searchParams.get("vehicle") || "" }));
+  const [prefill] = useState(() =>
+    isEdit
+      ? {}
+      : {
+          vehicleId: searchParams.get("vehicle") || "",
+          type: searchParams.get("type") || "",
+          cashAccountId: searchParams.get("cash") || "",
+          date: searchParams.get("date") || "",
+        },
+  );
   const canListCash =
     hasPermission(user, "accounts.view") ||
     hasPermission(user, "receipt-vouchers.create") ||

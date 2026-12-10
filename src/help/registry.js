@@ -82,11 +82,16 @@ export const HELP_PAGES = [
   // الأسطول (Week 7). A vehicle's page has its own entry (documents, custody, goods: other jobs than the list).
   { id: "vehicles", group: "fleet", paths: ["/vehicles"] },
   { id: "vehicle-details", group: "fleet", paths: ["/vehicles/:id"] },
+  { id: "vehicle-days", group: "fleet", paths: ["/vehicle-days"] },
+  { id: "vehicle-day", group: "fleet", paths: ["/vehicle-days/:id"] },
   {
     id: "vehicle-expenses",
     group: "fleet",
     paths: ["/vehicle-expenses", "/vehicle-expenses/new", "/vehicle-expenses/:id", "/vehicle-expenses/:id/edit"],
   },
+  { id: "fleet-reports", group: "fleet", paths: ["/reports/fleet"] },
+  // An employee's statement: its own entry (not party-statements: another permission, another meaning of the sides).
+  { id: "employee-statement", group: "fleet", paths: ["/employees/:id/statement"] },
   // التقارير, in the Sidebar's order (أعمار الديون needs reports.accounts, but it sits in this Sidebar group).
   { id: "daily-report", group: "reports", paths: ["/reports/daily"] },
   { id: "sales-report", group: "reports", paths: ["/reports/sales"] },

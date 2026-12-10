@@ -66,6 +66,12 @@ export async function getVehicleExpenses(vehicleId) {
   return response.data.data;
 }
 
+// The vehicle's days (يومياتها), newest first: only with vehicle-days.view (the page asks only then).
+export async function getVehicleDays(vehicleId) {
+  const response = await api.get("/vehicle-days", { params: { vehicleId, page: 1, pageSize: 10 } });
+  return response.data.data;
+}
+
 // ---- Dropdowns ----
 
 // Every branch (names + the form's الفرع; the form's options are scoped by scopeFormLists).

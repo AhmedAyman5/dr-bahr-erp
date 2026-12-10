@@ -25,6 +25,7 @@ import {
   FileText,
   Forklift,
   Fuel,
+  Gauge,
   History,
   Hourglass,
   House,
@@ -36,6 +37,7 @@ import {
   PackageSearch,
   Percent,
   ReceiptText,
+  Route,
   Ruler,
   Scale,
   Settings,
@@ -109,13 +111,20 @@ export const NAV_GROUPS = [
       { label: "حركات المخزون", path: "/stock-movements", icon: ArrowLeftRight, keywords: "حركة" },
     ],
   },
-  // Week 7: the vans (يوميات العربيات + تقارير الأسطول join this group in Prompt 72).
+  // Week 7: the vans, in the order of week7flow 11.1.
   {
     id: "fleet",
     title: "الأسطول",
     items: [
       { label: "العربيات", path: "/vehicles", icon: Truck, keywords: "عربية عربيات سواق" },
+      { label: "يوميات العربيات", path: "/vehicle-days", icon: Route, keywords: "يومية عربية تسوية عهدة سواق" },
       { label: "مصروفات العربيات", path: "/vehicle-expenses", icon: Fuel, keywords: "عربية مصروف بنزين صيانة" },
+      {
+        label: "تقارير الأسطول",
+        path: "/reports/fleet",
+        icon: Gauge,
+        keywords: "تقرير عربية تكلفة تنبيهات سواقين مديونية",
+      },
     ],
   },
   {

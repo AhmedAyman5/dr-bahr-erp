@@ -23,7 +23,7 @@ function StatementHeader({ config, statement, openingDate, hasDates }) {
     <SectionCard title={`بيانات ${config.recordLabel}`}>
       <InfoGrid>
         <InfoItem label={config.recordLabel}>
-          <span className="font-semibold">{record.name}</span>{" "}
+          <span className="font-semibold">{record[config.nameKey]}</span>{" "}
           <span dir="ltr" className="text-slate-500">
             {record.code}
           </span>

@@ -99,7 +99,7 @@ test("payment voucher, party «موظف»: the body sends only employeeId as the
   });
   // The ONE party id: never customerId / supplierId / accountId (a second one → 400), never voucherType.
   for (const key of ["customerId", "supplierId", "accountId", "voucherType"]) expect(body).not.toHaveProperty(key);
-  // The details show the employee as the party (plain text: the employee statement comes later).
+  // The details show the employee as the party (a link to his statement, prompt 72).
   await expect(page.locator("main").getByText(EMPLOYEE.fullName).first()).toBeVisible();
 });
 

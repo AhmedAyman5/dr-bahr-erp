@@ -6,11 +6,23 @@ import { Trash2 } from "lucide-react";
 import DocumentRowActions from "../../../components/documents/DocumentRowActions";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
+import PageLink from "../../../components/ui/PageLink";
 import StackedCell from "../../../components/ui/StackedCell";
 import StatusBadge from "../../../components/ui/StatusBadge";
 import { formatDay, formatMoney } from "../../../utils/format";
 import { DOCUMENT_STATUSES, VOUCHER_PARTY_TYPES, getLabel } from "../../../utils/labels";
 import { getVoucherParty } from "../voucherTypes";
+
+// The party's name; an employee's (Week 7) opens his statement (plain text without reports.accounts / reports.fleet).
+function PartyName({ row }) {
+  const name = getVoucherParty(row)?.name ?? "-";
+  if (row.partyType !== "EMPLOYEE" || !row.employeeId) return name;
+  return (
+    <PageLink to={`/employees/${row.employeeId}/statement`} title="كشف حساب">
+      {name}
+    </PageLink>
+  );
+}
 
 // The party's second line: "عميل" / "مورد" / "حساب 5201".
 function partySub(row) {
@@ -39,7 +51,11 @@ function getColumns(config) {
       label: "الطرف",
       render: (row) => (
         <StackedCell
-          main={<span className="block max-w-56 whitespace-normal">{getVoucherParty(row)?.name ?? "-"}</span>}
+          main={
+            <span className="block max-w-56 whitespace-normal">
+              <PartyName row={row} />
+            </span>
+          }
           sub={partySub(row)}
         />
       ),

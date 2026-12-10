@@ -1,5 +1,6 @@
-// A statement (كشف حساب): ONE component for three screens, the kind comes from the route (statementKinds.js):
-//   /customers/:id/statement · /suppliers/:id/statement · /accounts/:id/ledger (+ the الفرع filter).
+// A statement (كشف حساب): ONE component for four screens, the kind comes from the route (statementKinds.js):
+//   /customers/:id/statement · /suppliers/:id/statement · /employees/:id/statement (Week 7) · /accounts/:id/ledger
+//   (+ the الفرع filter).
 // Read only; every number is the SERVER's (statements.txt). Filters: من / إلى تاريخ (none = everything) and, for an
 // account, الفرع. A filter change loads again WITHOUT the full spinner: the last statement stays (dimmed) meanwhile.
 // 404 = the record does not exist / was deleted — or (ledger) the chosen branch was deleted: then the statement is
@@ -160,7 +161,7 @@ function Statement({ kind }) {
   return (
     <div>
       <PageHeader
-        title={`${config.title}: ${record.name}`}
+        title={`${config.title}: ${record[config.nameKey]}`}
         subtitle={<span dir="ltr">{record.code}</span>}
         back={config.back}
       />

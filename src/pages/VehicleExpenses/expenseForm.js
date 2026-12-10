@@ -10,7 +10,7 @@
 // payment is screen only: «مدفوع» → cashAccountId is sent, «آجل على مورد» → supplierId (exactly one, decision 8).
 import { toDay, todayDay } from "../../utils/dates";
 import { getErrorMessage } from "../../utils/errors";
-import { VEHICLE_STATUSES, getLabel } from "../../utils/labels";
+import { VEHICLE_EXPENSE_TYPES, VEHICLE_STATUSES, getLabel } from "../../utils/labels";
 import { validateMoney } from "../../utils/money";
 
 export const REFERENCE_MAX = 100;
@@ -36,9 +36,12 @@ export const PAYMENT_OPTIONS = [
 
 const numberText = (value) => (value === null || value === undefined ? "" : String(Number(value)));
 
-// Starting values: the saved DRAFT (edit) or an empty form; prefill = { vehicleId } from ?vehicle=<id> (new), with
-// its driver.
-export function getInitialForm(expense, vehicles, prefill = {}) {
+const DAY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
+
+// Starting values: the saved DRAFT (edit) or an empty form. prefill (new, from the query string) =
+// { vehicleId, type, cashAccountId, date }: the vehicle (+ its driver), a known type, a cash account of the «اتدفع من»
+// list, a "YYYY-MM-DD" date — anything unknown is ignored. lists = { vehicles, cashAccounts (null = not loaded) }.
+export function getInitialForm(expense, lists, prefill = {}) {
   if (expense) {
     return {
       vehicleId: expense.vehicleId,
@@ -57,18 +60,19 @@ export function getInitialForm(expense, vehicles, prefill = {}) {
       notes: expense.notes ?? "",
     };
   }
-  const vehicle = vehicles.find((item) => item.id === prefill.vehicleId);
+  const vehicle = lists.vehicles.find((item) => item.id === prefill.vehicleId);
+  const cashKnown = (lists.cashAccounts ?? []).some((account) => account.id === prefill.cashAccountId);
   return {
     vehicleId: vehicle?.id ?? "",
-    expenseDate: todayDay(),
-    type: "",
+    expenseDate: DAY_PATTERN.test(prefill.date ?? "") ? prefill.date : todayDay(),
+    type: VEHICLE_EXPENSE_TYPES.some((item) => item.value === prefill.type) ? prefill.type : "",
     amount: "",
     liters: "",
     odometer: "",
     nextServiceKm: "",
     nextServiceDate: "",
     payment: "PAID",
-    cashAccountId: "",
+    cashAccountId: cashKnown ? prefill.cashAccountId : "",
     supplierId: "",
     driverId: vehicle?.driverId ?? "",
     reference: "",

@@ -10,6 +10,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import PageHeader from "../../components/layout/PageHeader";
+import ReportTabs from "../../components/reports/ReportTabs";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
 import useLoadData from "../../hooks/useLoadData";
@@ -20,7 +21,6 @@ import { NO_FILTERS } from "./reportFilters";
 import { getBranches, getCategories, getWarehouses } from "./stockReportsApi";
 import ExpiryTab from "./components/ExpiryTab";
 import ReorderTab from "./components/ReorderTab";
-import ReportTabs from "./components/ReportTabs";
 import StockValueTab from "./components/StockValueTab";
 
 const SUBTITLE = "المخزن زي ما هو دلوقتي: قيمته، اللي محتاج يتطلب، واللي صلاحيته قربت";

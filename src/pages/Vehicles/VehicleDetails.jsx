@@ -1,6 +1,7 @@
 // One vehicle: /vehicles/:id (vehicles.view; week7flow §11.2). GET /vehicles/:id → «بيانات العربية» + 3 cards:
 // «رصيد العهدة» (custodyBalance + «حركة العهدة»), «البضاعة على العربية» (cost only with cost.view), «المستندات»
-// (add / renew / delete with vehicles.manage) + «مصروفاتها» (with vehicle-expenses.view).
+// (add / renew / delete with vehicles.manage) + «يومياتها» (with vehicle-days.view) + «مصروفاتها» (with
+// vehicle-expenses.view).
 // Header (vehicles.manage): تعديل (VehicleFormModal) · حذف (asks first; only a vehicle that never did anything: the
 // 400 "has activity" → an amber alert + «خلّيها متوقفة» = PATCH status INACTIVE) · السجل.
 // 404 (missing / deleted / another branch's) = "العربية غير موجودة أو محذوفة".
@@ -25,6 +26,7 @@ import { VEHICLE_IN_USE, isVehicleInUse } from "./vehicleForm";
 import { deleteVehicle, getBranches, getVehicle, stopVehicle } from "./vehiclesApi";
 import VehicleCustodyCard from "./components/VehicleCustodyCard";
 import VehicleDocumentsCard from "./components/VehicleDocumentsCard";
+import VehicleDaysCard from "./components/VehicleDaysCard";
 import VehicleExpensesCard from "./components/VehicleExpensesCard";
 import VehicleFormModal from "./components/VehicleFormModal";
 import VehicleInfo from "./components/VehicleInfo";
@@ -50,6 +52,7 @@ function VehicleDetails() {
   const canManage = hasPermission(user, "vehicles.manage");
   const showCost = canViewCost(user);
   const canSeeExpenses = hasPermission(user, "vehicle-expenses.view");
+  const canSeeDays = hasPermission(user, "vehicle-days.view");
   const { data, loading, error, refreshError, reload, refresh } = useLoadData(() => loadDetails(id, canManage), [id, canManage]);
   const [successMessage, showSuccessMessage, hideSuccessMessage] = useRouteMessage();
   const [actionError, setActionError] = useState("");
@@ -151,6 +154,7 @@ function VehicleDetails() {
           </div>
         </div>
         <VehicleDocumentsCard vehicle={vehicle} canManage={canManage} onChanged={showSuccess} onError={showError} />
+        {canSeeDays && <VehicleDaysCard vehicleId={vehicle.id} />}
         {canSeeExpenses && <VehicleExpensesCard vehicleId={vehicle.id} />}
       </>
     );

@@ -1,7 +1,9 @@
-// The three statement screens (كشف حساب عميل / مورد / حساب) are ONE component: everything that differs lives here.
-// The routes pass kind="customer" | "supplier" | "account"; the page reads getStatementKind(kind).
-// Docs: ../backend/doc/week4/statements.txt — the 3 answers have the same shape, only the record key differs
-// (data.customer / data.supplier / data.account) and the ledger has one more filter (branchId).
+// The four statement screens (كشف حساب عميل / مورد / موظف / حساب) are ONE component: everything that differs lives
+// here. The routes pass kind="customer" | "supplier" | "employee" | "account"; the page reads getStatementKind(kind).
+// Docs: ../backend/doc/week4/statements.txt — the answers have the same shape, only the record key differs
+// (data.customer / data.supplier / data.employee / data.account) and the ledger has one more filter (branchId).
+// The employee (Week 7, fleet-reports.txt 4): his lines on 1107 سلف وعهد الموظفين, + = he owes us; his name is
+// data.employee.fullName (nameKey).
 const STATEMENT_KINDS = {
   customer: {
     kind: "customer",
@@ -14,6 +16,8 @@ const STATEMENT_KINDS = {
     recordKey: "customer",
     // The record's word in "… غير موجود أو محذوف".
     recordLabel: "العميل",
+    // The record's name field (an employee has fullName).
+    nameKey: "name",
     party: "customer",
     hasBranchFilter: false,
   },
@@ -25,7 +29,20 @@ const STATEMENT_KINDS = {
     back: { to: "/suppliers", label: "الموردين" },
     recordKey: "supplier",
     recordLabel: "المورد",
+    nameKey: "name",
     party: "supplier",
+    hasBranchFilter: false,
+  },
+  employee: {
+    kind: "employee",
+    apiPath: "/employees",
+    apiAction: "statement",
+    title: "كشف حساب موظف",
+    back: { to: "/employees", label: "الموظفين" },
+    recordKey: "employee",
+    recordLabel: "الموظف",
+    nameKey: "fullName",
+    party: "employee",
     hasBranchFilter: false,
   },
   account: {
@@ -36,6 +53,7 @@ const STATEMENT_KINDS = {
     back: { to: "/accounts", label: "دليل الحسابات" },
     recordKey: "account",
     recordLabel: "الحساب",
+    nameKey: "name",
     // + accountType = data.account.type (the balance side depends on the account's type).
     party: "account",
     hasBranchFilter: true,

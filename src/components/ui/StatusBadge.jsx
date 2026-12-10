@@ -2,6 +2,8 @@
 // Usage:
 //   <StatusBadge status={invoice.status} />          // "POSTED" → "مُرحّل" (green)
 //   {quotation.isExpired && <StatusBadge expired />} // "منتهي" (amber): validUntil has passed
+//   <StatusBadge status={day.status} labels={VEHICLE_DAY_STATUSES} /> // the same colors, another document's words
+//                                                                     // (a vehicle day: DRAFT → "مفتوحة")
 //
 // Colors (soft background + border; never the solid sky / violet of مدين / دائن):
 //   DRAFT gray · SENT / ACCEPTED blue · POSTED green · REJECTED / CANCELLED red · CONVERTED purple · منتهي amber
@@ -22,8 +24,8 @@ const UNKNOWN_COLOR = "border-slate-200 bg-slate-100 text-slate-700";
 // DRAFT is in both lists with the same label, so one lookup covers every status.
 const ALL_STATUSES = [...QUOTATION_STATUSES, ...DOCUMENT_STATUSES];
 
-function StatusBadge({ status, expired = false }) {
-  const label = expired ? "منتهي" : getLabel(ALL_STATUSES, status);
+function StatusBadge({ status, expired = false, labels = ALL_STATUSES }) {
+  const label = expired ? "منتهي" : getLabel(labels, status);
   const color = expired ? EXPIRED_COLOR : STATUS_COLORS[status] || UNKNOWN_COLOR;
 
   return (

@@ -482,6 +482,8 @@ export const WEEK7_PAGES = [
   { path: "/vehicles", heading: "العربيات" },
   { path: "/vehicle-expenses", heading: "مصروفات العربيات" },
   { path: "/vehicle-expenses/new", heading: "مصروف عربية جديد" },
+  { path: "/vehicle-days", heading: "يوميات العربيات" },
+  { path: "/reports/fleet", heading: "تقارير الأسطول" },
 ];
 
 export async function getStoredToken(page) {

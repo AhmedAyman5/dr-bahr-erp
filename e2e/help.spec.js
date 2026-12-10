@@ -255,7 +255,7 @@ test("دليل الاستخدام: the 3 entries under المبيعات, the sea
   await expect(main.getByRole("article")).toHaveCount(0);
 });
 
-test("دليل الاستخدام follows the permissions: a بياع sees only his pages, an أمين مخزن only الرئيسية + المخزون + العربيات + تقارير المخزن", async ({
+test("دليل الاستخدام follows the permissions: a بياع sees only his pages, an أمين مخزن only الرئيسية + المخزون + العربيات + اليوميات + تقارير المخزن", async ({
   page,
 }) => {
   await openMocked(page, "/help", async () => {}, SALES_USER);
@@ -285,9 +285,11 @@ test("دليل الاستخدام follows the permissions: a بياع sees only 
     "التحويلات المخزنية",
     "الجرد",
     "حركات المخزون",
-    // vehicles.view (Week 7 default role)
+    // vehicles.view + vehicle-days.view (Week 7 default role)
     "العربيات",
     "صفحة العربية",
+    "يوميات العربيات",
+    "صفحة اليومية",
     // reports.stock (Week 6 default role)
     "تقارير المخزن",
   ]);

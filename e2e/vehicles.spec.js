@@ -72,6 +72,7 @@ async function mockDetails(page, vehicle) {
   await mockGet(page, "/branch", [BRANCH]);
   await mockGet(page, "/inventory", [WAREHOUSE]);
   await mockGet(page, "/vehicle-expenses", EMPTY_PAGE);
+  await mockGet(page, "/vehicle-days", EMPTY_PAGE);
   await mockGet(page, "/employees/branch/b1", [DRIVER]);
 }
 
