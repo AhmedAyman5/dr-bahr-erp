@@ -79,6 +79,11 @@ const Users = lazy(() => import("../pages/Users/Users"));
 const Roles = lazy(() => import("../pages/Roles/Roles"));
 const AuditLogs = lazy(() => import("../pages/AuditLogs/AuditLogs"));
 const Help = lazy(() => import("../pages/Help/Help"));
+const Vehicles = lazy(() => import("../pages/Vehicles/Vehicles"));
+const VehicleDetails = lazy(() => import("../pages/Vehicles/VehicleDetails"));
+const VehicleExpenses = lazy(() => import("../pages/VehicleExpenses/VehicleExpenses"));
+const VehicleExpenseDetails = lazy(() => import("../pages/VehicleExpenses/VehicleExpenseDetails"));
+const VehicleExpenseForm = lazy(() => import("../pages/VehicleExpenses/VehicleExpenseForm"));
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -176,6 +181,13 @@ const router = createBrowserRouter(
           <Route path="payment-vouchers/new" element={<VoucherForm key="new-PAYMENT" type="PAYMENT" />} />
           <Route path="payment-vouchers/:id" element={<VoucherDetails key="PAYMENT" type="PAYMENT" />} />
           <Route path="payment-vouchers/:id/edit" element={<VoucherForm key="edit-PAYMENT" type="PAYMENT" />} />
+          {/* Week 7: the fleet. The vehicles: a list + a details page (add / edit in a modal); the expenses: a document. */}
+          <Route path="vehicles" element={<Vehicles />} />
+          <Route path="vehicles/:id" element={<VehicleDetails />} />
+          <Route path="vehicle-expenses" element={<VehicleExpenses />} />
+          <Route path="vehicle-expenses/new" element={<VehicleExpenseForm key="new" />} />
+          <Route path="vehicle-expenses/:id" element={<VehicleExpenseDetails />} />
+          <Route path="vehicle-expenses/:id/edit" element={<VehicleExpenseForm key="edit" />} />
           <Route path="customers" element={<Customers />} />
           <Route path="customers/:id/statement" element={<Statement key="customer" kind="customer" />} />
           <Route path="suppliers" element={<Suppliers />} />

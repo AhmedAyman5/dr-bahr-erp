@@ -79,6 +79,14 @@ export const HELP_PAGES = [
   // The list + the count sheet (no form pages).
   { id: "stock-counts", group: "stock", paths: ["/stock-counts", "/stock-counts/:id"] },
   { id: "stock-movements", group: "stock", paths: ["/stock-movements"] },
+  // الأسطول (Week 7). A vehicle's page has its own entry (documents, custody, goods: other jobs than the list).
+  { id: "vehicles", group: "fleet", paths: ["/vehicles"] },
+  { id: "vehicle-details", group: "fleet", paths: ["/vehicles/:id"] },
+  {
+    id: "vehicle-expenses",
+    group: "fleet",
+    paths: ["/vehicle-expenses", "/vehicle-expenses/new", "/vehicle-expenses/:id", "/vehicle-expenses/:id/edit"],
+  },
   // التقارير, in the Sidebar's order (أعمار الديون needs reports.accounts, but it sits in this Sidebar group).
   { id: "daily-report", group: "reports", paths: ["/reports/daily"] },
   { id: "sales-report", group: "reports", paths: ["/reports/sales"] },
@@ -124,6 +132,7 @@ const GROUP_LOADERS = {
   cash: () => import("./content/cash.js"),
   parties: () => import("./content/parties.js"),
   stock: () => import("./content/stock.js"),
+  fleet: () => import("./content/fleet.js"),
   reports: () => import("./content/reports.js"),
   accounting: () => import("./content/accounting.js"),
   setup: () => import("./content/setup.js"),

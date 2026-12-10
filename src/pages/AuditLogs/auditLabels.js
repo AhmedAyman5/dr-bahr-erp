@@ -40,6 +40,10 @@ export const AUDIT_ENTITY_TYPES = [
   { value: "StockCount", label: "جرد" },
   { value: "JournalEntry", label: "قيد يومية" },
   { value: "Voucher", label: "سند" },
+  // Week 7 (vehicles.txt / vehicle-expenses.txt "Audit log").
+  { value: "Vehicle", label: "عربية" },
+  { value: "VehicleDocument", label: "مستند عربية" },
+  { value: "VehicleExpense", label: "مصروف عربية" },
   { value: "CompanySetting", label: "إعدادات الشركة" },
 ];
 

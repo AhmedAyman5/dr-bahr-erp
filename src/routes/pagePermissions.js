@@ -72,6 +72,12 @@ const PAGE_RULES = [
   ["/employees", "employees.view"],
   ["/users", "users.manage"],
   ["/roles", "roles.manage"],
+  // الأسطول (Week 7): the vehicles = a list + a details page (add / edit in a modal: no form pages); the expenses =
+  // a document (list + "/:id" view, "/new" + "/:id/edit" create).
+  ["/vehicles", "vehicles.view"],
+  ["/vehicle-expenses", "vehicle-expenses.view"],
+  ["/vehicle-expenses/new", "vehicle-expenses.create"],
+  ["/vehicle-expenses/:id/edit", "vehicle-expenses.create"],
   // الإدارة
   ["/audit-logs", "audit.view"],
   ["/settings", "settings.manage"],

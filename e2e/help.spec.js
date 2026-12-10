@@ -14,6 +14,7 @@ import SETUP_HELP from "../src/help/content/setup.js";
 import REPORTS_HELP from "../src/help/content/reports.js";
 import ACCOUNTING_HELP from "../src/help/content/accounting.js";
 import ADMIN_HELP from "../src/help/content/admin.js";
+import FLEET_HELP from "../src/help/content/fleet.js";
 import { todayDay } from "../src/utils/dates.js";
 
 const EMPTY_PAGE = { items: [], meta: { page: 1, pageSize: 20, total: 0, totalPages: 0 } };
@@ -186,6 +187,20 @@ test("التقرير اليومي: the «?» opens its own help (التقاري�
   await expect(dialog.getByRole("link", { name: "تقرير المبيعات" })).toHaveAttribute("href", "/reports/sales");
 });
 
+test("العربيات: the «?» opens its own help (الأسطول texts)", async ({ page }) => {
+  await openMocked(page, "/vehicles", async () => {
+    await mockGet(page, "/vehicles", []);
+    await mockGet(page, "/branch", [BRANCH]);
+  });
+  await expect(page.getByText("لا توجد عربيات بعد")).toBeVisible();
+  await page.getByRole("main").getByRole("button", HELP_BUTTON).click();
+  const dialog = page.getByRole("dialog", { name: "شرح: العربيات" });
+  await expect(dialog).toBeVisible();
+  await expect(dialog.getByText(FLEET_HELP.vehicles.oneLine)).toBeVisible();
+  await expect(dialog.getByRole("term").filter({ hasText: "عهدة عربية" })).toBeVisible();
+  await expect(dialog.getByRole("link", { name: "مصروفات العربيات" })).toHaveAttribute("href", "/vehicle-expenses");
+});
+
 // A small balanced answer of GET /accounts/trial-balance (statements.txt §4): the capital only.
 const BALANCED_TRIAL_BALANCE = {
   dateTo: null,
@@ -240,7 +255,7 @@ test("دليل الاستخدام: the 3 entries under المبيعات, the sea
   await expect(main.getByRole("article")).toHaveCount(0);
 });
 
-test("دليل الاستخدام follows the permissions: a بياع sees only his pages, an أمين مخزن only الرئيسية + المخزون + تقارير المخزن", async ({
+test("دليل الاستخدام follows the permissions: a بياع sees only his pages, an أمين مخزن only الرئيسية + المخزون + العربيات + تقارير المخزن", async ({
   page,
 }) => {
   await openMocked(page, "/help", async () => {}, SALES_USER);
@@ -253,6 +268,9 @@ test("دليل الاستخدام follows the permissions: a بياع sees only 
     "كارت الصنف",
     "الأصناف",
     "حركات المخزون",
+    // vehicles.view (Week 7 default role)
+    "العربيات",
+    "صفحة العربية",
   ]);
 
   // The sales text is never downloaded for a user without a sales page.
@@ -267,6 +285,9 @@ test("دليل الاستخدام follows the permissions: a بياع sees only 
     "التحويلات المخزنية",
     "الجرد",
     "حركات المخزون",
+    // vehicles.view (Week 7 default role)
+    "العربيات",
+    "صفحة العربية",
     // reports.stock (Week 6 default role)
     "تقارير المخزن",
   ]);
@@ -309,6 +330,7 @@ test("دليل الاستخدام as the system administrator: the groups in the
     "الخزنة",
     "العملاء والموردين",
     "المخزون",
+    "الأسطول",
     "التقارير",
     "الحسابات",
     "البيانات الأساسية",

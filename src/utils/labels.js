@@ -184,6 +184,29 @@ export function getBalanceSide(value, party, accountType) {
   return number > 0 ? sides.positive : sides.negative;
 }
 
+// Week 7 (FRONTEND_WEEK7_READ_FIRST PART 1, week7flow §3.2): the fleet's enums. A vehicle's status is changed by
+// hand (PATCH) at any time; a document's type; an expense's type (it decides the expense account: FUEL 5202,
+// MAINTENANCE 5203, LICENSE_INSURANCE 5204, the 3 others 5205).
+export const VEHICLE_STATUSES = [
+  { value: "ACTIVE", label: "شغالة" },
+  { value: "MAINTENANCE", label: "في الصيانة" },
+  { value: "INACTIVE", label: "متوقفة" },
+];
+export const VEHICLE_DOCUMENT_TYPES = [
+  { value: "VEHICLE_LICENSE", label: "رخصة العربية" },
+  { value: "INSURANCE", label: "التأمين" },
+  { value: "INSPECTION", label: "الفحص الفني" },
+  { value: "OTHER", label: "أخرى" },
+];
+export const VEHICLE_EXPENSE_TYPES = [
+  { value: "FUEL", label: "بنزين / سولار" },
+  { value: "MAINTENANCE", label: "صيانة وقطع غيار" },
+  { value: "LICENSE_INSURANCE", label: "رخص وتأمين" },
+  { value: "TOLLS", label: "كارتة ومواقف" },
+  { value: "FINES", label: "مخالفات" },
+  { value: "OTHER", label: "أخرى" },
+];
+
 // Week 4: the party of a receipt / payment voucher (نوع الطرف, vouchers.txt). Decides the ONE party id that is sent:
 // CUSTOMER → customerId (1103 العملاء), SUPPLIER → supplierId (2101 الموردين), ACCOUNT → accountId (any other leaf),
 // EMPLOYEE → employeeId (Week 7: 1107 سلف وعهد الموظفين — an advance / its payback, never the van's custody).

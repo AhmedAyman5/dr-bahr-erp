@@ -24,6 +24,7 @@ import {
   FileSpreadsheet,
   FileText,
   Forklift,
+  Fuel,
   History,
   Hourglass,
   House,
@@ -106,6 +107,15 @@ export const NAV_GROUPS = [
       { label: "التحويلات المخزنية", path: "/stock-transfers", icon: Forklift, keywords: "تحويل" },
       { label: "الجرد", path: "/stock-counts", icon: ClipboardCheck },
       { label: "حركات المخزون", path: "/stock-movements", icon: ArrowLeftRight, keywords: "حركة" },
+    ],
+  },
+  // Week 7: the vans (يوميات العربيات + تقارير الأسطول join this group in Prompt 72).
+  {
+    id: "fleet",
+    title: "الأسطول",
+    items: [
+      { label: "العربيات", path: "/vehicles", icon: Truck, keywords: "عربية عربيات سواق" },
+      { label: "مصروفات العربيات", path: "/vehicle-expenses", icon: Fuel, keywords: "عربية مصروف بنزين صيانة" },
     ],
   },
   {

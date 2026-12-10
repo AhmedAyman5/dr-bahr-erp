@@ -253,6 +253,31 @@ export async function getE2eSupplier(request, token) {
   return found ?? createByApi(request, token, "/supplier", { name: E2E_SUPPLIER_NAME });
 }
 
+// The ONE permanent test vehicle of the vehicle expense specs (Week 7). Every POST /vehicles takes a custody account
+// code under 1106 that is never given again (99 at most), so the vehicle specs mock their writes, and the REAL expense
+// tests all use this one vehicle: reused by every run, NEVER deleted (an expense, even cancelled, is activity: the
+// backend refuses the delete anyway). Allowed once by the leftover check (global-setup.js) with its warehouse
+// ("عربية <plate>") and custody account ("عهدة عربية <plate>"). No driver; a high odometer: the tests post a LOWER
+// reading, so the vehicle row never changes (the server keeps the greater one).
+export const E2E_VEHICLE_PLATE = "عربية الاختبارات الآلية";
+export const E2E_VEHICLE_ODOMETER = 900000;
+
+// The permanent test vehicle: found by its exact plate, created the first time in the oldest branch.
+export async function getE2eVehicle(request, token) {
+  const response = await request.get(`${API_URL}/vehicles`, { headers: { Authorization: `Bearer ${token}` } });
+  const vehicles = (await response.json()).data ?? [];
+  const found = vehicles.find((vehicle) => vehicle.plateNumber === E2E_VEHICLE_PLATE);
+  if (found) return found;
+  const branch = await getOldestRecord(request, token, "/branch");
+  return createByApi(request, token, "/vehicles", {
+    plateNumber: E2E_VEHICLE_PLATE,
+    name: "عربية للاختبارات الآلية فقط",
+    branchId: branch.id,
+    currentOdometer: E2E_VEHICLE_ODOMETER,
+    notes: "e2e: permanent test vehicle (never deleted)",
+  });
+}
+
 // For a list test filtered by the PERMANENT supplier (or customer): the page's GET <path>?… still goes to the real
 // server with every filter the page sends (only page / pageSize become 1 / 100), but the answer shown keeps only the
 // documents whose notes contain `text` (the test's "e2e-<tag>"): older test documents of that party, or those of a
@@ -449,6 +474,14 @@ export const WEEK6_PAGES = [
   { path: "/reports/vat", heading: "تقرير الضريبة" },
   { path: "/backups", heading: "النسخ الاحتياطي" },
   { path: "/help", heading: "دليل الاستخدام" },
+];
+
+// Every Week 7 screen (fleet) with its page heading, for the same cross-page specs. Read only: opening them writes
+// nothing (a vehicle / an expense is saved only on a click).
+export const WEEK7_PAGES = [
+  { path: "/vehicles", heading: "العربيات" },
+  { path: "/vehicle-expenses", heading: "مصروفات العربيات" },
+  { path: "/vehicle-expenses/new", heading: "مصروف عربية جديد" },
 ];
 
 export async function getStoredToken(page) {

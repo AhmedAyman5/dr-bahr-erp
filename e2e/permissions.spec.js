@@ -18,6 +18,7 @@ const SALES_LINKS = [
   "كارت الصنف",
   "الأصناف",
   "حركات المخزون",
+  "العربيات",
   HELP_LINK_LABEL,
 ];
 
@@ -74,6 +75,9 @@ test("بياع: the Sidebar shows only the role's pages; other pages are refused
     ...WEEK5_PAGES.map((item) => item.path),
     // Week 6: every report + backups are refused to بياع (dashboard.view only); /help is open to everyone.
     ...WEEK6_PAGES.filter((item) => item.path !== "/help").map((item) => item.path),
+    // Week 7: بياع has vehicles.view only (no vehicle expenses).
+    "/vehicle-expenses",
+    "/vehicle-expenses/new",
     "/customers/x1/statement",
   ]) {
     await expectRefused(page, path);
@@ -113,6 +117,7 @@ test("عرض فقط: a sales invoice's form pages are refused; the Sidebar has t
     "كارت الصنف",
     "الأصناف",
     "حركات المخزون",
+    "العربيات",
     HELP_LINK_LABEL,
   ]);
   await expect(page.getByRole("banner")).toContainText("عرض فقط");

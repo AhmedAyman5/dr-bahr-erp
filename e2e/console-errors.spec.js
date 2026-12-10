@@ -1,7 +1,7 @@
 // Unit checks of filterConsoleErrors (e2e/helpers.js): which console errors make a test fail.
 // Plain function: runs in Node, without a browser page (`test` comes straight from Playwright).
 // The browser side (allowConsoleErrorOnce allowing ONE 409) is proven in branches.spec.js (mocked API).
-// Plus: every Week 4 / Week 5 / Week 6 page opens on the real API with no console / page error (the `appTest` fixture fails on
+// Plus: every Week 4 / 5 / 6 / 7 page opens on the real API with no console / page error (the `appTest` fixture fails on
 // one), and a few Week 5 states (a record's history, a line's details, a role's edit modal) too. Read only.
 import { test, expect } from "@playwright/test";
 import {
@@ -14,6 +14,7 @@ import {
   WEEK4_PAGES,
   WEEK5_PAGES,
   WEEK6_PAGES,
+  WEEK7_PAGES,
 } from "./helpers.js";
 
 const LOG_409 = "console error: Failed to load resource: the server responded with a status of 409 (Conflict)";
@@ -35,13 +36,13 @@ test("an allow-once pattern removes exactly ONE matching error", () => {
 });
 
 appTest.describe("with backend", () => {
-  appTest("every Week 4 / Week 5 / Week 6 page loads with its data and no console / page error", async ({ page, request }) => {
+  appTest("every Week 4 / 5 / 6 / 7 page loads with its data and no console / page error", async ({ page, request }) => {
     appTest.skip(!(await isApiUp(request)), API_DOWN_MESSAGE);
-    // 24 full page loads (each one runs GET /auth/me first).
+    // 27 full page loads (each one runs GET /auth/me first).
     appTest.setTimeout(90_000);
     const session = await apiLogin(request);
     await setSession(page, session.access_token, session.user);
-    for (const { path, heading } of [...WEEK4_PAGES, ...WEEK5_PAGES, ...WEEK6_PAGES]) {
+    for (const { path, heading } of [...WEEK4_PAGES, ...WEEK5_PAGES, ...WEEK6_PAGES, ...WEEK7_PAGES]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1, name: heading }), path).toBeVisible();
       // Loaded: no spinner text, no error state.

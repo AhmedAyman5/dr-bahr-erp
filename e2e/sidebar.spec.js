@@ -32,7 +32,7 @@ test("system administrator: the groups by daily use, only المبيعات open 
 }) => {
   await openMocked(page, "/", async () => {});
   const groups = expectedGroups(FAKE_USER);
-  expect(groups.map((group) => group.id)).toEqual(["sales", "purchases", "cash", "parties", "stock", "reports", "accounting", "setup", "admin"]);
+  expect(groups.map((group) => group.id)).toEqual(["sales", "purchases", "cash", "parties", "stock", "fleet", "reports", "accounting", "setup", "admin"]);
   // Each button: the title + the count of its links.
   await expect(allGroupButtons(page)).toHaveText(groups.map((group) => new RegExp(`^${group.title}\\s*${group.count}$`)));
 
@@ -186,6 +186,7 @@ test("a بياع sees only his groups (and their counts)", async ({ page }) => {
     { id: "sales", title: "المبيعات", count: 2 },
     { id: "parties", title: "العملاء والموردين", count: 1 },
     { id: "stock", title: "المخزون", count: 4 },
+    { id: "fleet", title: "الأسطول", count: 1 },
   ]);
   await expect(allGroupButtons(page)).toHaveText(groups.map((group) => new RegExp(`^${group.title}\\s*${group.count}$`)));
   await expect(nav(page).getByRole("link")).toHaveText(["الرئيسية", "فواتير البيع", "عروض أسعار البيع", HELP_LINK_LABEL]);

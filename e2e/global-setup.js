@@ -32,6 +32,11 @@
 //     backend never deletes a customer that has sales invoices). It is new only on the very first run.
 //   - ONE new supplier named E2E_SUPPLIER_NAME (helpers.js): the permanent test supplier of the purchase invoices /
 //     returns (Week 4: a supplier with any purchase invoice / return can never be deleted). New only on its first run.
+//   - ONE new vehicle with the plate E2E_VEHICLE_PLATE (helpers.js, Week 7): the permanent test vehicle of the
+//     vehicle expenses, + what the server makes with it: its warehouse "عربية <plate>" (/inventory) and its custody
+//     account "عهدة عربية <plate>" under acc-1106 (/accounts?flat=true). New only on its first run.
+//   - a NEW vehicle expense with status POSTED or CANCELLED whose notes contain "e2e-" (Week 7, same rule as the
+//     invoices: the test cancels what it posted, a DRAFT is deleted).
 // Those invoices only use the tests' own products / warehouses (the item cards above stay the same) and the
 // default currency (a posted invoice locks its currency: the tests' throwaway currency is only used on DRAFTs).
 // They are dated 2001 (TEST_DOC_DATE in helpers.js): their own PI-2001-… / PQ-2001-… / PR-2001-… numbers, at the end
@@ -53,7 +58,7 @@
 // its name + details.
 //
 // When the API is down the check is skipped (the backend tests skip themselves too).
-import { API_URL, E2E_CUSTOMER_NAME, E2E_SUPPLIER_NAME } from "./helpers.js";
+import { API_URL, E2E_CUSTOMER_NAME, E2E_SUPPLIER_NAME, E2E_VEHICLE_PLATE } from "./helpers.js";
 
 const LISTS = [
   "/currency",
@@ -70,6 +75,8 @@ const LISTS = [
   "/accounts?flat=true",
   // Week 5: the roles ("usersCount" ignored: test users come and go). A test role is deleted (soft: it leaves the list).
   "/roles",
+  // Week 7: the vehicles (a plain array). Only the permanent test vehicle may appear (the vehicle specs are mocked).
+  "/vehicles",
 ];
 
 // Week 2 document lists: data = { items, meta }.
@@ -86,6 +93,8 @@ const PAGINATED_LISTS = [
   "/receipt-vouchers",
   "/payment-vouchers",
   "/journal-entries",
+  // Week 7.
+  "/vehicle-expenses",
 ];
 
 const IGNORED_FIELDS = new Set(["updatedAt", "lastLoginDate", "isExpired"]);
@@ -107,6 +116,7 @@ function isAllowedLeftover(path, record) {
     "/sales-invoices",
     "/sales-returns",
     "/stock-transfers",
+    "/vehicle-expenses",
   ];
   if (undeletable.includes(path)) {
     return isTestDocument && ["POSTED", "CANCELLED"].includes(record.status);
@@ -119,6 +129,18 @@ function isAllowedLeftover(path, record) {
   if (path === "/journal-entries") {
     if (record.sourceType !== "MANUAL" || record.isReversal) return true;
     return String(record.description ?? "").includes("e2e-") && postedOrCancelled;
+  }
+  return false;
+}
+
+// The permanent test records (helpers.js): each may appear ONCE, on its first run.
+function isPermanentRecord(path, record) {
+  if (path === "/customer") return record.name === E2E_CUSTOMER_NAME;
+  if (path === "/supplier") return record.name === E2E_SUPPLIER_NAME;
+  if (path === "/vehicles") return record.plateNumber === E2E_VEHICLE_PLATE;
+  if (path === "/inventory") return record.name === `عربية ${E2E_VEHICLE_PLATE}`;
+  if (path === "/accounts?flat=true") {
+    return record.parentId === "acc-1106" && record.name === `عهدة عربية ${E2E_VEHICLE_PLATE}`;
   }
   return false;
 }
@@ -200,16 +222,14 @@ function compare(before, after) {
   const problems = [];
   for (const [path, beforeRecords] of Object.entries(before)) {
     const afterRecords = after[path] ?? new Map();
-    // The permanent test customer / supplier may appear once (its first run); a second one is a leftover.
-    let permanentPartySeen = false;
+    // A permanent test record (customer, supplier, vehicle + its warehouse / custody) may appear once (its first
+    // run); a second one is a leftover.
+    let permanentSeen = false;
     for (const [id, text] of afterRecords) {
       if (beforeRecords.has(id)) continue;
       const record = JSON.parse(text);
-      const isPermanentParty =
-        (path === "/customer" && record.name === E2E_CUSTOMER_NAME) ||
-        (path === "/supplier" && record.name === E2E_SUPPLIER_NAME);
-      if (isPermanentParty && !permanentPartySeen) {
-        permanentPartySeen = true;
+      if (isPermanentRecord(path, record) && !permanentSeen) {
+        permanentSeen = true;
         continue;
       }
       if (!isAllowedLeftover(path, record)) problems.push(`left behind ${path}: ${text}`);
