@@ -7,7 +7,7 @@ export const PRODUCT_ETA_KEYS = ["etaCodeType", "etaItemCode"];
 
 // Prices and reorderLimit are Decimal(18,4) and may not be negative.
 export const DECIMAL_RULES = { min: 0, maxDecimals: 4 };
-export const PRICE_FIELDS = ["retailPrice", "wholesalePrice", "bulkWholesalePrice"];
+const PRICE_FIELDS = ["retailPrice", "wholesalePrice", "bulkWholesalePrice"];
 
 // Starting values: the current data in edit mode, empty in add mode.
 // Prices are required, so in add mode they start empty (not 0); reorderLimit starts at 0.

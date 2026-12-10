@@ -1,5 +1,5 @@
 // The two lists at the end of the daily report, in the server's order:
-//   "آجل النهارده"   — the day's CREDIT sales invoices (each → its details page).
+//   "آجل اليوم"      — the day's CREDIT sales invoices (each → its details page).
 //   "مستندات اليوم"  — the day's POSTED SI SR PI PR RV PV (each number → its details page: SourceDocumentLink).
 // A page the user may not open → the number as plain text (PageLink).
 import AmountCell from "../../../components/ui/AmountCell";
@@ -59,9 +59,9 @@ function EmptyText({ children }) {
 function DailyTables({ newCredit, documents }) {
   return (
     <>
-      <SectionCard title="آجل النهارده">
+      <SectionCard title="آجل اليوم">
         {newCredit.length === 0 ? (
-          <EmptyText>مفيش فواتير آجل النهارده</EmptyText>
+          <EmptyText>مفيش فواتير آجل في اليوم ده</EmptyText>
         ) : (
           <DataTable columns={CREDIT_COLUMNS} rows={newCredit} />
         )}

@@ -76,7 +76,7 @@ function CashAccountCard({ account }) {
       </div>
       <div className="mt-4">
         {lines.length === 0 ? (
-          <p className="text-sm text-slate-500">مفيش حركة النهارده</p>
+          <p className="text-sm text-slate-500">مفيش حركة في اليوم ده</p>
         ) : (
           <CollapsibleSection title={`حركات اليوم (${formatNumber(lines.length)})`} defaultOpen>
             <DataTable columns={LINE_COLUMNS} rows={lines} rowKey="rowId" dense />

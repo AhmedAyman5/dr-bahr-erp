@@ -81,7 +81,7 @@ function PurchaseReturns() {
     return (
       <Button to="/purchase-returns/new">
         <Plus size={18} />
-        مرتجع جديد
+        مرتجع شراء جديد
       </Button>
     );
   }

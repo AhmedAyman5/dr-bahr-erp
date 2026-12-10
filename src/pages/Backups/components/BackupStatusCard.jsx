@@ -37,7 +37,7 @@ function BackupStatusCard({ status }) {
   return (
     <SectionCard title="حالة النسخ الاحتياطي">
       <InfoGrid>
-        <InfoItem label="قاعدة البيانات">
+        <InfoItem label="بيانات البرنامج">
           {status.database === "ok" ? (
             <span className="font-semibold text-green-700">شغالة</span>
           ) : (
@@ -63,7 +63,7 @@ function BackupStatusCard({ status }) {
         <InfoItem label="فولدر النسخ">
           <Ltr>{status.backupDir}</Ltr>
         </InfoItem>
-        <InfoItem label="إصدار السيستم">
+        <InfoItem label="إصدار البرنامج">
           <Ltr>{status.version}</Ltr>
         </InfoItem>
       </InfoGrid>

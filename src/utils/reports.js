@@ -16,8 +16,8 @@
 import { getErrorMessage } from "./errors";
 import { isBranchScoped } from "./permissions";
 
-export const REPORT_FORBIDDEN_TEXT = "مش مسموحلك تشوف التقرير ده";
-export const REPORT_NOT_FOUND_TEXT = "الاختيار ده في الفلاتر مش موجود (ممكن يكون اتحذف): غيّره وجرّب تاني";
+const REPORT_FORBIDDEN_TEXT = "مش مسموحلك تشوف التقرير ده";
+const REPORT_NOT_FOUND_TEXT = "الاختيار ده في الفلاتر مش موجود (ممكن يكون اتحذف): غيّره وجرّب تاني";
 
 export function getReportErrorMessage(error) {
   const status = error?.response?.status;

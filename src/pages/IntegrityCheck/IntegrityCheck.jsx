@@ -9,12 +9,12 @@ import Button from "../../components/ui/Button";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
 import useLoadData from "../../hooks/useLoadData";
-import { formatNumber } from "../../utils/format";
+import { formatCount } from "../../utils/format";
 import { getIntegrity } from "./integrityApi";
 import CheckCard from "./components/CheckCard";
 
 const TITLE = "فحص السلامة";
-const SUBTITLE = "فحص تلقائي يتأكد أن الدفاتر صحيحة. أي مشكلة هنا خطأ في النظام وليس من المستخدم — أبلغ عنها.";
+const SUBTITLE = "فحص تلقائي يتأكد أن الدفاتر صحيحة. أي مشكلة هنا خطأ في البرنامج وليس من المستخدم — بلّغ الدعم الفني بالتفاصيل.";
 
 function IntegrityCheck() {
   // reload() keeps the last answer in `data` while the new one loads (loading = true): used as a silent re-check.
@@ -41,7 +41,7 @@ function IntegrityCheck() {
           </Alert>
         ) : (
           <Alert type="error" className="mb-4">
-            يوجد {formatNumber(failed)} فحص به مشكلة — أبلغ مدير النظام بالتفاصيل
+            يوجد {formatCount(failed, "فحص به مشكلة", "فحوصات بها مشكلة")} — بلّغ الدعم الفني بالتفاصيل
           </Alert>
         )}
         {data.checks.map((check) => (

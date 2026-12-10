@@ -4,7 +4,7 @@
 // reorder tab of the stock reports (hidden when refused).
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
-import { formatNumber, formatQuantity } from "../../../utils/format";
+import { formatCount, formatNumber, formatQuantity } from "../../../utils/format";
 import DashboardCard from "./DashboardCard";
 
 const COLUMNS = [
@@ -41,7 +41,7 @@ function LowStockCard({ lowStock }) {
         <p className="py-6 text-center text-sm font-medium text-green-700">مفيش أصناف وصلت لحد الطلب ✓</p>
       ) : (
         <>
-          <p className="mb-2 text-sm font-semibold text-amber-700">{formatNumber(count)} صنف وصل لحد الطلب</p>
+          <p className="mb-2 text-sm font-semibold text-amber-700">{formatCount(count, "صنف وصل لحد الطلب", "أصناف وصلت لحد الطلب")}</p>
           <DataTable columns={COLUMNS} rows={rows} rowKey="rowId" dense />
           {more > 0 && <p className="mt-2 text-xs text-slate-500">+ {formatNumber(more)} كمان</p>}
         </>

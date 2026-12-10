@@ -20,7 +20,7 @@ const SUBTITLE =
 export const TRADE_REPORT_KINDS = {
   sales: {
     id: "sales",
-    title: "تقرير المبيعات والأرباح",
+    title: "تقرير المبيعات",
     subtitle: SUBTITLE,
     fileName: "تقرير المبيعات",
     endpoint: "/reports/sales",

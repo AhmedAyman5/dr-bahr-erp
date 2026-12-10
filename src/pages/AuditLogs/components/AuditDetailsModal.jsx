@@ -77,7 +77,7 @@ function AuditDetailsModal({ line, branchName, permissionLabels, onClose }) {
           {isUnknownLogin(line) ? <UnknownLoginText line={line} /> : <EntityCode code={line.entityCode} />}
         </InfoItem>
         <InfoItem label="الفرع">{branchName}</InfoItem>
-        <InfoItem label="عنوان الجهاز (IP)">
+        <InfoItem label="عنوان الجهاز">
           <bdi dir="ltr">{formatIp(line.ip)}</bdi>
         </InfoItem>
       </InfoGrid>

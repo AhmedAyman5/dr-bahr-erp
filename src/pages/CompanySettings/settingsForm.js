@@ -28,7 +28,7 @@ const LOGO_ERROR = "الشعار لازم يكون صورة PNG أو JPEG حجم
 const NAME_REQUIRED = "اسم الشركة مطلوب";
 const TAX_REQUIRED = "الضريبة مطلوبة";
 const TAX_RANGE = "الضريبة من 0 لـ 100 وبحد أقصى رقمين عشريين";
-const EMAIL_INVALID = "الإيميل غير صحيح";
+const EMAIL_INVALID = "البريد الإلكتروني غير صحيح";
 
 // Server errors shown under a field ("<code>:<field>"); any other error → the Alert (getErrorMessage).
 export const SERVER_FIELD_ERRORS = {

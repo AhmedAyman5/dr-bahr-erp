@@ -55,7 +55,7 @@ function Header() {
       <ConfirmDialog
         open={confirmOpen}
         title="تسجيل الخروج"
-        message="هل تريد تسجيل الخروج من النظام؟"
+        message="هل تريد تسجيل الخروج من البرنامج؟"
         confirmLabel="تسجيل الخروج"
         cancelLabel="إلغاء"
         onConfirm={handleLogout}

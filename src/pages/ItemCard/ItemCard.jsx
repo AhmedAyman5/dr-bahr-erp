@@ -226,7 +226,7 @@ function ItemCard() {
         {renderTitle()}
         {balanceMismatch && (
           <Alert type="warning" className="mb-4">
-            الرصيد لا يطابق آخر حركة، أبلغ الدعم الفني
+            الرصيد لا يطابق آخر حركة، بلّغ الدعم الفني
           </Alert>
         )}
         <ItemCardSummary card={card} unitName={unitName} showCost={showCost} />

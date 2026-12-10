@@ -6,7 +6,7 @@ import AuditLogButton from "../../../components/documents/AuditLogButton";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
-import { formatNumber } from "../../../utils/format";
+import { formatCount, formatNumber } from "../../../utils/format";
 import { SUPER_ADMIN_ROLE_TEXT } from "../roleForm";
 
 const COLUMNS = [
@@ -29,7 +29,7 @@ const COLUMNS = [
           كل الصلاحيات
         </span>
       ) : (
-        `${formatNumber(row.permissions.length)} صلاحية`
+        formatCount(row.permissions.length, "صلاحية", "صلاحيات")
       ),
   },
   { key: "usersCount", label: "عدد المستخدمين", render: (row) => formatNumber(row.usersCount) },
@@ -37,7 +37,7 @@ const COLUMNS = [
 
 function deleteBlockedTitle(role) {
   if (role.isSuperAdmin) return SUPER_ADMIN_ROLE_TEXT;
-  if (role.usersCount > 0) return `الدور ده عليه ${role.usersCount} مستخدم: انقلهم لدور تاني الأول`;
+  if (role.usersCount > 0) return `الدور ده عليه ${formatCount(role.usersCount, "مستخدم", "مستخدمين")}: انقلهم لدور تاني الأول`;
   return "";
 }
 

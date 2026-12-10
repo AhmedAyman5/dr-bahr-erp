@@ -414,7 +414,7 @@ export const WEEK5_PAGES = [
 // to every logged-in user (permissions.spec leaves it out of the refused pages).
 export const WEEK6_PAGES = [
   { path: "/reports/daily", heading: "التقرير اليومي" },
-  { path: "/reports/sales", heading: "تقرير المبيعات والأرباح" },
+  { path: "/reports/sales", heading: "تقرير المبيعات" },
   { path: "/reports/purchases", heading: "تقرير المشتريات" },
   { path: "/reports/stock", heading: "تقارير المخزن" },
   { path: "/reports/aging", heading: "أعمار الديون" },

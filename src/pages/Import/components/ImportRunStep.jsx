@@ -5,6 +5,7 @@ import { Upload } from "lucide-react";
 import SectionCard from "../../../components/documents/SectionCard";
 import Alert from "../../../components/ui/Alert";
 import Button from "../../../components/ui/Button";
+import { formatCount } from "../../../utils/format";
 
 const NEEDS_PREVIEW = "اعمل معاينة للملف الأول، ولازم تطلع من غير أخطاء";
 
@@ -30,7 +31,7 @@ function ImportRunStep({ canImport, onImport, importing, disabled, result, onClo
         {error && <Alert type="error">{error}</Alert>}
         {result && (
           <Alert type="success" onClose={onCloseResult}>
-            <p>تم استيراد {result.created} صف</p>
+            <p>تم استيراد {formatCount(result.created, "صف", "صفوف")}</p>
             <Button to={result.listPath} variant="secondary" size="sm" className="mt-2">
               {result.listLabel}
             </Button>

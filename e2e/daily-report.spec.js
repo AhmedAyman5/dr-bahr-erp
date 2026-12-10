@@ -161,7 +161,7 @@ test("system administrator: today first, the cards / profit / cash / credit / do
   );
   await expect(main.getByRole("cell", { name: "سند صرف PV-2026-000002 - كهرباء" })).toBeVisible();
 
-  // آجل النهارده → the invoice; مستندات اليوم → each document.
+  // آجل اليوم → the invoice; مستندات اليوم → each document.
   await expect(main.getByRole("link", { name: "SI-2026-000003" }).first()).toHaveAttribute("href", `/sales-invoices/${SI_ID}`);
   await expect(main.getByRole("link", { name: "RV-2026-000001" })).toHaveAttribute("href", `/receipt-vouchers/${RV_ID}`);
   await expect(main.getByRole("cell", { name: "سند قبض", exact: true })).toBeVisible();

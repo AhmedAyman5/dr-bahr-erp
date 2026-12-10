@@ -28,7 +28,7 @@ import useSessionUser from "../../hooks/useSessionUser";
 import useUnsavedChanges from "../../hooks/useUnsavedChanges";
 import { getDefaultCurrency } from "../../utils/documents";
 import { getErrorMessage, getLineError, isNotFoundError } from "../../utils/errors";
-import { formatNumber } from "../../utils/format";
+import { formatCount } from "../../utils/format";
 import { hasPermission } from "../../utils/permissions";
 import {
   countSavedLines,
@@ -122,7 +122,7 @@ function StockCountDetails() {
         sent.map((line) => ({ lineId: line.id, text: counts[line.id] ?? "" })),
       );
       setEdits({});
-      showUpdated(updated, `تم حفظ العد (${formatNumber(sent.length)} بند)`);
+      showUpdated(updated, `تم حفظ العد (${formatCount(sent.length, "بند", "بنود")})`);
     } catch (err) {
       // "lines.N.<field>": N = the N-th SENT line → its row in the sheet.
       const lineError = getLineError(err);
@@ -142,7 +142,7 @@ function StockCountDetails() {
   async function handlePost() {
     try {
       const updated = await postStockCount(count.id);
-      showUpdated(updated, `تم ترحيل الجرد وضبط أرصدة ${formatNumber(countSavedLines(updated.lines))} صنف`);
+      showUpdated(updated, `تم ترحيل الجرد وضبط أرصدة ${formatCount(countSavedLines(updated.lines), "صنف", "أصناف")}`);
     } catch (err) {
       const { code, field } = err.response?.data || {};
       showActionError(code === "BAD_REQUEST" && field === "lines" ? NOTHING_COUNTED : getErrorMessage(err), err);

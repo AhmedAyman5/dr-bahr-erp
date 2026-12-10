@@ -15,7 +15,7 @@ import useDebouncedCallback from "../../../hooks/useDebouncedCallback";
 import useReport from "../../../hooks/useReport";
 import useReportExport from "../../../hooks/useReportExport";
 import useSessionUser from "../../../hooks/useSessionUser";
-import { formatDay, formatQuantity } from "../../../utils/format";
+import { formatCount, formatDay, formatQuantity } from "../../../utils/format";
 import { hasReport, isReportReady } from "../../../utils/reports";
 import { DAYS_ERROR, DEFAULT_DAYS, expiryLines, isValidDays } from "../reportFilters";
 import { expiryExcelSections, getExpiryStatus } from "../stockReportRows";
@@ -96,9 +96,9 @@ function ExpiryTab({ lists, filters, onChange, onClear, noBranch, onFilterNotFou
     const unknown = data.unknownExpiry.map((row, index) => ({ ...row, rowId: `${row.productId}:${index}` }));
     return (
       <>
-        <SectionCard title={`اللي صلاحيته هتخلص خلال ${data.days} يوم (والمنتهي)`}>
+        <SectionCard title={`اللي صلاحيته هتخلص خلال ${formatCount(data.days, "يوم", "أيام")} (والمنتهي)`}>
           {rows.length === 0 ? (
-            <EmptyState tone="success" message={`مفيش أصناف صلاحيتها هتخلص خلال ${data.days} يوم ✓`} />
+            <EmptyState tone="success" message={`مفيش أصناف صلاحيتها هتخلص خلال ${formatCount(data.days, "يوم", "أيام")} ✓`} />
           ) : (
             <DataTable columns={ROW_COLUMNS} rows={rows} rowKey="rowId" dense />
           )}

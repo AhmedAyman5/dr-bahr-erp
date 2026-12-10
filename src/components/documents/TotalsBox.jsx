@@ -205,7 +205,7 @@ function TotalsBox({
         )}
       </div>
 
-      {(editor || preview) && <p className="mt-2 text-xs text-slate-500">معاينة — يحسب النظام الإجماليات النهائية عند الحفظ</p>}
+      {(editor || preview) && <p className="mt-2 text-xs text-slate-500">معاينة — يحسب البرنامج الإجماليات النهائية عند الحفظ</p>}
       <p className="mt-1 text-xs text-slate-400">{currencyCaption}</p>
     </div>
   );

@@ -99,7 +99,7 @@ function BarcodeScanInput({ lookup, onFound, disabled = false }) {
           onKeyDown={handleKeyDown}
           readOnly={loading}
           disabled={disabled}
-          placeholder="امسح الباركود أو اكتبه واضغط Enter"
+          placeholder="امسح الباركود أو اكتبه واضغط إدخال"
           aria-invalid={error ? true : undefined}
           className={`w-full rounded-lg border bg-white py-2 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:bg-slate-100 ${
             text ? "ps-10 pe-3" : "ps-3 pe-10"

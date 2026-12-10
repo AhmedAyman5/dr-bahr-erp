@@ -83,7 +83,7 @@ function StockTransfers() {
     return (
       <Button to="/stock-transfers/new">
         <Plus size={18} />
-        تحويل جديد
+        تحويل مخزني جديد
       </Button>
     );
   }

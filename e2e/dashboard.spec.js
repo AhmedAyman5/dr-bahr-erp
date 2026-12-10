@@ -206,7 +206,7 @@ test("no dashboard.view → the welcome card, GET /dashboard never called", asyn
     NO_DASHBOARD,
   );
   const main = page.getByRole("main");
-  await expect(main.getByText("نظرة عامة على النظام")).toBeVisible();
+  await expect(main.getByText("نظرة عامة على البرنامج")).toBeVisible();
   await expect(main.getByText("مرحباً، e2e-nodash")).toBeVisible();
   await expect(main.getByRole("textbox", { name: "اليوم*" })).toHaveCount(0);
   expect(calls.dashboard).toHaveLength(0);

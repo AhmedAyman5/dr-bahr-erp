@@ -52,7 +52,7 @@ function PartyBox({ party }) {
         )}
       </InfoRow>
       {party.phone && (
-        <InfoRow label="التليفون">
+        <InfoRow label="الهاتف">
           <bdi dir="ltr">{party.phone}</bdi>
         </InfoRow>
       )}

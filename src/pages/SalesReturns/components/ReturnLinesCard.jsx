@@ -90,7 +90,7 @@ function ReturnLinesCard({ ret, primaryUnits, defaultSymbol, errorLineIndex }) {
     { key: "quantity", label: "الكمية", render: renderQuantity },
     {
       key: "unitPrice",
-      label: "سعر الوحدة",
+      label: "سعر البيع",
       render: (line) => {
         const sub = renderPriceSub(line);
         return (

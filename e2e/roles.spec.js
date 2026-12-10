@@ -19,6 +19,7 @@ import {
   API_DOWN_MESSAGE,
 } from "./helpers";
 import { CORS } from "./permission-fixtures";
+import { formatCount } from "../src/utils/format.js";
 import { openAllSidebarGroups } from "./session-helpers";
 
 function rowWith(page, text) {
@@ -119,7 +120,7 @@ test.describe("with backend", () => {
     await expect(page.getByRole("alert").filter({ hasText: "تم حفظ الدور" })).toBeVisible();
     const cells = rowWith(page, name).getByRole("cell");
     await expectStackedCell(cells.nth(0), name, "دور للاختبار الآلي");
-    await expect(cells.nth(1)).toHaveText(`${expected.length} صلاحية`);
+    await expect(cells.nth(1)).toHaveText(formatCount(expected.length, "صلاحية", "صلاحيات"));
     await expect(cells.nth(2)).toHaveText("0");
   });
 
@@ -244,7 +245,7 @@ test.describe("mocked API", () => {
 
     const remove = page.getByRole("button", { name: `حذف ${BUSY_ROLE.name}` });
     await expect(remove).toBeDisabled();
-    await expect(remove).toHaveAttribute("title", "الدور ده عليه 3 مستخدم: انقلهم لدور تاني الأول");
+    await expect(remove).toHaveAttribute("title", "الدور ده عليه 3 مستخدمين: انقلهم لدور تاني الأول");
     await expect(page.getByRole("button", { name: `تعديل ${BUSY_ROLE.name}` })).toBeEnabled();
     await expect(rowWith(page, BUSY_ROLE.name).getByRole("cell").nth(2)).toHaveText("3");
   });

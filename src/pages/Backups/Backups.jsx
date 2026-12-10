@@ -18,7 +18,7 @@ import BackupsTable from "./components/BackupsTable";
 import { getBackupErrorMessage } from "./backupTexts";
 import { createBackup, getBackups, getSystemStatus } from "./backupsApi";
 
-const SUBTITLE = "السيستم بياخد نسخة من قاعدة البيانات لوحده كل يوم، ويحتفظ بآخر 30 يوم + أول نسخة من كل شهر لمدة سنة";
+const SUBTITLE = "البرنامج بياخد نسخة من بيانات البرنامج لوحده كل يوم، ويحتفظ بآخر 30 يوم + أول نسخة من كل شهر لمدة سنة";
 const WARNING_TEXT = "آخر نسخة احتياطية قديمة (أكتر من يومين) أو فشلت: اعمل نسخة دلوقتي وراجع الفولدر";
 const COPY_FAILED_TEXT = "بس النسخة التانية فشلت، راجع فولدر النسخة التانية";
 
@@ -67,7 +67,7 @@ function Backups() {
           <BackupsTable backups={backups} hasCopyDir={Boolean(status.backupCopyDir)} />
         </SectionCard>
         <p className="text-sm text-slate-500">
-          استرجاع نسخة مش من هنا: بيعمله الفني بالسكريبت (بيستبدل قاعدة البيانات كلها)
+          استرجاع نسخة مش من هنا: بيعمله الفني بالسكريبت (بيستبدل بيانات البرنامج كلها)
         </p>
       </>
     );

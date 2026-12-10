@@ -81,7 +81,7 @@ function PurchaseQuotations() {
     return (
       <Button to="/purchase-quotations/new">
         <Plus size={18} />
-        عرض سعر جديد
+        عرض سعر شراء جديد
       </Button>
     );
   }
@@ -167,7 +167,7 @@ function PurchaseQuotations() {
     <div>
       <PageHeader
         title="عروض أسعار الشراء"
-        subtitle="عروض الأسعار التي يرسلها الموردون — لا تؤثر على المخزون أو الحسابات"
+        subtitle="عروض الأسعار التي نرسلها للموردين ونسجل فيها أسعارهم — لا تؤثر على المخزون أو الحسابات"
         action={renderNewButton()}
       />
       {successMessage && (

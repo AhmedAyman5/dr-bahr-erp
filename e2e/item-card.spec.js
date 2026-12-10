@@ -429,7 +429,7 @@ test.describe("mocked API", () => {
   test("the balance does not match the last movement → amber Alert", async ({ page }) => {
     await openCard(page, card("50", "10", [movement("OPENING", "40", "10", "400", "40", "10")]));
 
-    const alert = page.getByRole("alert").filter({ hasText: "الرصيد لا يطابق آخر حركة، أبلغ الدعم الفني" });
+    const alert = page.getByRole("alert").filter({ hasText: "الرصيد لا يطابق آخر حركة، بلّغ الدعم الفني" });
     await expect(alert).toBeVisible();
     await expect(alert).toHaveClass(/amber/);
     await expect(bodyRows(page)).toHaveCount(1);

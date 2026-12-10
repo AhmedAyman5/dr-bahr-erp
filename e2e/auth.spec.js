@@ -2,7 +2,7 @@
 import { test, expect, setFakeSession, getStoredToken, FAKE_USER } from "./helpers";
 import { mockOtherApi } from "./permission-fixtures";
 
-const APP_TITLE = "د. بحر - نظام إدارة الموارد";
+const APP_TITLE = "د. بحر - برنامج إدارة الموارد";
 
 // Opens the logout dialog from the Header and confirms it.
 async function logoutWithConfirm(page) {

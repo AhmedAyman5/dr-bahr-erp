@@ -15,7 +15,7 @@ export function timeAgoText(iso, now = Date.now()) {
 
 // 409 INVALID_STATUS means "a backup is already running" HERE ONLY (on documents it means a wrong status), so the
 // text lives in this page. BACKUP_FAILED (500) and the rest → getErrorMessage (utils/errorTexts.js).
-export const BACKUP_RUNNING_TEXT = "فيه نسخة احتياطية شغالة دلوقتي، استنى لما تخلص";
+const BACKUP_RUNNING_TEXT = "فيه نسخة احتياطية شغالة دلوقتي، استنى لما تخلص";
 
 export function getBackupErrorMessage(error) {
   if (error?.response?.data?.code === "INVALID_STATUS") return BACKUP_RUNNING_TEXT;

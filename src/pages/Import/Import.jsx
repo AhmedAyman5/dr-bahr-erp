@@ -10,6 +10,7 @@ import useLoadData from "../../hooks/useLoadData";
 import useSessionUser from "../../hooks/useSessionUser";
 import { scopedWarehouses } from "../../utils/branchScope";
 import { getErrorMessage } from "../../utils/errors";
+import { formatCount } from "../../utils/format";
 import { getBranches, getInventories, previewImport, runImport } from "./importApi";
 import {
   NO_WAREHOUSE_TEXT,
@@ -188,7 +189,7 @@ function Import() {
       <ConfirmDialog
         open={confirmOpen}
         title="استيراد"
-        message={`هيتم إضافة ${preview?.valid ?? 0} صف. العملية بتتعمل مرة واحدة: يا كله يتسجل يا ولا حاجة.`}
+        message={`هيتم إضافة ${formatCount(preview?.valid ?? 0, "صف", "صفوف")}. العملية بتتعمل مرة واحدة: يا كله يتسجل يا ولا حاجة.`}
         confirmLabel="استيراد"
         confirmVariant="primary"
         onConfirm={handleImport}

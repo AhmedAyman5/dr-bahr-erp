@@ -11,7 +11,7 @@
 // mismatch that stays for the whole timeout is real (a backend bug). The screen checks compare the screen with the
 // page's own answer, so they never race.
 import { test, expect, setSession, isApiUp, apiLogin, API_URL, API_DOWN_MESSAGE } from "./helpers";
-import { formatMoney, formatNumber } from "../src/utils/format.js";
+import { formatCount, formatMoney, formatNumber } from "../src/utils/format.js";
 import { monthStartDay, todayDay } from "../src/utils/dates.js";
 
 const TODAY = todayDay();
@@ -90,7 +90,7 @@ test.describe("with backend: the reports agree, the screens show the server's nu
 
     // The screen (a period from 2000 to today: every document so far) = its own answer, total row + summary.
     await page.goto("/reports/sales");
-    await expect(page.getByRole("heading", { level: 1, name: "تقرير المبيعات والأرباح" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "تقرير المبيعات" })).toBeVisible();
     const answer = pageAnswer(page, "/reports/sales", { dateFrom: "2000-01-01", dateTo: TODAY });
     await page.getByLabel("من تاريخ").fill("01/01/2000");
     const data = await answer;
@@ -261,7 +261,7 @@ test.describe("with backend: the reports agree, the screens show the server's nu
     const regions = (name) => main(page).getByRole("region", { name, exact: true });
 
     await expect(regions("مبيعات النهارده").locator(".text-2xl")).toHaveText(formatMoney(dashboard.today.netSales));
-    await expect(regions("مبيعات النهارده")).toContainText(`${formatNumber(dashboard.today.invoicesCount)} فاتورة`);
+    await expect(regions("مبيعات النهارده")).toContainText(formatCount(dashboard.today.invoicesCount, "فاتورة", "فواتير"));
     await expect(regions("مبيعات الشهر").locator(".text-2xl")).toHaveText(formatMoney(dashboard.month.netSales));
     await expect(regions("مجمل الربح").locator(".text-2xl")).toHaveText(formatMoney(dashboard.profit.today.grossProfit));
     await expect(regions("الخزن").locator(".text-2xl")).toHaveText(formatMoney(dashboard.money.cashTotal));
@@ -274,7 +274,7 @@ test.describe("with backend: the reports agree, the screens show the server's nu
 
     const low = regions("حد الطلب");
     if (dashboard.lowStock.count > 0) {
-      await expect(low.getByText(`${formatNumber(dashboard.lowStock.count)} صنف وصل لحد الطلب`)).toBeVisible();
+      await expect(low.getByText(formatCount(dashboard.lowStock.count, "صنف وصل لحد الطلب", "أصناف وصلت لحد الطلب"))).toBeVisible();
       await expect(low.getByRole("row")).toHaveCount(dashboard.lowStock.items.length + 1);
     }
     const top = regions("أكتر الأصناف مبيعًا في الشهر");

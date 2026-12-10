@@ -27,7 +27,7 @@ import { formatNumber, formatQuantity } from "./format";
 import { validateMoney } from "./money";
 
 export const LINE_NOTES_MAX = 250;
-export const PERCENT_RANGE_ERROR = "النسبة يجب أن تكون بين 0 و 100";
+const PERCENT_RANGE_ERROR = "النسبة يجب أن تكون بين 0 و 100";
 
 // Quantities, prices and line discount amounts: Decimal(18,4). Percents: max 2 decimals.
 const DECIMALS_4 = { maxDecimals: 4 };

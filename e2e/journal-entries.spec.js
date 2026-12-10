@@ -228,7 +228,7 @@ test.describe("with backend", () => {
 
     // Edit: another description + an amount on both sides; the FULL lines are sent.
     await page.getByRole("link", { name: "تعديل" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(`تعديل القيد ${code}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(`تعديل القيد اليدوي ${code}`);
     await expect(totalsBar(page)).toContainText("متوازن ✓");
     await descriptionInput(page).fill(`${description} معدل`);
     await amountInput(page, "مدين", 1).fill("250");

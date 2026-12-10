@@ -23,7 +23,7 @@ import { NOTES_MAX, REASON_CHIPS, REASON_MAX } from "../returnForm";
 
 const KINDS = [
   { value: "linked", label: "من فاتورة شراء", hint: "الأسعار والخصم والضريبة من الفاتورة — موصى به" },
-  { value: "free", label: "بدون فاتورة", hint: "لبضاعة لا توجد فاتورتها في النظام" },
+  { value: "free", label: "بدون فاتورة", hint: "لبضاعة لا توجد فاتورتها في البرنامج" },
 ];
 
 // A read-only header value (not in a <dl>): the fixed invoice of a linked return.

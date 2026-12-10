@@ -106,7 +106,7 @@ function OpenCountModal({ warehouseOptions, onClose, onOpened, onRefreshLists })
     >
       <form id={FORM_ID} onSubmit={handleSubmit} noValidate className="space-y-4">
         <p className="rounded-lg bg-slate-50 px-3 py-2 text-sm text-slate-600">
-          سيتم إنشاء ورقة جرد فيها كل أصناف المخزن وكمياتها الحالية في السيستم. لا يتغير أي رصيد حتى الترحيل.
+          سيتم إنشاء ورقة جرد فيها كل أصناف المخزن وكمياتها الحالية في البرنامج. لا يتغير أي رصيد حتى الترحيل.
         </p>
         {noBranch && <Alert type="warning">{NO_BRANCH_TEXT}</Alert>}
         {formError && <Alert type="error">{formError}</Alert>}

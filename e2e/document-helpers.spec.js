@@ -1,6 +1,6 @@
 // Unit checks of the plain helpers the document pages share: utils/documents.js (header discount, discount / tax
 // checks, dropdown options, default currency, warehouses of a branch), utils/documentLines.js clearChangedLineMarks
-// and the line unit helpers, and the small helpers toDay / formatMoney4 / isNotFoundError.
+// and the line unit helpers, and the small helpers toDay / formatMoney4 / formatCount / isNotFoundError.
 // Plain functions: they run in Node, without a browser page. The pages that use them are tested in their own specs.
 import { test, expect } from "@playwright/test";
 import { toDay } from "../src/utils/dates.js";
@@ -15,7 +15,7 @@ import {
   withMissing,
 } from "../src/utils/documents.js";
 import { isNotFoundError } from "../src/utils/errors.js";
-import { formatMoney4 } from "../src/utils/format.js";
+import { formatCount, formatMoney4 } from "../src/utils/format.js";
 
 test.describe("small helpers", () => {
   test("toDay: an API day → YYYY-MM-DD, empty → empty", () => {
@@ -30,6 +30,17 @@ test.describe("small helpers", () => {
     expect(formatMoney4("12.3456")).toBe("12.3456");
     expect(formatMoney4("12.34567")).toBe("12.3457");
     expect(formatMoney4("")).toBe("-");
+  });
+
+  test("formatCount: the plural for 3–10, the singular for any other number", () => {
+    expect(formatCount(3, "صنف", "أصناف")).toBe("3 أصناف");
+    expect(formatCount(10, "صلاحية", "صلاحيات")).toBe("10 صلاحيات");
+    expect(formatCount(11, "صنف", "أصناف")).toBe("11 صنف");
+    expect(formatCount(38, "صلاحية", "صلاحيات")).toBe("38 صلاحية");
+    expect(formatCount(1, "صف", "صفوف")).toBe("1 صف");
+    expect(formatCount(2, "صف", "صفوف")).toBe("2 صف");
+    expect(formatCount(0, "صف", "صفوف")).toBe("0 صف");
+    expect(formatCount(1500, "صنف", "أصناف")).toBe("1,500 صنف");
   });
 
   test("isNotFoundError: only a 404 answer", () => {

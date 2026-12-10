@@ -59,12 +59,12 @@ function JournalEntryForm() {
     isEdit && ready && entry ? (
       <span className="inline-flex flex-wrap items-center gap-3">
         <span>
-          تعديل القيد <span dir="ltr">{entry.code}</span>
+          تعديل القيد اليدوي <span dir="ltr">{entry.code}</span>
         </span>
         <StatusBadge status={entry.status} />
       </span>
     ) : isEdit ? (
-      "تعديل القيد"
+      "تعديل القيد اليدوي"
     ) : (
       "قيد يدوي جديد"
     );

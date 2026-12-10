@@ -1,4 +1,4 @@
-// The "تصدير Excel" state of one report screen (used by pages/StockReports (each tab) and pages/TradeReports):
+// The "تصدير Excel" state of one report screen (every Week 6 report with Excel + the trial balance):
 // exporting (the button's spinner) + the Arabic error (shown by components/reports/ReportFrame ReportBar).
 // Usage: const exporter = useReportExport();  exporter.run({ fileName, title, lines, columns, rows });
 //        (the options of utils/excelExport.js exportToExcel)

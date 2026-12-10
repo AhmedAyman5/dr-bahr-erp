@@ -37,6 +37,6 @@ export function entryMatches(entry, glossary, search) {
 
 // The page link of a card ("افتح الصفحة"): the first path without a record id (":id") the user may open, or null
 // (a statement needs a record: no link).
-export function pageLinkOf(page, user) {
+function pageLinkOf(page, user) {
   return page.paths.find((path) => !path.includes(":id") && canOpenPage(user, path)) ?? null;
 }

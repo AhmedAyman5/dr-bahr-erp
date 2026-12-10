@@ -142,7 +142,7 @@ test("الجرد and الفروع: the «?» opens their own help (المخزو�
   const countDialog = page.getByRole("dialog", { name: "شرح: الجرد" });
   await expect(countDialog).toBeVisible();
   await expect(countDialog.getByText(STOCK_HELP["stock-counts"].oneLine)).toBeVisible();
-  await expect(countDialog.getByRole("term").filter({ hasText: "الكمية في السيستم" })).toBeVisible();
+  await expect(countDialog.getByRole("term").filter({ hasText: "الكمية في البرنامج" })).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
 

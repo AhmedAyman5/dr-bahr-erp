@@ -12,7 +12,7 @@ import useReport from "../../../hooks/useReport";
 import useReportExport from "../../../hooks/useReportExport";
 import useSessionUser from "../../../hooks/useSessionUser";
 import { canOpenPage } from "../../../routes/pagePermissions";
-import { formatNumber, formatQuantity } from "../../../utils/format";
+import { formatCount, formatQuantity } from "../../../utils/format";
 import { hasReport, isReportReady } from "../../../utils/reports";
 import { reorderLines } from "../reportFilters";
 import { REORDER_EXCEL_COLUMNS } from "../stockReportRows";
@@ -61,10 +61,13 @@ function ReorderTab({ lists, filters, onChange, onClear, noBranch, onFilterNotFo
   }
 
   function renderSummary() {
-    const count = report.data.count;
+    // A product short in 2 warehouses = 2 rows but 1 صنف: count the DISTINCT products (the server's count = rows).
+    const count = new Set(report.data.rows.map((row) => row.productId)).size;
     return (
       <div>
-        <p className={count > 0 ? "font-semibold text-amber-700" : ""}>{formatNumber(count)} صنف محتاج يتطلب</p>
+        <p className={count > 0 ? "font-semibold text-amber-700" : ""}>
+          {formatCount(count, "صنف محتاج يتطلب", "أصناف محتاجة تتطلب")}
+        </p>
         <p className="mt-0.5 text-xs text-slate-500">حد الطلب بيتظبط من شاشة الأصناف، وهو نفس الرقم لكل المخازن</p>
       </div>
     );

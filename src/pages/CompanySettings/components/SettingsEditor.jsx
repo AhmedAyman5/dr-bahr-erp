@@ -128,8 +128,8 @@ function SettingsEditor({ settings: loadedSettings, lastChangedBy = "", savedBy 
           <Input label="اسم الشركة" required autoFocus {...fieldProps("companyName")} />
           <Input label="الاسم بالإنجليزي" dir="ltr" {...fieldProps("companyNameEn")} />
           <Input label="العنوان" className="sm:col-span-2" {...fieldProps("address")} />
-          <Input label="التليفون" dir="ltr" inputMode="tel" {...fieldProps("phone")} />
-          <Input label="الإيميل" dir="ltr" type="email" {...fieldProps("email")} />
+          <Input label="الهاتف" dir="ltr" inputMode="tel" {...fieldProps("phone")} />
+          <Input label="البريد الإلكتروني" dir="ltr" type="email" {...fieldProps("email")} />
         </div>
       </SectionCard>
 

@@ -147,11 +147,6 @@ export function getHelpId(pathname) {
   return getHelpPage(pathname)?.id ?? null;
 }
 
-// The groups that have at least one entry, without repeats.
-export function helpGroups() {
-  return [...new Set(HELP_PAGES.map((page) => page.group))];
-}
-
 // → { entries: { [id]: entry }, glossary } of one group (the first call downloads its file).
 export async function loadHelpGroup(group) {
   const module = await GROUP_LOADERS[group]();

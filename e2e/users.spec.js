@@ -135,7 +135,7 @@ test.describe("with backend", () => {
 
     await expect(page).toHaveURL(/\/users$/);
     await expect(page.getByRole("heading", { name: "المستخدمين" })).toBeVisible();
-    await expect(page.getByText("حسابات الدخول على النظام وأدوارها")).toBeVisible();
+    await expect(page.getByText("حسابات الدخول على البرنامج وأدوارها")).toBeVisible();
     await expect(page.getByText("جارٍ تحميل المستخدمين...")).toBeHidden();
     await expect(rowWith(page, admin.username).first()).toBeVisible();
   });
@@ -700,7 +700,7 @@ test.describe("with backend", () => {
     await page.getByRole("button", { name: `حذف ${user.username}` }).click();
     const dialog = page.getByRole("dialog", { name: "حذف المستخدم" });
     await expect(dialog).toContainText(
-      `هل أنت متأكد من حذف المستخدم "${user.username}"؟ لن يتمكن من الدخول على النظام بعد الحذف.`,
+      `هل أنت متأكد من حذف المستخدم "${user.username}"؟ لن يتمكن من الدخول على البرنامج بعد الحذف.`,
     );
     await dialog.getByRole("button", { name: "إلغاء" }).click();
     await expect(dialog).toBeHidden();

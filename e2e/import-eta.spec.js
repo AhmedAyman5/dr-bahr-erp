@@ -95,7 +95,7 @@ test.describe("import from Excel", () => {
     await page.getByRole("combobox", { name: /^المخزن/ }).selectOption("w1");
     await page.locator("#import-file").setInputFiles({ ...XLSX, name: "stock.xlsx" });
     await previewButton(page).click();
-    await expect(page.getByText("3 صف · 3 سليم · 0 فيهم أخطاء")).toBeVisible();
+    await expect(page.getByText("3 صفوف · 3 سليم · 0 فيهم أخطاء")).toBeVisible();
     expect(calls).toHaveLength(1);
     expect(calls[0].dryRun).toBe(true);
     expect(calls[0].contentType).toMatch(/^multipart\/form-data; boundary=/);
@@ -115,7 +115,7 @@ test.describe("import from Excel", () => {
     await page.locator("#import-file").setInputFiles(XLSX);
     await expect(importButton(page)).toBeDisabled();
     await previewButton(page).click();
-    await expect(page.getByText("3 صف · 2 سليم · 1 فيهم أخطاء")).toBeVisible();
+    await expect(page.getByText("3 صفوف · 2 سليم · 1 فيهم أخطاء")).toBeVisible();
     const errorRow = page.getByTestId("import-errors").getByRole("row").nth(1);
     await expect(errorRow).toContainText("3");
     await expect(errorRow).toContainText("المجموعة");
@@ -125,20 +125,20 @@ test.describe("import from Excel", () => {
 
     previewAnswer = OK_PREVIEW;
     await previewButton(page).click();
-    await expect(page.getByText("3 صف · 3 سليم · 0 فيهم أخطاء")).toBeVisible();
+    await expect(page.getByText("3 صفوف · 3 سليم · 0 فيهم أخطاء")).toBeVisible();
     await expect(importButton(page)).toBeEnabled();
 
     // Another type: the preview is no longer about it.
     await page.getByRole("radio", { name: /^العملاء/ }).check();
     await expect(importButton(page)).toBeDisabled();
-    await expect(page.getByText("3 صف · 3 سليم")).toHaveCount(0);
+    await expect(page.getByText("3 صفوف · 3 سليم")).toHaveCount(0);
     await page.getByRole("radio", { name: /^الأصناف/ }).check();
     await previewButton(page).click();
     await importButton(page).click();
     const dialog = page.getByRole("dialog");
-    await expect(dialog).toContainText("هيتم إضافة 3 صف. العملية بتتعمل مرة واحدة: يا كله يتسجل يا ولا حاجة.");
+    await expect(dialog).toContainText("هيتم إضافة 3 صفوف. العملية بتتعمل مرة واحدة: يا كله يتسجل يا ولا حاجة.");
     await dialog.getByRole("button", { name: "استيراد" }).click();
-    await expect(page.getByText("تم استيراد 3 صف")).toBeVisible();
+    await expect(page.getByText("تم استيراد 3 صفوف")).toBeVisible();
     await expect(page.getByRole("link", { name: "عرض الأصناف" })).toHaveAttribute("href", "/products");
     expect(calls.map((call) => call.dryRun)).toEqual([true, true, true, false]);
     await expect(importButton(page)).toBeDisabled(); // the file + preview were reset

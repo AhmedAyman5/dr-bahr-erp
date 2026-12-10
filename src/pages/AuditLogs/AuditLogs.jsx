@@ -181,7 +181,7 @@ function AuditLogs() {
 
   return (
     <div>
-      <PageHeader title="سجل العمليات" subtitle="كل عملية اتعملت في النظام: مين عملها، وإمتى، وإيه اللي اتغير — الأحدث أولاً" />
+      <PageHeader title="سجل العمليات" subtitle="كل عملية اتعملت في البرنامج: مين عملها، وإمتى، وإيه اللي اتغير — الأحدث أولاً" />
       {renderContent()}
       {lineToShow && (
         <AuditDetailsModal

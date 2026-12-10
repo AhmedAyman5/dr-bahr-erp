@@ -428,7 +428,7 @@ test.describe("with backend", () => {
       taxPercent: 14,
     });
     await page.goto(`/purchase-quotations/${quotation.id}/edit`);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(`تعديل عرض السعر ${quotation.code}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(`تعديل عرض سعر الشراء ${quotation.code}`);
     await expect(page.getByLabel("نسبة الخصم %")).toHaveValue("10");
     const line = lineFields(page, 1);
     await expect(line.unit).toHaveValue(carton.id);
@@ -803,11 +803,11 @@ test.describe("mocked API", () => {
     await mockLists(page);
   });
 
-  test("empty list: لا توجد عروض أسعار بعد + عرض سعر جديد", async ({ page }) => {
+  test("empty list: لا توجد عروض أسعار بعد + عرض سعر شراء جديد", async ({ page }) => {
     await page.route(`${API_URL}/purchase-quotations?*`, (route) => route.fulfill(ok(page1([]))));
     await page.goto("/purchase-quotations");
     await expect(page.getByText("لا توجد عروض أسعار بعد")).toBeVisible();
-    await expect(page.getByRole("main").getByRole("link", { name: "عرض سعر جديد" })).toHaveCount(2);
+    await expect(page.getByRole("main").getByRole("link", { name: "عرض سعر شراء جديد" })).toHaveCount(2);
   });
 
   test.describe("list error", () => {

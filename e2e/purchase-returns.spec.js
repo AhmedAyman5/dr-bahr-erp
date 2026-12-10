@@ -463,12 +463,12 @@ test.describe("with backend", () => {
     // The permanent supplier may have other POSTED test invoices: the picker counts this test's only.
     await showOnlyOwnDocuments(page, "/purchase-invoices", tagText());
     await page.goto("/purchase-returns");
-    await page.getByRole("link", { name: "مرتجع جديد" }).first().click();
+    await page.getByRole("link", { name: "مرتجع شراء جديد" }).first().click();
     await expect(page.getByRole("heading", { name: "مرتجع شراء جديد" })).toBeVisible();
     // Two kinds; من فاتورة شراء is the default.
     await expect(page.getByRole("radio", { name: /من فاتورة شراء/ })).toBeChecked();
     await expect(page.getByText("الأسعار والخصم والضريبة من الفاتورة — موصى به")).toBeVisible();
-    await expect(page.getByText("لبضاعة لا توجد فاتورتها في النظام")).toBeVisible();
+    await expect(page.getByText("لبضاعة لا توجد فاتورتها في البرنامج")).toBeVisible();
     await expect(page.getByText("اختر فاتورة الشراء لعرض بنودها")).toBeVisible();
     await expect(page.getByText("تظهر أحدث 100 فاتورة مُرحّلة؛ اختر المورد لتضييق القائمة")).toBeVisible();
 
@@ -1141,12 +1141,12 @@ test.describe("mocked API", () => {
     await setFakeSession(page);
   });
 
-  test("empty list: لا توجد مرتجعات شراء بعد + مرتجع جديد", async ({ page }) => {
+  test("empty list: لا توجد مرتجعات شراء بعد + مرتجع شراء جديد", async ({ page }) => {
     await mockListApi(page, (route) => route.fulfill(ok(page1([]))));
     await page.goto("/purchase-returns");
     const empty = page.getByText("لا توجد مرتجعات شراء بعد");
     await expect(empty).toBeVisible();
-    await expect(page.getByRole("link", { name: "مرتجع جديد" })).toHaveCount(2);
+    await expect(page.getByRole("link", { name: "مرتجع شراء جديد" })).toHaveCount(2);
   });
 
   test.describe("list error", () => {

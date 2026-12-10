@@ -326,7 +326,7 @@ test.describe("with backend", () => {
     await setStatus(request, quotation.id, "SENT");
 
     await page.goto(`/sales-quotations/${quotation.id}/edit`);
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(`تعديل عرض السعر ${quotation.code}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(`تعديل عرض سعر البيع ${quotation.code}`);
     await expect(page.getByRole("heading", { level: 1 })).toContainText("مُرسل");
     // Saved lines keep their price (no suggestion over them).
     await expect(lineFields(page, 1).price).toHaveValue("216");

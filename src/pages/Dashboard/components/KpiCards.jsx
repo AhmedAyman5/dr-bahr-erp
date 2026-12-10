@@ -2,7 +2,7 @@
 // · الخزن (ONLY when it has "money": reports.daily). A card the answer has no key for is NOT drawn (never a "0").
 // Every amount is the server's string; sales are before tax (the small "قبل الضريبة" note).
 import { dayToText } from "../../../utils/dates";
-import { formatMoney, formatNumber } from "../../../utils/format";
+import { formatCount, formatMoney } from "../../../utils/format";
 import { dayWord, isNonZero, shortDay } from "../dashboardRows";
 
 function Money({ value }) {
@@ -36,7 +36,7 @@ function KpiCards({ data, today }) {
       <KpiCard title={`مبيعات ${day}`} amount={data.today.netSales}>
         <p>قبل الضريبة</p>
         <p>
-          {formatNumber(data.today.invoicesCount)} فاتورة · بالضريبة <Money value={data.today.totalWithTax} />
+          {formatCount(data.today.invoicesCount, "فاتورة", "فواتير")} · بالضريبة <Money value={data.today.totalWithTax} />
         </p>
         {isNonZero(data.today.returnsAmount) && (
           <p>

@@ -1,4 +1,4 @@
-// تقرير المبيعات والأرباح (/reports/sales, reports.sales) and تقرير المشتريات (/reports/purchases,
+// تقرير المبيعات (/reports/sales, reports.sales) and تقرير المشتريات (/reports/purchases,
 // reports.purchases): ONE component, the kind from the route (keyed: switching starts fresh), its texts / keys in
 // tradeReportKinds.js. Docs: ../backend/doc/week6/reports.txt sections 2) and 3), FRONTEND_WEEK6_READ_FIRST PART 3,
 // week6flow 7.1, 8, 11.5, 11.6.
@@ -23,7 +23,7 @@ import useReportExport from "../../hooks/useReportExport";
 import useSessionUser from "../../hooks/useSessionUser";
 import { isScopedWithoutBranch } from "../../utils/branchScope";
 import { monthEndDay } from "../../utils/dates";
-import { formatMoney, formatNumber } from "../../utils/format";
+import { formatCount, formatMoney } from "../../utils/format";
 import { canViewCost, hasPermission } from "../../utils/permissions";
 import { hasReport, isReportReady } from "../../utils/reports";
 import TradeReportFilters from "./components/TradeReportFilters";
@@ -122,7 +122,7 @@ function TradeReport({ kind: kindId }) {
     const { rows, totals } = report.data;
     return (
       <span className="flex flex-wrap gap-x-6 gap-y-1">
-        <span>{formatNumber(rows.length)} صف</span>
+        <span>{formatCount(rows.length, "صف", "صفوف")}</span>
         <span className="font-bold text-slate-900">
           {kind.netLabel} <span dir="ltr">{formatMoney(totals[kind.netKey])}</span>
         </span>

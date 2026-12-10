@@ -1,4 +1,5 @@
-// Ready-made periods for a report's من / إلى (used by pages/FinancialStatements/IncomeStatement and pages/VatReport):
+// Ready-made periods for a report's من / إلى (pages/FinancialStatements/IncomeStatement, pages/VatReport and
+// pages/TradeReports):
 // "الشهر ده" (its 1st → today) · "الشهر اللي فات" (its 1st → its last day) · "من أول السنة" (1 January → today).
 // A click sets both dates at once (range.set: fresh inputs + the report loads); the button that matches the current
 // range looks pressed (aria-pressed). Hidden in print.

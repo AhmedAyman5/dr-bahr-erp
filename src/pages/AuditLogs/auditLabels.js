@@ -18,7 +18,7 @@ export const AUDIT_ACTIONS = [
 export const AUDIT_ENTITY_TYPES = [
   { value: "Branch", label: "فرع" },
   { value: "Inventory", label: "مخزن" },
-  { value: "Categories", label: "مجموعة أصناف" },
+  { value: "Categories", label: "تصنيف" },
   { value: "ItemUnit", label: "وحدة" },
   { value: "Currency", label: "عملة" },
   { value: "Product", label: "صنف" },

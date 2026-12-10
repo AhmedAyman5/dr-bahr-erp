@@ -13,13 +13,13 @@
 import { dayToText } from "./dates";
 import { PAYMENT_TYPES, getLabel } from "./labels";
 
-export const DRAFT_STAMP = "مسودة — غير معتمدة";
-export const CANCELLED_STAMP = "ملغاة";
-export const QUOTATION_DISCLAIMER = "عرض سعر — ليس فاتورة ضريبية";
+const DRAFT_STAMP = "مسودة — غير معتمدة";
+const CANCELLED_STAMP = "ملغاة";
+const QUOTATION_DISCLAIMER = "عرض سعر — ليس فاتورة ضريبية";
 const QUOTATION_FOOTER = "الأسعار سارية حتى تاريخ الصلاحية المذكور";
 
 // An invoice / return / voucher status → its stamp (POSTED: none).
-export function getPrintStamp(status) {
+function getPrintStamp(status) {
   if (status === "DRAFT") return DRAFT_STAMP;
   if (status === "CANCELLED") return CANCELLED_STAMP;
   return null;

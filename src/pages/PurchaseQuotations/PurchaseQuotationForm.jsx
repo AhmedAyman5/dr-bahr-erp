@@ -69,11 +69,11 @@ function PurchaseQuotationForm() {
   const title =
     isEdit && ready && quotation ? (
       <span className="inline-flex flex-wrap items-center gap-3">
-        تعديل عرض السعر {quotation.code}
+        تعديل عرض سعر الشراء {quotation.code}
         <StatusBadge status={quotation.status} />
       </span>
     ) : isEdit ? (
-      "تعديل عرض السعر"
+      "تعديل عرض سعر الشراء"
     ) : (
       "عرض سعر شراء جديد"
     );

@@ -81,7 +81,7 @@ function SalesQuotations() {
     return (
       <Button to="/sales-quotations/new">
         <Plus size={18} />
-        عرض سعر جديد
+        عرض سعر بيع جديد
       </Button>
     );
   }

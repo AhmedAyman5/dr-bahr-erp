@@ -22,7 +22,7 @@ export const FONT_SIZES = [
   { value: "large", label: "كبير", rootSize: "112.5%" },
 ];
 
-export const DEFAULT_FONT_SIZE = "medium";
+const DEFAULT_FONT_SIZE = "medium";
 
 function findFontSize(value) {
   return FONT_SIZES.find((size) => size.value === value);

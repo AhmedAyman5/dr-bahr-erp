@@ -1,5 +1,5 @@
 // The result of a POSTED count (read only): one row per line, in the server's order.
-//   # · الصنف · الكمية في السيستم (وقت الفتح) · الكمية الفعلية ("لم يُعد") · الفرق (the server's, against the balance
+//   # · الصنف · الكمية في البرنامج (وقت الفتح) · الكمية الفعلية ("لم يُعد") · الفرق (the server's, against the balance
 //   at posting) · تكلفة القطعة (the average at posting) · كارت الصنف (counted lines only: they have an ADJUSTMENT)
 // Same search + filter toolbar as the DRAFT sheet.
 // Props: count (the posted count), primaryUnits (Map productId → unit name), defaultSymbol (stock costs are in it).
@@ -51,7 +51,7 @@ function CountResultTable({ count, primaryUnits, defaultSymbol }) {
       key: "systemQuantity",
       label: (
         <span className="block">
-          الكمية في السيستم
+          الكمية في البرنامج
           <span className="block text-xs font-normal text-slate-500">وقت الفتح</span>
         </span>
       ),

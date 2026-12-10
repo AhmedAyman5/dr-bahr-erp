@@ -66,7 +66,7 @@ async function backupNow(page, calls) {
 test("the status card, the list and a good backup", async ({ page }) => {
   const calls = await openBackups(page, created(CREATED));
   const main = page.getByRole("main");
-  await expect(main.getByText("السيستم بياخد نسخة من قاعدة البيانات لوحده كل يوم")).toBeVisible();
+  await expect(main.getByText("البرنامج بياخد نسخة من بيانات البرنامج لوحده كل يوم")).toBeVisible();
   await expect(main.getByRole("alert")).toHaveCount(0); // backupWarning false
 
   const card = main.locator("section").filter({ hasText: "حالة النسخ الاحتياطي" });

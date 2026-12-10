@@ -1,4 +1,4 @@
-// Week 6 trade reports (/reports/sales = تقرير المبيعات والأرباح, /reports/purchases = تقرير المشتريات): ONE
+// Week 6 trade reports (/reports/sales = تقرير المبيعات, /reports/purchases = تقرير المشتريات): ONE
 // component, two routes. All mocked (no backend): fake sessions + report answers shaped like
 // ../backend/doc/week6/reports.txt sections 2) and 3). The mocked report echoes the groupBy it was asked for (like the
 // server's data.filters) and answers the rows of that grouping; a user without cost.view gets them WITHOUT totalCost /
@@ -8,7 +8,7 @@ import { test, expect, FAKE_USER, API_URL } from "./helpers";
 import { NO_PAGE_PERMISSION, openAllSidebarGroups } from "./session-helpers";
 import { CORS, SALES_USER, mockGet, openMocked } from "./permission-fixtures";
 import { BRANCH } from "./fake-records";
-import { monthStartDay, todayDay } from "../src/utils/dates.js";
+import { addDaysToDay, monthStartDay, todayDay } from "../src/utils/dates.js";
 
 const BRANCH_2 = { id: "b2", code: "branch-2", name: "فرع الإسكندرية" };
 const CATEGORIES = [{ id: "cat1", name: "أدوات العناية" }];
@@ -147,6 +147,8 @@ function fakeUser(id, permissions) {
 }
 
 const CURRENT_MONTH = { dateFrom: monthStartDay(todayDay()), dateTo: todayDay() };
+const LAST_MONTH_END = addDaysToDay(monthStartDay(todayDay()), -1);
+const LAST_MONTH = { dateFrom: monthStartDay(LAST_MONTH_END), dateTo: LAST_MONTH_END };
 
 test("system administrator: defaults (this month, by product), cost + total row, group by user, a month → its days, clear", async ({
   page,
@@ -155,7 +157,7 @@ test("system administrator: defaults (this month, by product), cost + total row,
   await openAllSidebarGroups(page);
   await openTradeReport(page, "/", FAKE_USER);
   await page.getByRole("navigation").getByRole("link", { name: "تقرير المبيعات" }).click();
-  await expect(page.getByRole("heading", { name: "تقرير المبيعات والأرباح" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "تقرير المبيعات" })).toBeVisible();
   const main = page.locator("main");
 
   // The first request: groupBy=product + the current month, nothing else.
@@ -273,6 +275,14 @@ test("purchases (admin): by supplier, 6 groupings without المستخدم, no c
   await page.getByLabel("المورد").click();
   await page.getByRole("option", { name: /النيل/ }).click();
   await expect.poll(() => requests.at(-1)?.params.supplierId).toBe("s1");
+
+  // The period buttons (like the income statement): "الشهر ده" = the default; another one fills من / إلى at once.
+  await expect(page.getByRole("button", { name: "الشهر ده" })).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: "الشهر اللي فات" }).click();
+  await expect
+    .poll(() => requests.at(-1))
+    .toEqual({ path: "/reports/purchases", params: { groupBy: "supplier", supplierId: "s1", ...LAST_MONTH } });
+  await expect(page.getByLabel("إلى تاريخ")).toHaveValue(LAST_MONTH.dateTo.split("-").reverse().join("/"));
   for (const request of requests) {
     expect(request.params).not.toHaveProperty("customerId");
     expect(request.params).not.toHaveProperty("userId");

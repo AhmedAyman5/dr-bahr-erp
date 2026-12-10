@@ -20,7 +20,7 @@ import { FiltersCard, ReportBar, ReportBody } from "../../components/reports/Rep
 import useDateRangeFilter from "../../hooks/useDateRangeFilter";
 import useReport from "../../hooks/useReport";
 import useReportExport from "../../hooks/useReportExport";
-import { formatDay, formatMoney, formatNumber } from "../../utils/format";
+import { formatCount, formatDay, formatMoney } from "../../utils/format";
 import { hasReport, isReportReady } from "../../utils/reports";
 import { getVatReport } from "./vatReportApi";
 import { TITLE, defaultPeriod, documentTypeLabel, excelSections, netVatMeaning, periodLine } from "./vatReportRows";
@@ -80,7 +80,7 @@ function VatReport() {
     const { netVat, documents } = report.data;
     return (
       <span className="flex flex-wrap gap-x-6 gap-y-1">
-        <span>{formatNumber(documents.length)} مستند</span>
+        <span>{formatCount(documents.length, "مستند", "مستندات")}</span>
         <span className="font-bold text-slate-900">
           صافي الضريبة <span dir="ltr">{formatMoney(netVat)}</span> — {netVatMeaning(netVat)}
         </span>

@@ -132,7 +132,7 @@ test("mocked failing answer: the red banner, the problem lists with links, the l
   );
   await page.goto("/integrity-check");
 
-  await expect(page.getByRole("alert").filter({ hasText: "يوجد 3 فحص به مشكلة — أبلغ مدير النظام بالتفاصيل" })).toBeVisible();
+  await expect(page.getByRole("alert").filter({ hasText: "يوجد 3 فحوصات بها مشكلة — بلّغ الدعم الفني بالتفاصيل" })).toBeVisible();
   await expect(page.locator("main section")).toHaveCount(6);
 
   const entries = card(page, "كل قيد متوازن");

@@ -1,5 +1,5 @@
 // The count sheet of a DRAFT (شاشة الجرد): one row per line, in the server's order (product code).
-//   # · الصنف · الكمية في السيستم (وقت فتح الجرد) · الكمية الفعلية (typed, in pieces) + "مطابق" · الفرق المبدئي
+//   # · الصنف · الكمية في البرنامج (وقت فتح الجرد) · الكمية الفعلية (typed, in pieces) + "مطابق" · الفرق المبدئي
 // The page owns the typed counts; this table shows them, the row errors and the sticky "حفظ العد" bar.
 // Keyboard (like a spreadsheet): Enter in a quantity → the next VISIBLE row's input (text selected; the last row →
 // the "حفظ العد" button), Shift+Enter → the previous one. Enter never saves: only the button does.
@@ -15,7 +15,7 @@ import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
 import EmptyState from "../../../components/ui/EmptyState";
 import StackedCell from "../../../components/ui/StackedCell";
-import { formatNumber, formatQuantity } from "../../../utils/format";
+import { formatCount, formatNumber, formatQuantity } from "../../../utils/format";
 import { DRAFT_FILTERS, filterLines, isLineDirty, previewDifference, validateCount } from "../countForm";
 import DifferenceText from "./DifferenceText";
 import SheetToolbar from "./SheetToolbar";
@@ -120,7 +120,7 @@ function CountSheet({
     },
     {
       key: "systemQuantity",
-      label: <HeaderWithHint label="الكمية في السيستم" hint="وقت فتح الجرد" />,
+      label: <HeaderWithHint label="الكمية في البرنامج" hint="وقت فتح الجرد" />,
       render: ({ line }) => (
         <span className="whitespace-nowrap">
           <span dir="ltr">{formatQuantity(line.systemQuantity)}</span> {unitName(line)}
@@ -151,7 +151,7 @@ function CountSheet({
           filters={DRAFT_FILTERS}
           shown={rows.length}
           total={lines.length}
-          hint={readOnly ? undefined : "اضغط Enter للانتقال إلى الصنف التالي"}
+          hint={readOnly ? undefined : "اضغط إدخال للانتقال إلى الصنف التالي"}
         />
         {rows.length === 0 ? (
           <EmptyState message="لا توجد أصناف تطابق البحث" />
@@ -173,7 +173,7 @@ function CountSheet({
             حفظ العد
           </Button>
           {dirtyCount > 0 ? (
-            <span className="text-sm font-medium text-amber-700">{formatNumber(dirtyCount)} تعديل غير محفوظ</span>
+            <span className="text-sm font-medium text-amber-700">{formatCount(dirtyCount, "تعديل غير محفوظ", "تعديلات غير محفوظة")}</span>
           ) : (
             <span className="text-sm text-slate-500">كل الكميات محفوظة</span>
           )}

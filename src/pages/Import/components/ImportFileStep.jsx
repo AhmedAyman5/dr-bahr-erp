@@ -5,6 +5,7 @@ import { Eye, FileSpreadsheet } from "lucide-react";
 import SectionCard from "../../../components/documents/SectionCard";
 import Alert from "../../../components/ui/Alert";
 import Button from "../../../components/ui/Button";
+import { formatCount } from "../../../utils/format";
 import { formatFileSize } from "../importTexts";
 import ImportErrorsTable from "./ImportErrorsTable";
 
@@ -13,7 +14,7 @@ function PreviewSummary({ preview }) {
   return (
     <div className="space-y-3">
       <Alert type={preview.ok ? "success" : "warning"}>
-        {preview.total} صف · {preview.valid} سليم · {withErrors} فيهم أخطاء
+        {formatCount(preview.total, "صف", "صفوف")} · {preview.valid} سليم · {withErrors} فيهم أخطاء
         {preview.ok ? " — الملف جاهز للاستيراد" : " — صلّح الأخطاء دي في الملف واعمل معاينة تاني"}
       </Alert>
       {!preview.ok && preview.errors.length > 0 && <ImportErrorsTable errors={preview.errors} />}

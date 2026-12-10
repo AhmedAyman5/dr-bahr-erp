@@ -11,7 +11,7 @@ import { filledLineIndexes, lineFromServer, newLine, validateLines } from "../..
 export const NOTES_MAX = 500;
 // Transfers that can still be edited / deleted (week3flow §6.4): only a draft.
 export const EDITABLE_STATUSES = ["DRAFT"];
-export const SAME_WAREHOUSE = "اختر مخزنًا مختلفًا عن المخزن المحوَّل منه";
+const SAME_WAREHOUSE = "اختر مخزنًا مختلفًا عن المخزن المحوَّل منه";
 
 // Server errors → the form (TransferEditor's handleSaveError):
 // a server line field → the field name of the line object (utils/documentLines.js);

@@ -11,7 +11,7 @@
 // permissionLabels = { "<key>": "<Arabic label>" } from GET /permissions, or null (the user lacks roles.manage):
 // then the keys themselves are shown (ltr).
 import { FIELD_AR } from "../../utils/errorTexts";
-import { formatDateTime, formatDay } from "../../utils/format";
+import { formatCount, formatDateTime, formatDay } from "../../utils/format";
 import { DOCUMENT_STATUSES, ITEM_TYPES, PAYMENT_TYPES, QUOTATION_STATUSES, getLabel } from "../../utils/labels";
 
 export const EMPTY_VALUE = "—";
@@ -70,7 +70,7 @@ export function formatAuditChanges(changes, { permissionLabels = null } = {}) {
         removed: permissionItems(change.removed, permissionLabels),
       };
     } else if (key === "countedLines") {
-      result.notes.push(`تم إدخال عدد ${change} بنود`);
+      result.notes.push(`تم إدخال ${formatCount(change, "بند", "بنود")}`);
     } else if (key === "reason") {
       result.notes.push(`السبب: ${change}`);
     } else if (key === "rows") {

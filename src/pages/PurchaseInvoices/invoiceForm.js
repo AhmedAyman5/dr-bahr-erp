@@ -17,7 +17,7 @@ export const NOTES_MAX = 500;
 export const BATCH_MAX = 50;
 // Invoices that can still be edited / deleted (week2flow §6.2): only a draft.
 export const EDITABLE_STATUSES = ["DRAFT"];
-export const EXPIRY_REQUIRED = "تاريخ الصلاحية مطلوب لهذا الصنف";
+const EXPIRY_REQUIRED = "تاريخ الصلاحية مطلوب لهذا الصنف";
 export const PAID_TOO_MUCH = "المدفوع أكبر من صافي الفاتورة";
 export const DUE_BEFORE_INVOICE = "تاريخ الاستحقاق لا يمكن أن يكون قبل تاريخ الفاتورة";
 

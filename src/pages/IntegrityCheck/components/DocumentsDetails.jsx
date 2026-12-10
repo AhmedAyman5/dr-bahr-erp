@@ -3,7 +3,7 @@
 // own `problem` text as a technical detail (English, shown as it is: never translated by parsing it).
 import SourceDocumentLink from "../../../components/ui/SourceDocumentLink";
 import StatusBadge from "../../../components/ui/StatusBadge";
-import { formatNumber } from "../../../utils/format";
+import { formatCount, formatNumber } from "../../../utils/format";
 import { JOURNAL_SOURCES, getLabel } from "../../../utils/labels";
 import { DetailRows } from "./DetailRows";
 
@@ -37,7 +37,7 @@ function DocumentsDetails({ details }) {
       )}
       {details.problemCount > problems.length && (
         <p className="text-xs text-slate-500">
-          يظهر أول {formatNumber(problems.length)} مستند فقط من {formatNumber(details.problemCount)}
+          يظهر أول {formatCount(problems.length, "مستند", "مستندات")} فقط من {formatNumber(details.problemCount)}
         </p>
       )}
     </div>

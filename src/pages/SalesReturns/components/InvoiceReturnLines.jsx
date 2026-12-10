@@ -4,7 +4,7 @@
 // Columns (fit 1366×768 and 1280×720 at font متوسط; secondary info stacked in the cells):
 //   # · الصنف (name / code, "+ ملاحظة للبند"; no stock hint: the goods come IN) · الوحدة ("كرتونة" / "12 قطعة")
 //   · الكميات ("متاح للإرجاع 8" / "بيع 10 · مرتجع سابقًا 2") · كمية المرتجع (input + "الكل", "= 24 قطعة" under it)
-//   · سعر الوحدة (the invoice line's price after its line discount, read only) · الإجمالي (preview)
+//   · سعر البيع (the invoice line's price after its line discount, read only) · الإجمالي (preview)
 // - An empty quantity = this line is not returned. "الكل" fills what is left (remainingQuantity).
 // - A line with nothing left is disabled: "تم إرجاعه بالكامل".
 // - Quantities are in the LINE's unit (cartons); stock is in pieces (the gray "= 24 قطعة").
@@ -186,7 +186,7 @@ function InvoiceReturnLines({
     },
     {
       key: "unitCost",
-      label: "سعر الوحدة",
+      label: "سعر البيع",
       render: (line) => (
         <span dir="ltr" className="block pt-2 text-end">
           {formatMoney4(invoiceUnitCost(line))}

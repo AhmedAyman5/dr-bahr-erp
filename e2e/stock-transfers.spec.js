@@ -289,7 +289,7 @@ test.describe("with backend", () => {
 
     // Edit: 150 → 5 (amber hint while 150, gone at 5); the full lines are sent.
     await page.getByRole("link", { name: "تعديل التحويل" }).click();
-    await expect(page.getByRole("heading", { level: 1 })).toContainText(`تعديل التحويل ${transfer.code}`);
+    await expect(page.getByRole("heading", { level: 1 })).toContainText(`تعديل التحويل المخزني ${transfer.code}`);
     await expect(page.getByText("الكمية أكبر من المتاح في المخزن")).toBeVisible();
     await page.getByLabel("الكمية — البند 1").fill("5");
     await expect(page.getByText("الكمية أكبر من المتاح في المخزن")).toHaveCount(0);

@@ -48,7 +48,7 @@ function BalancedAlert({ data }) {
   }
   return (
     <Alert type="error" className="mt-4">
-      الميزانية مش متوازنة: كلّم الدعم الفني.{" "}
+      الميزانية مش متوازنة: بلّغ الدعم الفني.{" "}
       <PageLink
         to="/integrity-check"
         className="rounded font-semibold underline outline-none focus-visible:ring-2 focus-visible:ring-primary/40"

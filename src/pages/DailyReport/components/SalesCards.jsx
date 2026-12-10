@@ -2,7 +2,7 @@
 // amounts (before tax, + the tax and the total with tax), then 🔒 a full-width "الربح" card ONLY when profitShown
 // (cost.view AND the cost keys are in the answer; nothing at all otherwise). Nothing is summed here.
 // Each card is a region named by its title (screen readers + tests).
-import { formatMoney, formatNumber } from "../../../utils/format";
+import { formatCount, formatMoney } from "../../../utils/format";
 
 function Money({ value }) {
   return <span dir="ltr">{formatMoney(value)}</span>;
@@ -87,9 +87,9 @@ function SalesCards({ sales, profit, profitShown }) {
     <section className="mb-6">
       <h2 className="mb-3 text-base font-semibold text-slate-900">المبيعات</h2>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <SalesCard title="بيع نقدي" part={sales.cash} countText={`${formatNumber(sales.cash.count)} فاتورة`} />
-        <SalesCard title="بيع آجل" part={sales.credit} countText={`${formatNumber(sales.credit.count)} فاتورة`} paid />
-        <SalesCard title="مرتجعات البيع" part={sales.returns} countText={`${formatNumber(sales.returns.count)} مرتجع`} />
+        <SalesCard title="بيع نقدي" part={sales.cash} countText={formatCount(sales.cash.count, "فاتورة", "فواتير")} />
+        <SalesCard title="بيع آجل" part={sales.credit} countText={formatCount(sales.credit.count, "فاتورة", "فواتير")} paid />
+        <SalesCard title="مرتجعات البيع" part={sales.returns} countText={formatCount(sales.returns.count, "مرتجع", "مرتجعات")} />
         <SalesCard title="صافي المبيعات" part={sales.net} emphasized />
         {profitShown && <ProfitCard profit={profit} />}
       </div>

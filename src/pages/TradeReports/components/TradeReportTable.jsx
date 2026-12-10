@@ -8,7 +8,7 @@ import AmountCell from "../../../components/ui/AmountCell";
 import DataTable from "../../../components/ui/DataTable";
 import PageLink from "../../../components/ui/PageLink";
 import StackedCell from "../../../components/ui/StackedCell";
-import { formatMoney, formatNumber, formatQuantity } from "../../../utils/format";
+import { formatCount, formatMoney, formatQuantity } from "../../../utils/format";
 import { GROUP_BY_LABELS } from "../tradeReportKinds";
 import { buildRows, groupName, hasQuantity, monthLabel } from "../tradeReportRows";
 
@@ -66,8 +66,8 @@ function TradeReportTable({ kind, data, groupBy, costShown, onOpenMonth }) {
       label: "المستندات",
       render: (row) => (
         <StackedCell
-          main={<span className="whitespace-nowrap">{formatNumber(row.invoicesCount)} فاتورة</span>}
-          sub={row.returnsCount > 0 ? <span className="whitespace-nowrap">{formatNumber(row.returnsCount)} مرتجع</span> : null}
+          main={<span className="whitespace-nowrap">{formatCount(row.invoicesCount, "فاتورة", "فواتير")}</span>}
+          sub={row.returnsCount > 0 ? <span className="whitespace-nowrap">{formatCount(row.returnsCount, "مرتجع", "مرتجعات")}</span> : null}
         />
       ),
     },

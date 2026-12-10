@@ -6,7 +6,7 @@ import AmountCell from "../../../components/ui/AmountCell";
 import DataTable from "../../../components/ui/DataTable";
 import PageLink from "../../../components/ui/PageLink";
 import StackedCell from "../../../components/ui/StackedCell";
-import { formatNumber } from "../../../utils/format";
+import { formatCount } from "../../../utils/format";
 import { BUCKETS, buildRows, statementPath } from "../agingReportRows";
 
 // The color of a bucket that is not 0 (a warning, never "good / bad" for 0–30 / 31–60).
@@ -31,7 +31,7 @@ function OldestCell({ row }) {
   return (
     <StackedCell
       main={<span dir="ltr">{row.oldestDocument}</span>}
-      sub={row.oldestDays !== null ? `من ${formatNumber(row.oldestDays)} يوم` : null}
+      sub={row.oldestDays !== null ? `من ${formatCount(row.oldestDays, "يوم", "أيام")}` : null}
     />
   );
 }

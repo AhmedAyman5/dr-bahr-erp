@@ -121,8 +121,13 @@ test("mocked: not balanced → the red alert with the link to فحص السلا�
     (url) => url.href.startsWith(`${API_URL}/accounts/integrity`),
     (route) => route.fulfill({ headers: HEADERS, json: { message: "ok", data: { ok: true, checks: [] } } }),
   );
+  // The print header (company block) reads GET /settings: the fake token would get a 401 from the real API.
+  await page.route(
+    (url) => url.href === `${API_URL}/settings`,
+    (route) => route.fulfill({ headers: HEADERS, json: { message: "ok", data: { id: "company", companyName: "" } } }),
+  );
   await page.goto("/trial-balance");
-  const alert = page.getByRole("alert").filter({ hasText: "الميزان غير متوازن — راجع فحص السلامة." });
+  const alert = page.getByRole("alert").filter({ hasText: "الميزان غير متوازن: بلّغ الدعم الفني." });
   await expect(alert).toBeVisible();
   await expect(bodyRows(page)).toHaveCount(3);
   await expect(bodyRows(page).nth(1).locator("td").nth(2)).toHaveText("90.00");

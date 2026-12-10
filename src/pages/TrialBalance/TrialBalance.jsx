@@ -1,6 +1,7 @@
 // ميزان المراجعة (/trial-balance): the leaf accounts' debit / credit sums and balances up to a day. Read only; every
 // number is the SERVER's (statements.txt section 4). Filters: حتى تاريخ (empty = everything) + "إظهار الحسابات بدون
 // حركة" (includeZero). A filter change loads again WITHOUT the full spinner: the last table stays (dimmed) meanwhile.
+// طباعة + تصدير Excel like the other accounting reports (PrintHeader, ReportBar; the rows in trialBalanceRows.js).
 import { useState } from "react";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
@@ -11,12 +12,15 @@ import ErrorState from "../../components/ui/ErrorState";
 import FiltersStatusRow from "../../components/ui/FiltersStatusRow";
 import LoadingState from "../../components/ui/LoadingState";
 import PageLink from "../../components/ui/PageLink";
+import PrintHeader from "../../components/reports/PrintHeader";
+import { ReportBar } from "../../components/reports/ReportFrame";
 import useLoadData from "../../hooks/useLoadData";
+import useReportExport from "../../hooks/useReportExport";
 import { formatMoney } from "../../utils/format";
 import { getTrialBalance } from "./trialBalanceApi";
+import { EXCEL_COLUMNS, TITLE, excelRows, trialBalanceLines } from "./trialBalanceRows";
 import TrialBalanceTable from "./components/TrialBalanceTable";
 
-const TITLE = "ميزان المراجعة";
 const SUBTITLE = "أرصدة الحسابات الفرعية: مجموع الأرصدة المدينة يساوي مجموع الأرصدة الدائنة";
 const NO_FILTERS = { dateTo: "", includeZero: false };
 
@@ -32,7 +36,7 @@ function BalancedAlert({ trialBalance }) {
   }
   return (
     <Alert type="error" className="mb-4">
-      الميزان غير متوازن — راجع فحص السلامة.{" "}
+      الميزان غير متوازن: بلّغ الدعم الفني.{" "}
       <PageLink
         to="/integrity-check"
         className="rounded font-semibold underline outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
@@ -57,7 +61,13 @@ function TrialBalance() {
     [filters.dateTo, filters.includeZero],
   );
 
+  const exporter = useReportExport();
   const filtersSet = Boolean(filters.dateTo || filters.includeZero || dateInput.invalid);
+  const lines = trialBalanceLines(filters);
+
+  function exportExcel() {
+    exporter.run({ fileName: TITLE, title: TITLE, lines, columns: EXCEL_COLUMNS, rows: excelRows(data) });
+  }
 
   function changeDate(value, { invalid }) {
     setDateInput({ value, invalid });
@@ -107,9 +117,11 @@ function TrialBalance() {
 
   return (
     <div>
-      <PageHeader title={TITLE} subtitle={SUBTITLE} />
+      <div className="print:hidden">
+        <PageHeader title={TITLE} subtitle={SUBTITLE} />
+      </div>
 
-      <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
+      <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4 print:hidden">
         <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <DateInput key={dateKey} label="حتى تاريخ" value={dateInput.value} onChange={changeDate} />
           <label className="flex items-center gap-2 pb-2.5 text-sm font-medium text-slate-700 sm:col-span-1 lg:col-span-2">
@@ -125,6 +137,8 @@ function TrialBalance() {
         <FiltersStatusRow filtersSet={filtersSet} onClear={clearFilters} loading={loading} />
       </div>
 
+      <PrintHeader title={TITLE} lines={lines} />
+      <ReportBar ready={!loading && !error} exporter={exporter} onExport={exportExcel} />
       <div className={loading ? "opacity-60" : ""}>{renderContent()}</div>
     </div>
   );

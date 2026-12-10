@@ -199,7 +199,7 @@ function Users() {
 
   return (
     <div>
-      <PageHeader title="المستخدمين" subtitle="حسابات الدخول على النظام وأدوارها" action={renderAddButton()} />
+      <PageHeader title="المستخدمين" subtitle="حسابات الدخول على البرنامج وأدوارها" action={renderAddButton()} />
 
       {successMessage && (
         <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
@@ -237,7 +237,7 @@ function Users() {
       <ConfirmDialog
         open={Boolean(userToDelete)}
         title="حذف المستخدم"
-        message={`هل أنت متأكد من حذف المستخدم "${userToDelete?.username}"؟ لن يتمكن من الدخول على النظام بعد الحذف.`}
+        message={`هل أنت متأكد من حذف المستخدم "${userToDelete?.username}"؟ لن يتمكن من الدخول على البرنامج بعد الحذف.`}
         confirmLabel="حذف المستخدم"
         onConfirm={handleDelete}
         onCancel={() => setUserToDelete(null)}

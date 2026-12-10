@@ -59,12 +59,12 @@ function StockTransferForm() {
     isEdit && ready && transfer ? (
       <span className="inline-flex flex-wrap items-center gap-3">
         <span>
-          تعديل التحويل <span dir="ltr">{transfer.code}</span>
+          تعديل التحويل المخزني <span dir="ltr">{transfer.code}</span>
         </span>
         <StatusBadge status={transfer.status} />
       </span>
     ) : isEdit ? (
-      "تعديل التحويل"
+      "تعديل التحويل المخزني"
     ) : (
       "تحويل مخزني جديد"
     );

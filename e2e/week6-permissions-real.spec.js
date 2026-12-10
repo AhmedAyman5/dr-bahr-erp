@@ -141,7 +141,7 @@ test.describe("with backend: the Week 6 screens of بياع, أمين مخزن, 
     await expect(branch).toHaveValue(branchId);
     const main = page.locator("main");
     if (data.rows.length > 0) await expect(main.getByRole("columnheader", { name: "الصنف", exact: true })).toBeVisible();
-    for (const header of ["متوسط التكلفة", "القيمة"]) {
+    for (const header of ["متوسط التكلفة", "قيمة المخزون"]) {
       await expect(main.getByRole("columnheader", { name: header, exact: true }), header).toHaveCount(0);
     }
     await expect(main.getByText(/إجمالي قيمة المخزون/)).toHaveCount(0);
@@ -169,7 +169,7 @@ test.describe("with backend: the Week 6 screens of بياع, أمين مخزن, 
     // تقرير المبيعات from 2000 (every document so far, so the table has rows): the cost columns (cost.view); the answer
     // carries the cost keys.
     await nav.getByRole("link", { name: "تقرير المبيعات", exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "تقرير المبيعات والأرباح" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "تقرير المبيعات" })).toBeVisible();
     const salesAnswer = page
       .waitForResponse((res) => {
         const url = new URL(res.url());
@@ -192,7 +192,7 @@ test.describe("with backend: the Week 6 screens of بياع, أمين مخزن, 
     await expect(page.getByLabel("الفرع")).toBeEnabled();
     expect(stock.data.totals).toHaveProperty("stockValue");
     if (stock.data.rows.length > 0) {
-      for (const header of ["متوسط التكلفة", "القيمة"]) {
+      for (const header of ["متوسط التكلفة", "قيمة المخزون"]) {
         await expect(main.getByRole("columnheader", { name: header, exact: true }), header).toBeVisible();
       }
     }

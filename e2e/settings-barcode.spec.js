@@ -111,7 +111,7 @@ test.describe("company settings", () => {
     const save = page.getByRole("button", { name: "حفظ" });
     await expect(save).toBeDisabled(); // nothing changed yet
     await page.getByLabel("اسم الشركة").fill("  شركة البحر  ");
-    await page.getByLabel("التليفون").fill("01000000000");
+    await page.getByLabel("الهاتف").fill("01000000000");
     await save.click();
     await expect(page.getByText("تم حفظ إعدادات الشركة")).toBeVisible();
     expect(bodies).toEqual([{ companyName: "شركة البحر", phone: "01000000000" }]);
@@ -168,7 +168,7 @@ test.describe("company settings", () => {
     for (const query of auditQueries) expect(query).toEqual({ entityType: "CompanySetting", page: "1", pageSize: "1" });
     const loaded = auditQueries.length;
 
-    await page.getByLabel("التليفون").fill("01000000000");
+    await page.getByLabel("الهاتف").fill("01000000000");
     await page.getByRole("button", { name: "حفظ" }).click();
     await expect(page.getByText("تم حفظ إعدادات الشركة")).toBeVisible();
     expect(bodies).toHaveLength(1);

@@ -219,7 +219,7 @@ test("الميزانية: asOf = today, the W6-13 totals + the two profit rows, 
   await mockReport(page, "/reports/balance-sheet", balanceAnswer({ ...BALANCE, balanced: false }));
   await page.getByLabel("إظهار الحسابات بدون حركة").check();
   await expect.poll(() => requests.at(-1)).toEqual({ path: "/reports/balance-sheet", params: { asOf: TODAY, includeZero: "true" } });
-  await expect(page.getByText(/الميزانية مش متوازنة: كلّم الدعم الفني/)).toBeVisible();
+  await expect(page.getByText(/الميزانية مش متوازنة: بلّغ الدعم الفني/)).toBeVisible();
   await expect(page.getByRole("link", { name: "فتح فحص السلامة" })).toHaveAttribute("href", "/integrity-check");
   await expect(page.getByText(/^الميزانية متوازنة ✓/)).toHaveCount(0);
 });

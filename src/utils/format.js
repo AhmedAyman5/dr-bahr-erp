@@ -115,6 +115,14 @@ export function formatMoney4(value) {
   return formatMoney(value, { maxDecimals: 4 });
 }
 
+// "<number> <noun>" with the Arabic agreement: 3–10 → the plural, any other number → the singular.
+// formatCount(3, "صنف", "أصناف") → "3 أصناف"  |  11 → "11 صنف"  |  1 → "1 صنف"  |  1500 → "1,500 صنف"
+export function formatCount(count, singular, plural) {
+  const number = Number(count);
+  const noun = Number.isInteger(number) && number >= 3 && number <= 10 ? plural : singular;
+  return `${formatNumber(count)} ${noun}`;
+}
+
 // A file size in bytes (a number, e.g. a backup's size) → "512 B" · "157 KB" (whole KB) · "3.8 MB" · "1.2 GB"
 // (1 decimal), Western digits.  null / invalid → "-"
 export function formatFileSize(bytes) {

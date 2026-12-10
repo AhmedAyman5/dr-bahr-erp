@@ -109,7 +109,7 @@ test("system administrator: the menu link, the value tab with subtotals + total,
   await expect(page.getByRole("tab", { name: "قيمة المخزون" })).toHaveAttribute("aria-selected", "true");
 
   const main = page.locator("main");
-  for (const header of ["المخزن", "الصنف", "التصنيف", "متوسط التكلفة", "القيمة"]) {
+  for (const header of ["المخزن", "الصنف", "التصنيف", "متوسط التكلفة", "قيمة المخزون"]) {
     await expect(main.getByRole("columnheader", { name: header, exact: true }), header).toBeVisible();
   }
   await expect(main.getByRole("cell", { name: "إجمالي مخزن العبور" })).toBeVisible();
@@ -134,7 +134,7 @@ test("system administrator: the menu link, the value tab with subtotals + total,
   await expect(page).toHaveURL(/\/reports\/stock\?tab=reorder$/);
   await expect(page.getByLabel("الفرع")).toHaveValue("b1");
   await expect.poll(() => requests.at(-1)).toEqual({ path: "/reports/reorder", params: { branchId: "b1" } });
-  await expect(main.getByText("2 صنف محتاج يتطلب")).toBeVisible();
+  await expect(main.getByText("1 صنف محتاج يتطلب")).toBeVisible();
   await expect(main.getByRole("cell", { name: "56" })).toBeVisible();
 });
 
@@ -152,7 +152,7 @@ test("أمين مخزن (scoped b1, no cost.view): the branch locked, his wareho
   await expect(branch.locator("option:checked")).toHaveText("فرع القاهرة");
   await expect(page.getByLabel("المخزن").locator("option")).toHaveText(["كل المخازن", "مخزن العبور"]);
 
-  for (const header of ["متوسط التكلفة", "القيمة"]) {
+  for (const header of ["متوسط التكلفة", "قيمة المخزون"]) {
     await expect(main.getByRole("columnheader", { name: header, exact: true }), header).toHaveCount(0);
   }
   for (const text of ["إجمالي مخزن", "الإجمالي", "إجمالي قيمة المخزون", "779.77", "1,000.00", "0.00", "NaN", "undefined"]) {
@@ -163,9 +163,9 @@ test("أمين مخزن (scoped b1, no cost.view): the branch locked, his wareho
   await page.getByLabel("المخزن").selectOption("w1");
   await expect.poll(() => requests.at(-1)?.params).toEqual({ warehouseId: "w1" });
   await page.getByRole("tab", { name: "حد الطلب" }).click();
-  await expect(main.getByText("2 صنف محتاج يتطلب")).toBeVisible();
+  await expect(main.getByText("1 صنف محتاج يتطلب")).toBeVisible();
   await page.getByRole("tab", { name: "الصلاحية التقديرية" }).click();
-  await expect(main.getByText("منتهي من 3 يوم")).toBeVisible();
+  await expect(main.getByText("منتهي من 3 أيام")).toBeVisible();
   expect(requests.length).toBeGreaterThanOrEqual(3);
   for (const request of requests) expect(request.params, request.path).not.toHaveProperty("branchId");
 });
@@ -188,7 +188,7 @@ test("expiry: a bad days value shows the error and sends nothing; the expired ro
   await expect(main.getByText(/^تقديري: المخزن مش بيسجّل صلاحية لكل قطعة/)).toBeVisible();
   await expect(main.getByText("النهارده: 7 ديسمبر 2026")).toBeVisible();
   await expect(main.getByRole("heading", { name: "اللي صلاحيته هتخلص خلال 30 يوم (والمنتهي)" })).toBeVisible();
-  await expect(main.getByText("منتهي من 3 يوم")).toBeVisible();
+  await expect(main.getByText("منتهي من 3 أيام")).toBeVisible();
   await expect(main.getByText("فاضل 13 يوم")).toBeVisible();
   const unknownCard = main.locator("section").filter({ hasText: "رصيد صلاحيته مش معروفة" });
   await expect(unknownCard.getByRole("cell", { name: "خيط أسنان" })).toBeVisible();

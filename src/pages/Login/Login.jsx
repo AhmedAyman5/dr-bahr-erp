@@ -57,7 +57,7 @@ function Login() {
         <div className="mb-6 flex flex-col items-center gap-2 text-center">
           <img src={logo} alt="د. بحر" className="h-16 w-16 object-contain" />
           <h1 className="text-xl font-bold text-slate-900">تسجيل الدخول</h1>
-          <p className="text-sm text-slate-500">نظام د. بحر لإدارة الموارد</p>
+          <p className="text-sm text-slate-500">برنامج د. بحر لإدارة الموارد</p>
         </div>
 
         {sessionExpired && (

@@ -1,5 +1,6 @@
 // Plain helpers of the stock reports' filters (no React, no API): the starting filters, the days check of the expiry
 // tab and the print / Excel lines of each tab.
+import { formatCount } from "../../utils/format";
 import { scopeFilterLines } from "../../utils/reports";
 
 // days = the value SENT (a valid whole number 1 - 365); daysText = what is typed (applied 400 ms later when valid).
@@ -30,5 +31,5 @@ export function reorderLines(user, lists, filters) {
 }
 
 export function expiryLines(user, lists, filters, days) {
-  return [...scopeFilterLines(user, { ...lists, value: filters, showWarehouse: false }), `خلال ${days} يوم`];
+  return [...scopeFilterLines(user, { ...lists, value: filters, showWarehouse: false }), `خلال ${formatCount(days, "يوم", "أيام")}`];
 }

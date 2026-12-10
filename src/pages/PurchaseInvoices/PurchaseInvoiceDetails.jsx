@@ -23,7 +23,6 @@ import Button from "../../components/ui/Button";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
-import PageLink from "../../components/ui/PageLink";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useRouteMessage from "../../hooks/useRouteMessage";
@@ -42,6 +41,7 @@ import {
 } from "./purchaseInvoicesApi";
 import { getInvoiceActions } from "./invoiceActions";
 import { findDuplicateInvoice, getMissingExpiryLines } from "./invoiceForm";
+import InvoiceDraftWarnings from "./components/InvoiceDraftWarnings";
 import InvoiceInfo from "./components/InvoiceInfo";
 import InvoiceLinesCard from "./components/InvoiceLinesCard";
 import InvoiceReturnsSection from "./components/InvoiceReturnsSection";
@@ -187,20 +187,7 @@ function PurchaseInvoiceDetails() {
     ];
     return (
       <>
-        {missingExpiry.length > 0 && (
-          <Alert type="warning" className="mb-4">
-            أدخل تاريخ الصلاحية للبنود: {missingExpiry.join("، ")} قبل الترحيل.{" "}
-            <PageLink to={`/purchase-invoices/${invoice.id}/edit`} className="font-medium underline" fallback={null}>
-              تعديل الفاتورة
-            </PageLink>
-          </Alert>
-        )}
-        {data.duplicate && (
-          <Alert type="warning" className="mb-4">
-            هذا الرقم مسجل بالفعل في الفاتورة <span dir="ltr">{data.duplicate.code}</span> لنفس المورد — تأكد قبل
-            الترحيل حتى لا تُضاف الكميات مرتين.
-          </Alert>
-        )}
+        <InvoiceDraftWarnings invoice={invoice} missingExpiry={missingExpiry} duplicate={data.duplicate} />
         <InvoiceInfo
           invoice={invoice}
           supplier={data.supplier}

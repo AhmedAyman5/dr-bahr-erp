@@ -110,7 +110,7 @@ export function excelSections(data, profitShown) {
       columns: CASH_LINE_COLUMNS,
       rows: data.cash.flatMap((account) => account.lines.map((line) => ({ ...line, accountName: account.name }))),
     },
-    { title: "آجل النهارده", columns: CREDIT_COLUMNS, rows: data.newCredit },
+    { title: "آجل اليوم", columns: CREDIT_COLUMNS, rows: data.newCredit },
     { title: "مستندات اليوم", columns: DOCUMENT_COLUMNS, rows: data.documents },
   );
   return sections;

@@ -56,7 +56,7 @@ function StockValueTable({ data, branches, showCost, canOpenItemCard }) {
       },
       {
         key: "stockValue",
-        label: "القيمة",
+        label: "قيمة المخزون",
         render: (row) => <AmountCell value={row.stockValue} total={Boolean(row.style)} />,
       },
     );
