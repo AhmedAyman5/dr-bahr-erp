@@ -5,10 +5,20 @@
 // Docs: ../backend/doc/week4/vouchers.txt ("The rules") + FRONTEND_WEEK4_READ_FIRST.txt PART 7.
 //
 // The form object (the amount is the typed TEXT, like every money input):
-//   { voucherDate, branchId, cashAccountId, partyType, customerId, supplierId, accountId, amount, reference, notes,
-//     cashPicked }   // cashPicked (screen only, never sent): the user chose the cash box → a branch change keeps it
-// All three party ids stay in the form; only the one of partyType is sent (PARTY_FIELD).
-import { CUSTOMERS_ACCOUNT_ID, INVENTORY_ACCOUNT_ID, SUPPLIERS_ACCOUNT_ID, branchCashId } from "../../utils/accounts";
+//   { voucherDate, branchId, cashAccountId, partyType, customerId, supplierId, accountId, employeeId, amount,
+//     reference, notes, cashPicked }   // cashPicked (screen only, never sent): the user chose the cash box → a branch
+//                                      // change keeps it
+// All four party ids stay in the form; only the one of partyType is sent (PARTY_FIELD).
+// Week 7 (FRONTEND_WEEK7_READ_FIRST 0.8): the party «موظف» (EMPLOYEE → employeeId, 1107 سلف وعهد الموظفين); 1107 is
+// refused as an ACCOUNT party. A vehicle's custody is a normal cash box here (0.3: the morning custody = a PV with
+// the party ACCOUNT on it), never the employee's own debt.
+import {
+  CUSTOMERS_ACCOUNT_ID,
+  EMPLOYEES_ACCOUNT_ID,
+  INVENTORY_ACCOUNT_ID,
+  SUPPLIERS_ACCOUNT_ID,
+  branchCashId,
+} from "../../utils/accounts";
 import { toDay, todayDay } from "../../utils/dates";
 import { getErrorMessage } from "../../utils/errors";
 import { validateMoney } from "../../utils/money";
@@ -17,14 +27,22 @@ export const REFERENCE_MAX = 100;
 export const NOTES_MAX = 500;
 
 // Fixed accounts the server refuses as an ACCOUNT party (vouchers.txt "accountId"): customers / suppliers go
-// through their own party type, the stock account never takes a voucher. Hidden from the "الحساب" list.
-const REFUSED_PARTY_ACCOUNTS = [CUSTOMERS_ACCOUNT_ID, SUPPLIERS_ACCOUNT_ID, INVENTORY_ACCOUNT_ID];
+// / employees through their own party type, the stock account never takes a voucher. Hidden from the "الحساب" list.
+const REFUSED_PARTY_ACCOUNTS = [CUSTOMERS_ACCOUNT_ID, SUPPLIERS_ACCOUNT_ID, INVENTORY_ACCOUNT_ID, EMPLOYEES_ACCOUNT_ID];
 
 // partyType → the ONE id it needs.
-export const PARTY_FIELD = { CUSTOMER: "customerId", SUPPLIER: "supplierId", ACCOUNT: "accountId" };
+export const PARTY_FIELD = { CUSTOMER: "customerId", SUPPLIER: "supplierId", ACCOUNT: "accountId", EMPLOYEE: "employeeId" };
+
+// A party type change clears every party id.
+export const NO_PARTY = { customerId: "", supplierId: "", accountId: "", employeeId: "" };
 
 const AMOUNT_ERROR = "المبلغ يجب أن يكون أكبر من صفر برقمين عشريين بحد أقصى";
-const PICK_PARTY = { customerId: "اختر العميل", supplierId: "اختر المورد", accountId: "اختر الحساب" };
+const PICK_PARTY = {
+  customerId: "اختر العميل",
+  supplierId: "اختر المورد",
+  accountId: "اختر الحساب",
+  employeeId: "اختر الموظف",
+};
 
 // The form fields the unsaved-changes check compares (cashPicked is screen state).
 const DIRTY_FIELDS = [
@@ -35,6 +53,7 @@ const DIRTY_FIELDS = [
   "customerId",
   "supplierId",
   "accountId",
+  "employeeId",
   "amount",
   "reference",
   "notes",
@@ -64,6 +83,7 @@ export function getInitialForm(config, lists, voucher, prefill = {}) {
       customerId: voucher.customerId ?? "",
       supplierId: voucher.supplierId ?? "",
       accountId: voucher.accountId ?? "",
+      employeeId: voucher.employeeId ?? "",
       amount: String(Number(voucher.amount)),
       reference: voucher.reference ?? "",
       notes: voucher.notes ?? "",
@@ -80,6 +100,7 @@ export function getInitialForm(config, lists, voucher, prefill = {}) {
     customerId: "",
     supplierId: "",
     accountId: "",
+    employeeId: "",
     amount: "",
     reference: "",
     notes: prefill.source ? config.sourceNotes(prefill.source) : "",
@@ -99,7 +120,7 @@ export function isFormDirty(form, initialForm) {
   return DIRTY_FIELDS.some((field) => form[field] !== initialForm[field]);
 }
 
-// The leaf accounts an ACCOUNT party may use: not 1103 / 2101 / 1104 and not the chosen cash box (another cash box
+// The leaf accounts an ACCOUNT party may use: not 1103 / 2101 / 1104 / 1107 and not the chosen cash box (another cash box
 // or bank stays: a payment from the cash box to the bank = a bank deposit).
 export function getPartyAccounts(accounts, cashAccountId) {
   return accounts.filter((account) => !REFUSED_PARTY_ACCOUNTS.includes(account.id) && account.id !== cashAccountId);
@@ -150,6 +171,7 @@ export const FORM_FIELDS = [
   "customerId",
   "supplierId",
   "accountId",
+  "employeeId",
   "amount",
   "reference",
   "notes",
@@ -162,6 +184,7 @@ export const CLEAR_ON_MISSING = {
   customerId: { customerId: "" },
   supplierId: { supplierId: "" },
   accountId: { accountId: "" },
+  employeeId: { employeeId: "" },
 };
 
 const VOUCHER_ERRORS = {
@@ -171,12 +194,19 @@ const VOUCHER_ERRORS = {
   "VALIDATION_FAILED:customerId": PICK_PARTY.customerId,
   "VALIDATION_FAILED:supplierId": PICK_PARTY.supplierId,
   "VALIDATION_FAILED:accountId": PICK_PARTY.accountId,
+  "VALIDATION_FAILED:employeeId": PICK_PARTY.employeeId,
   "VALIDATION_FAILED:amount": AMOUNT_ERROR,
 };
 
+// Week 7: an ACCOUNT party on 1107 (a DRAFT saved before Week 7; the list no longer offers it) → told apart by the
+// voucher's own accountId, never by the message.
+const EMPLOYEES_ACCOUNT_ERROR = "استخدم نوع الطرف «موظف» لحساب سلف وعهد الموظفين";
+
 // The Arabic message of a voucher save / post error: this page's texts first, else the general one
 // (DOES_NOT_EXIST → "<field> غير موجود أو محذوف", INVALID_STATUS, no connection, …).
-export function getVoucherErrorMessage(err) {
+// accountId = the ACCOUNT party of the form / the voucher (optional).
+export function getVoucherErrorMessage(err, accountId) {
   const { code, field } = err?.response?.data || {};
+  if (code === "BAD_REQUEST" && field === "accountId" && accountId === EMPLOYEES_ACCOUNT_ID) return EMPLOYEES_ACCOUNT_ERROR;
   return VOUCHER_ERRORS[`${code}:${field}`] ?? getErrorMessage(err);
 }

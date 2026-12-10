@@ -7,13 +7,14 @@
 // A blocked action stays visible but disabled, its reason as the tooltip (on a wrapper: a disabled button shows
 // no tooltip in every browser). canManage false (no accounts.manage) → no add / edit / delete at all; كشف حساب and
 // السجل hide themselves when their page is refused.
-import { ChevronDown, ChevronLeft, FileText, Folder, Lock, Pencil, Plus, Store, Trash2, Wallet } from "lucide-react";
+import { ChevronDown, ChevronLeft, FileText, Folder, Lock, Pencil, Plus, Store, Trash2, Truck, Wallet } from "lucide-react";
 import AuditLogButton from "../../../components/documents/AuditLogButton";
 import BalanceCell from "../../../components/ui/BalanceCell";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
 import useSessionUser from "../../../hooks/useSessionUser";
 import { canOpenAnyPage } from "../../../routes/pagePermissions";
+import { isVehicleCustody } from "../../../utils/accounts";
 import { ACCOUNT_TYPES, getLabel } from "../../../utils/labels";
 import { getAddChildBlock, getDeleteBlock } from "../accountTree";
 
@@ -63,6 +64,7 @@ function AccountCell({ row, branchCashNames, onToggle }) {
         {row.isGroup && <AccountBadge icon={Folder} label="رئيسي" />}
         {row.isCash && !row.isGroup && <AccountBadge icon={Wallet} label="خزنة / بنك" />}
         {row.systemKey && <AccountBadge icon={Lock} label="حساب نظام" />}
+        {isVehicleCustody(row) && <AccountBadge icon={Truck} label="عهدة عربية" />}
         {branchNames && <AccountBadge icon={Store} label="خزنة فرع" title={branchNames.join("، ")} />}
       </div>
     </div>

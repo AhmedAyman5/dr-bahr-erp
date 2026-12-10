@@ -22,6 +22,14 @@ import { formatDate } from "../../utils/format";
 import { deleteInventory, getBranches, getInventories } from "./inventoriesApi";
 import InventoryFormModal from "./components/InventoryFormModal";
 
+// DELETE 400 BAD_REQUEST field "id" = the warehouse of a vehicle (Week 7, FRONTEND_WEEK7_READ_FIRST 0.5: its only
+// meaning on this endpoint): it goes only with its vehicle.
+function getDeleteErrorMessage(err) {
+  const { code, field } = err?.response?.data ?? {};
+  if (code === "BAD_REQUEST" && field === "id") return "المخزن ده مخزن عربية: بيتمسح مع العربية بس";
+  return getErrorMessage(err);
+}
+
 // Case-insensitive search in name and address.
 function matchesSearch(inventory, search) {
   const text = search.trim().toLowerCase();
@@ -89,7 +97,7 @@ function Inventories() {
       showSuccess("تم حذف المخزن بنجاح");
     } catch (err) {
       hideSuccessMessage();
-      setActionError(getErrorMessage(err));
+      setActionError(getDeleteErrorMessage(err));
     } finally {
       setDeleting(false);
       setInventoryToDelete(null);

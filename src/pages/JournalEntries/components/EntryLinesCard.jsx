@@ -1,7 +1,7 @@
 // The "سطور القيد" card of a journal entry's details: one row per line (in lineNo order) + a "الإجمالي" row with the
 // SERVER's totalDebit / totalCredit. Each line is a debit OR a credit: the other column stays EMPTY (accounting
-// convention), never "0.00". The customer / supplier / warehouse of a line shows under its account; the account
-// name links to its ledger (كشف حساب).
+// convention), never "0.00". The customer / supplier / warehouse / employee (1107) / vehicle (an expense, Week 7) of
+// a line shows under its account; the account name links to its ledger (كشف حساب).
 // errorLineIndex: the row of a failed post ("lines.N" = the N-th saved line = lineNo N + 1), tinted red.
 import SectionCard from "../../../components/documents/SectionCard";
 import AmountCell from "../../../components/ui/AmountCell";
@@ -12,12 +12,16 @@ import StackedCell from "../../../components/ui/StackedCell";
 // The last row of the table (not a line): rendered by the same columns, told apart by isTotal.
 const TOTAL_ROW_ID = "total";
 
-// "العميل: صيدلية الشفاء" / "المورد: …" / "المخزن: …" (a line has at most one of them), or null.
+// "العميل: صيدلية الشفاء" / "المورد: …" / "المخزن: …" / "الموظف: …" / "العربية: …" (joined when a line has several),
+// or null.
 function getLineParty(line) {
-  if (line.customer) return `العميل: ${line.customer.name}`;
-  if (line.supplier) return `المورد: ${line.supplier.name}`;
-  if (line.warehouse) return `المخزن: ${line.warehouse.name}`;
-  return null;
+  const parts = [];
+  if (line.customer) parts.push(`العميل: ${line.customer.name}`);
+  if (line.supplier) parts.push(`المورد: ${line.supplier.name}`);
+  if (line.warehouse) parts.push(`المخزن: ${line.warehouse.name}`);
+  if (line.employee) parts.push(`الموظف: ${line.employee.fullName}`);
+  if (line.vehicle) parts.push(`العربية: ${line.vehicle.plateNumber}`);
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 const COLUMNS = [

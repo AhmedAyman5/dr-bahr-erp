@@ -19,6 +19,7 @@ import useSessionUser from "../../hooks/useSessionUser";
 import { getDefaultTaxText } from "../../services/companySettings";
 import { loadLinesUnits } from "../../hooks/useProductUnits";
 import { scopeFormLists } from "../../utils/branchScope";
+import { hasPermission } from "../../utils/permissions";
 import { isNotFoundError } from "../../utils/errors";
 import { DOCUMENT_STATUSES, getLabel } from "../../utils/labels";
 import {
@@ -29,6 +30,7 @@ import {
   getProductUnits,
   getProducts,
   getSalesInvoice,
+  getVehicles,
 } from "./salesInvoicesApi";
 import { EDITABLE_STATUSES } from "./invoiceForm";
 import InvoiceEditor from "./components/InvoiceEditor";
@@ -45,9 +47,19 @@ async function loadInvoice(id) {
   }
 }
 
+// The warehouses of the vehicles (Week 7): only with vehicles.view; a failure → none (it is only a hint).
+async function loadVanWarehouseIds(canListVehicles) {
+  if (!canListVehicles) return [];
+  try {
+    return (await getVehicles()).map((vehicle) => vehicle.warehouseId);
+  } catch {
+    return [];
+  }
+}
+
 // Everything the form needs. Edit: also the units of every product already on the lines.
-async function loadFormData(id) {
-  const [customers, branches, inventories, products, currencies, invoice, defaultTax] = await Promise.all([
+async function loadFormData(id, canListVehicles) {
+  const [customers, branches, inventories, products, currencies, invoice, defaultTax, vanWarehouseIds] = await Promise.all([
     getCustomers(),
     getBranches(),
     getInventories(),
@@ -56,9 +68,10 @@ async function loadFormData(id) {
     id ? loadInvoice(id) : null,
     // A NEW form only: the company's default tax ("0" when the settings can't be read).
     id ? null : getDefaultTaxText(),
+    loadVanWarehouseIds(canListVehicles),
   ]);
   const units = invoice && EDITABLE_STATUSES.includes(invoice.status) ? await loadLinesUnits(invoice.lines, getProductUnits) : {};
-  return { lists: { customers, branches, inventories, products, currencies }, invoice, units, defaultTax };
+  return { lists: { customers, branches, inventories, products, currencies, vanWarehouseIds }, invoice, units, defaultTax };
 }
 
 function SalesInvoiceForm() {
@@ -66,7 +79,11 @@ function SalesInvoiceForm() {
   const user = useSessionUser();
   const { id } = useParams();
   const isEdit = Boolean(id);
-  const { data, loading, error, refreshError, reload, refresh } = useLoadData(() => loadFormData(id), [id ?? ""]);
+  const canListVehicles = hasPermission(user, "vehicles.view");
+  const { data, loading, error, refreshError, reload, refresh } = useLoadData(
+    () => loadFormData(id, canListVehicles),
+    [id ?? "", canListVehicles],
+  );
   const invoice = data?.invoice ?? null;
   const ready = !loading && !error && data;
 

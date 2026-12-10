@@ -196,10 +196,12 @@ export function getPurchaseReturnPrint(ret, { party, currency }) {
   };
 }
 
-// The voucher's party as the screen shows it: its customer / supplier / account.
+// The voucher's party as the screen shows it: its customer / supplier / account, or (Week 7) its employee
+// ({ id, fullName } → the name, no code).
 function voucherParty(voucher) {
   if (voucher.partyType === "CUSTOMER") return voucher.customer;
   if (voucher.partyType === "SUPPLIER") return voucher.supplier;
+  if (voucher.partyType === "EMPLOYEE") return voucher.employee ? { name: voucher.employee.fullName, code: "" } : null;
   return voucher.account;
 }
 

@@ -14,19 +14,43 @@ import { test as base, expect } from "@playwright/test";
 const TOKEN_KEY = "drbahr_token";
 const USER_KEY = "drbahr_user";
 
+// Every permission key since Week 7 (79, sorted A-Z like the server: ../backend/doc/week5/permissions.txt; the
+// group «الأسطول» = the 11 vehicle / fleet keys). Never counted in src/: GET /permissions is the source there.
+export const ALL_PERMISSIONS = [
+  "accounts.manage", "accounts.view", "audit.view", "backup.manage", "branches.all", "branches.manage",
+  "cost.view", "currencies.manage", "customers.manage", "customers.view", "dashboard.view",
+  "employees.manage", "employees.view", "import.run", "journal-entries.cancel",
+  "journal-entries.create", "journal-entries.post", "journal-entries.view", "payment-vouchers.cancel",
+  "payment-vouchers.create", "payment-vouchers.post", "payment-vouchers.view", "products.manage",
+  "products.view", "purchase-invoices.cancel", "purchase-invoices.create", "purchase-invoices.post",
+  "purchase-invoices.view", "purchase-quotations.create", "purchase-quotations.view",
+  "purchase-returns.cancel", "purchase-returns.create", "purchase-returns.post",
+  "purchase-returns.view", "receipt-vouchers.cancel", "receipt-vouchers.create",
+  "receipt-vouchers.post", "receipt-vouchers.view", "reports.accounts", "reports.daily",
+  "reports.fleet", "reports.purchases", "reports.sales", "reports.stock", "roles.manage",
+  "sales-invoices.cancel", "sales-invoices.create", "sales-invoices.post", "sales-invoices.view",
+  "sales-quotations.create", "sales-quotations.view", "sales-returns.cancel", "sales-returns.create",
+  "sales-returns.post", "sales-returns.view", "settings.manage", "stock-counts.create",
+  "stock-counts.post", "stock-counts.view", "stock-transfers.cancel", "stock-transfers.create",
+  "stock-transfers.post", "stock-transfers.view", "stock.adjust", "stock.view", "suppliers.manage",
+  "suppliers.view", "users.manage", "vehicle-days.cancel", "vehicle-days.create", "vehicle-days.post",
+  "vehicle-days.view", "vehicle-expenses.cancel", "vehicle-expenses.create", "vehicle-expenses.post",
+  "vehicle-expenses.view", "vehicles.manage", "vehicles.view", "warehouses.manage",
+];
+
 // The session user of Week 5 (login answer / GET /auth/me). The system administrator passes every check by
-// role.isSuperAdmin, so its permissions list may be empty here.
+// role.isSuperAdmin; its list = every key, like the real login answer (FRONTEND_WEEK7_READ_FIRST 0.1).
 export const FAKE_USER = {
   id: "e2e-user",
   username: "e2e-admin",
   branchId: null,
   role: { id: "role-superadmin", name: "مدير النظام", isSuperAdmin: true },
-  permissions: [],
+  permissions: ALL_PERMISSIONS,
 };
 const FAKE_TOKEN = "e2e-fake-token";
 
-// The permissions of two default roles after Week 6 (../backend/doc/week6/00-overview.txt "The default roles after
-// Week 6 Task 1": بياع 10, عرض فقط 7), sorted A-Z.
+// The permissions of two default roles after Week 7 (../backend/doc/week7/week7flow.txt §3.4: بياع 11, عرض فقط 8 =
+// the Week 6 keys + vehicles.view), sorted A-Z.
 export const SALES_PERMISSIONS = [
   "customers.manage",
   "customers.view",
@@ -38,6 +62,7 @@ export const SALES_PERMISSIONS = [
   "sales-quotations.create",
   "sales-quotations.view",
   "stock.view",
+  "vehicles.view",
 ];
 export const VIEWER_PERMISSIONS = [
   "customers.view",
@@ -47,6 +72,7 @@ export const VIEWER_PERMISSIONS = [
   "sales-invoices.view",
   "stock.view",
   "suppliers.view",
+  "vehicles.view",
 ];
 
 function isFromExtension(text = "") {

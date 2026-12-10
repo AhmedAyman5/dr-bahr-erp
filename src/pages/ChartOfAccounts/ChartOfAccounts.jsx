@@ -16,7 +16,7 @@ import SearchInput from "../../components/ui/SearchInput";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
 import useSessionUser from "../../hooks/useSessionUser";
-import { accountLabel } from "../../utils/accounts";
+import { VEHICLE_CUSTODY_LOCKED, accountLabel, isVehicleCustody } from "../../utils/accounts";
 import { getErrorMessage } from "../../utils/errors";
 import { hasPermission } from "../../utils/permissions";
 import {
@@ -32,17 +32,19 @@ import AccountFormModal from "./components/AccountFormModal";
 import AccountsTreeTable from "./components/AccountsTreeTable";
 
 // DELETE 400 BAD_REQUEST field "id": every case the server refuses (the tree can't show "has entries").
-const DELETE_BLOCKED = "لا يمكن حذف هذا الحساب: حساب نظام، أو تحته حسابات فرعية، أو عليه قيود، أو مستخدم كخزنة فرع";
+const DELETE_BLOCKED =
+  "لا يمكن حذف هذا الحساب: حساب نظام، أو تحته حسابات فرعية، أو عليه قيود، أو مستخدم كخزنة فرع، أو عهدة عربية";
 
 async function loadPageData() {
   const [tree, branches] = await Promise.all([getAccountsTree(), getBranches()]);
   return { tree, branches };
 }
 
-function getDeleteErrorMessage(err) {
+// A vehicle's custody (Week 7) is told apart by the account itself (never by the message).
+function getDeleteErrorMessage(err, account) {
   const { code, field } = err?.response?.data ?? {};
   if (err?.response?.status === 404) return ACCOUNT_NOT_FOUND;
-  if (code === "BAD_REQUEST" && field === "id") return DELETE_BLOCKED;
+  if (code === "BAD_REQUEST" && field === "id") return isVehicleCustody(account) ? VEHICLE_CUSTODY_LOCKED : DELETE_BLOCKED;
   return getErrorMessage(err);
 }
 
@@ -114,7 +116,7 @@ function ChartOfAccounts() {
       await deleteAccount(account.id);
       showSuccess(`تم حذف الحساب ${accountLabel(account)}`);
     } catch (err) {
-      showActionError(getDeleteErrorMessage(err));
+      showActionError(getDeleteErrorMessage(err, account));
     } finally {
       setDeleting(false);
       setAccountToDelete(null);

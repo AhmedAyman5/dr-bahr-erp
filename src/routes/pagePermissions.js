@@ -1,7 +1,6 @@
 // Which permission each page needs (Week 5). The ONE place used by the Sidebar (which links to show) and by
 // PermissionRoute (open the page, or "ليس لديك صلاحية"). Keys: ../backend/doc/week5/permissions.txt (the GET
-// a page loads first) and 00-overview.txt "The 62 permissions" + the 6 keys of ../backend/doc/week6/00-overview.txt
-// (68 in all).
+// a page loads first): 79 keys since Week 7 (../backend/doc/week7/week7flow.txt §3.4; never counted here).
 //
 // A new page = a new route in AppRoutes.jsx + its rule here. A page missing from the table is REFUSED.
 //

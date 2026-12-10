@@ -296,6 +296,9 @@ test.describe("with backend", () => {
       nationalId: newNationalId,
       jobTitle: "مدير فرع",
       hireDate: "2025-01-01",
+      // Week 7: the two licence fields, empty → null on edit.
+      drivingLicenseNumber: null,
+      drivingLicenseExpiry: null,
     });
 
     await expect(dialog).toBeHidden();
@@ -340,6 +343,8 @@ test.describe("with backend", () => {
         nationalId: null,
         jobTitle: null,
         hireDate: null,
+        drivingLicenseNumber: null,
+        drivingLicenseExpiry: null,
       });
 
       await expect(dialog).toBeHidden();
@@ -570,6 +575,14 @@ test.describe("mocked API", () => {
   function mockEmployees(page, status, body) {
     return page.route(isEmployeesApi, (route) => route.fulfill({ status, json: body, headers: CORS }));
   }
+  // GET /employees/:id (the edit modal's «الرصيد», Week 7): the employee + balance "0.00", so the fake session never
+  // reaches the API.
+  function mockEmployeeDetails(page) {
+    return page.route(
+      (url) => url.origin === API_URL && /^\/employees\/[^/]+$/.test(url.pathname),
+      (route) => route.fulfill({ json: { message: "ok", data: { balance: "0.00" } }, headers: CORS }),
+    );
+  }
   function mockBranches(page, branches) {
     return page.route(
       (url) => url.pathname === "/branch",
@@ -623,6 +636,7 @@ test.describe("mocked API", () => {
         message: "All employees returned successfully",
         data: [employee("e1", "موظف نيويورك", "b1")],
       });
+      await mockEmployeeDetails(page);
       await page.goto("/employees");
 
       await expect(rowWith(page, "موظف نيويورك").getByRole("cell").nth(4)).toHaveText("1 يناير 2025");
@@ -677,6 +691,7 @@ test.describe("mocked API", () => {
       message: "All employees returned successfully",
       data: [employee("e1", "موظف عادي", "b1"), employee("e2", "موظف يتيم", "deleted-branch", { hireDate: null })],
     });
+    await mockEmployeeDetails(page);
     await page.goto("/employees");
 
     await expect(rowWith(page, "موظف عادي").getByRole("cell").nth(2)).toHaveText("فرع وهمي");

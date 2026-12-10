@@ -1,5 +1,5 @@
 // Label → value rows of a check's details, and the two checks that are only that:
-//   LEDGER_BALANCED (إجمالي المدين · إجمالي الدائن · الفرق) and PARTY_LINES (the 3 counters).
+//   LEDGER_BALANCED (إجمالي المدين · إجمالي الدائن · الفرق) and PARTY_LINES (its counters, PARTY_LINE_COUNTS).
 // Usage: <DetailRows rows={[{ label, value }]} /> · <LedgerDetails details={check.details} /> · <PartyLinesDetails ... />
 import { formatMoney, formatNumber } from "../../../utils/format";
 import { PARTY_LINE_COUNTS } from "../integrityChecks";
@@ -36,7 +36,10 @@ export function LedgerDetails({ details }) {
 export function PartyLinesDetails({ details }) {
   return (
     <DetailRows
-      rows={PARTY_LINE_COUNTS.map((count) => ({ label: count.label, value: formatNumber(details[count.key]) }))}
+      rows={PARTY_LINE_COUNTS.filter((count) => count.key in details).map((count) => ({
+        label: count.label,
+        value: formatNumber(details[count.key]),
+      }))}
     />
   );
 }

@@ -8,10 +8,14 @@
 // One line:
 //   { key,                                  // React key (never sent)
 //     accountId, customerId, supplierId,    // "" = not chosen; customer only on 1103, supplier only on 2101
+//     employeeId, vehicleId,                // Week 7: employee only on 1107 (required), vehicle only on an EXPENSE
+//                                           // account (optional)
 //     description, debit, credit,           // a line is a debit OR a credit (typing one clears the other)
-//     savedAccountName, savedCustomerName, savedSupplierName } // edit: names from the entry ("(محذوف)")
-import { CUSTOMERS_ACCOUNT_ID, SUPPLIERS_ACCOUNT_ID, accountLabel } from "../../utils/accounts";
+//     savedAccountName, savedCustomerName, savedSupplierName, savedEmployeeName, savedVehicleName }
+//                                           // edit: names from the entry ("(محذوف)")
+import { CUSTOMERS_ACCOUNT_ID, EMPLOYEES_ACCOUNT_ID, SUPPLIERS_ACCOUNT_ID, accountLabel } from "../../utils/accounts";
 import { toDay, todayDay } from "../../utils/dates";
+import { toPartyOptions } from "../../utils/documents";
 import { validateMoney } from "../../utils/money";
 
 export const DESCRIPTION_MAX = 500;
@@ -23,6 +27,8 @@ export const LINE_FIELDS = {
   accountId: "accountId",
   customerId: "customerId",
   supplierId: "supplierId",
+  employeeId: "employeeId",
+  vehicleId: "vehicleId",
   debit: "debit",
   credit: "credit",
   description: "description",
@@ -34,9 +40,22 @@ export const CLEAR_ON_MISSING = {
   branchId: { branchId: "" },
 };
 export const CLEAR_LINE_ON_MISSING = {
-  accountId: { accountId: "", customerId: "", supplierId: "", savedAccountName: "", savedCustomerName: "", savedSupplierName: "" },
+  accountId: {
+    accountId: "",
+    customerId: "",
+    supplierId: "",
+    employeeId: "",
+    vehicleId: "",
+    savedAccountName: "",
+    savedCustomerName: "",
+    savedSupplierName: "",
+    savedEmployeeName: "",
+    savedVehicleName: "",
+  },
   customerId: { customerId: "", savedCustomerName: "" },
   supplierId: { supplierId: "", savedSupplierName: "" },
+  employeeId: { employeeId: "", savedEmployeeName: "" },
+  vehicleId: { vehicleId: "", savedVehicleName: "" },
 };
 
 let lastKey = 0;
@@ -49,12 +68,16 @@ export function newEntryLine() {
     accountId: "",
     customerId: "",
     supplierId: "",
+    employeeId: "",
+    vehicleId: "",
     description: "",
     debit: "",
     credit: "",
     savedAccountName: "",
     savedCustomerName: "",
     savedSupplierName: "",
+    savedEmployeeName: "",
+    savedVehicleName: "",
   };
 }
 
@@ -65,12 +88,16 @@ function lineFromServer(line) {
     accountId: line.accountId,
     customerId: line.customerId ?? "",
     supplierId: line.supplierId ?? "",
+    employeeId: line.employeeId ?? "",
+    vehicleId: line.vehicleId ?? "",
     description: line.description ?? "",
     debit: Number(line.debit) > 0 ? String(line.debit) : "",
     credit: Number(line.credit) > 0 ? String(line.credit) : "",
     savedAccountName: line.account ? accountLabel(line.account) : "",
     savedCustomerName: line.customer?.name ?? "",
     savedSupplierName: line.supplier?.name ?? "",
+    savedEmployeeName: line.employee?.fullName ?? "",
+    savedVehicleName: line.vehicle?.plateNumber ?? "",
   };
 }
 
@@ -106,7 +133,16 @@ export function filledEntryIndexes(lines) {
 function comparable(form) {
   const lines = filledEntryIndexes(form.lines).map((index) => {
     const line = form.lines[index];
-    return [line.accountId, line.customerId, line.supplierId, line.description.trim(), line.debit, line.credit];
+    return [
+      line.accountId,
+      line.customerId,
+      line.supplierId,
+      line.employeeId,
+      line.vehicleId,
+      line.description.trim(),
+      line.debit,
+      line.credit,
+    ];
   });
   return JSON.stringify({ ...form, description: form.description.trim(), lines });
 }
@@ -139,6 +175,36 @@ export function needsCustomer(accountId) {
 export function needsSupplier(accountId) {
   return accountId === SUPPLIERS_ACCOUNT_ID;
 }
+// Week 7: 1107 سلف وعهد الموظفين needs an employee; a vehicle may go on an EXPENSE account only (optional).
+export function needsEmployee(accountId) {
+  return accountId === EMPLOYEES_ACCOUNT_ID;
+}
+export function allowsVehicle(account) {
+  return account?.type === "EXPENSE";
+}
+
+// The SearchSelect options of the line parties (EntryLineParty): customers / suppliers (name, code), employees (name, code),
+// vehicles (plate, name; null when the user may not list them).
+export function getLinePartyOptions(lists) {
+  return {
+    customers: toPartyOptions(lists.customers),
+    suppliers: toPartyOptions(lists.suppliers),
+    employees: lists.employees.map((employee) => ({
+      value: employee.id,
+      label: employee.fullName,
+      sub: employee.code,
+      keywords: employee.code,
+    })),
+    vehicles: lists.vehicles
+      ? lists.vehicles.map((vehicle) => ({
+          value: vehicle.id,
+          label: vehicle.plateNumber,
+          sub: vehicle.name,
+          keywords: vehicle.code,
+        }))
+      : null,
+  };
+}
 
 // The checks of one filled row → its errors ({} when valid).
 function validateLine(line) {
@@ -146,6 +212,7 @@ function validateLine(line) {
   if (!line.accountId) errors.accountId = "اختر الحساب";
   if (needsCustomer(line.accountId) && !line.customerId) errors.customerId = "اختر العميل";
   if (needsSupplier(line.accountId) && !line.supplierId) errors.supplierId = "اختر المورد";
+  if (needsEmployee(line.accountId) && !line.employeeId) errors.employeeId = "اختر الموظف";
   if (line.description.trim().length > LINE_DESCRIPTION_MAX) errors.description = `الحد الأقصى ${LINE_DESCRIPTION_MAX} حرف`;
 
   const debitError = validateMoney(line.debit, { min: 0 });

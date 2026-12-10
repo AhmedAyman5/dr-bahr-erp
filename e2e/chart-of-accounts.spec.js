@@ -239,7 +239,7 @@ test.describe("with backend", () => {
       await dialog.getByRole("button", { name: "حفظ" }).click();
       await expect(
         dialog.getByText(
-          "لا يمكن إضافة حساب تحت هذا الحساب: عليه قيود، أو حساب نظام، أو خزنة فرع، أو انتهت الأكواد المتاحة تحته",
+          "لا يمكن إضافة حساب تحت هذا الحساب: عليه قيود، أو حساب نظام، أو خزنة فرع، أو عهدة عربية، أو انتهت الأكواد المتاحة تحته",
         ),
       ).toBeVisible();
       expect(sent[0].body).toEqual({ name: "حساب اختبار", parentId: "acc-52", isCash: true });
@@ -280,7 +280,7 @@ test.describe("with backend", () => {
       await dialog.getByLabel("خزنة / بنك").setChecked(!leaf.isCash);
       await dialog.getByRole("button", { name: "حفظ" }).click();
       await expect(
-        dialog.getByText("لا يمكن تعديل «خزنة / بنك» على هذا الحساب (حساب نظام أو رئيسي أو خزنة فرع)"),
+        dialog.getByText("لا يمكن تعديل «خزنة / بنك» على هذا الحساب (حساب نظام أو رئيسي أو خزنة فرع أو عهدة عربية)"),
       ).toBeVisible();
       expect(sent[1].body).toEqual({ isCash: !leaf.isCash });
 
@@ -309,7 +309,7 @@ test.describe("with backend", () => {
       await confirm.getByRole("button", { name: "حذف الحساب" }).click();
       await expect(
         page.getByRole("alert").filter({
-          hasText: "لا يمكن حذف هذا الحساب: حساب نظام، أو تحته حسابات فرعية، أو عليه قيود، أو مستخدم كخزنة فرع",
+          hasText: "لا يمكن حذف هذا الحساب: حساب نظام، أو تحته حسابات فرعية، أو عليه قيود، أو مستخدم كخزنة فرع، أو عهدة عربية",
         }),
       ).toBeVisible();
       await expect(accountRow(page, leaf.code)).toHaveCount(1);

@@ -81,7 +81,7 @@ test.describe("with backend", () => {
     await page.getByRole("button", { name: "إضافة دور" }).click();
     const dialog = page.getByRole("dialog", { name: "إضافة دور" });
     await expect(dialog.getByLabel("اسم الدور")).toBeFocused();
-    // No permission yet: the amber hint + "0 من 68" (the count of GET /permissions).
+    // No permission yet: the amber hint + "0 من <N>" (N = the count of GET /permissions: 79 since Week 7).
     const zeroHint = dialog.getByText("الدور ده من غير أي صلاحية: المستخدم هيشوف الرئيسية بس");
     await expect(zeroHint).toBeVisible();
     await expect(dialog.getByText(`الصلاحيات المختارة: 0 من ${allKeys(groups).length}`)).toBeVisible();

@@ -181,3 +181,10 @@ export async function getProductByBarcode(barcode) {
   const response = await api.get(`/products/barcode/${encodeURIComponent(barcode)}`);
   return response.data.data;
 }
+
+// Week 7 (FRONTEND_WEEK7_READ_FIRST 0.12): the vehicles (vehicles.view), only for their warehouseId: a sale / return
+// on a van's warehouse puts its cash on the van's custody (a hint on the form). A plain array.
+export async function getVehicles() {
+  const response = await api.get("/vehicles");
+  return response.data.data;
+}

@@ -245,6 +245,7 @@ function ReturnEditor({ ret, lists, linkInvoiceId }) {
         preview={preview}
         invoice={invoice}
         defaultCurrency={defaultCurrency}
+        vanWarehouseIds={lists.vanWarehouseIds}
         saving={saving}
         blocked={blocked}
         onChange={changeHeader}

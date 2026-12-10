@@ -132,6 +132,9 @@ export const JOURNAL_SOURCES = [
   { value: "SC", label: "جرد" },
   { value: "RV", label: "سند قبض" },
   { value: "PV", label: "سند صرف" },
+  // Week 7 (FRONTEND_WEEK7_READ_FIRST 0.9 / 0.14): a vehicle expense / a vehicle day (their pages: Prompts 71 / 72).
+  { value: "VX", label: "مصروف عربية" },
+  { value: "VD", label: "يومية عربية" },
   { value: "MANUAL", label: "قيد يدوي" },
   { value: "OPENING_STOCK", label: "رصيد افتتاحي لصنف" },
   { value: "STOCK_ADJUSTMENT", label: "تسوية مخزون يدوية" },
@@ -142,6 +145,7 @@ export const JOURNAL_SOURCES = [
 // A balance: its sign says who owes whom, with the standard accounting labels.
 //   customer:  +  → مدين  "على العميل لنا"   |   −  → دائن  "للعميل علينا"
 //   supplier:  +  → دائن  "علينا للمورد"     |   −  → مدين  "لنا عند المورد"
+//   employee:  +  → مدين  "على الموظف لنا"   |   −  → دائن  "للموظف علينا"   (Week 7: his balance on 1107)
 //   account (by its type; the server signs the balance by type, statements.txt "The balance"), no meaning line:
 //     ASSET / EXPENSE:              +  → مدين   |   −  → دائن
 //     LIABILITY / EQUITY / REVENUE: +  → دائن   |   −  → مدين
@@ -153,6 +157,10 @@ const BALANCE_SIDES = {
   supplier: {
     positive: { label: "دائن", meaning: "علينا للمورد" },
     negative: { label: "مدين", meaning: "لنا عند المورد" },
+  },
+  employee: {
+    positive: { label: "مدين", meaning: "على الموظف لنا" },
+    negative: { label: "دائن", meaning: "للموظف علينا" },
   },
 };
 
@@ -168,7 +176,7 @@ function getAccountSides(accountType) {
 
 // getBalanceSide("-250.5", "customer") → { label: "دائن", meaning: "للعميل علينا" }
 // getBalanceSide("8911.00", "account", "ASSET") → { label: "مدين", meaning: "" }
-// party: "customer" | "supplier" | "account" (+ accountType). 0, empty or not a number → null (the amount only).
+// party: "customer" | "supplier" | "employee" | "account" (+ accountType). 0, empty or not a number → null (the amount only).
 export function getBalanceSide(value, party, accountType) {
   const number = Number(value);
   if (!Number.isFinite(number) || number === 0) return null;
@@ -177,9 +185,11 @@ export function getBalanceSide(value, party, accountType) {
 }
 
 // Week 4: the party of a receipt / payment voucher (نوع الطرف, vouchers.txt). Decides the ONE party id that is sent:
-// CUSTOMER → customerId (1103 العملاء), SUPPLIER → supplierId (2101 الموردين), ACCOUNT → accountId (any other leaf).
+// CUSTOMER → customerId (1103 العملاء), SUPPLIER → supplierId (2101 الموردين), ACCOUNT → accountId (any other leaf),
+// EMPLOYEE → employeeId (Week 7: 1107 سلف وعهد الموظفين — an advance / its payback, never the van's custody).
 export const VOUCHER_PARTY_TYPES = [
   { value: "CUSTOMER", label: "عميل" },
   { value: "SUPPLIER", label: "مورد" },
+  { value: "EMPLOYEE", label: "موظف" },
   { value: "ACCOUNT", label: "حساب آخر" },
 ];

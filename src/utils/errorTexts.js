@@ -31,6 +31,10 @@ export const FIELD_AR = {
   // Week 5: a user's role (GET /roles).
   roleId: "الدور",
   employeeId: "الموظف",
+  // Week 7 (week7flow): a journal line's vehicle; the employee's driving licence.
+  vehicleId: "العربية",
+  drivingLicenseNumber: "رقم رخصة القيادة",
+  drivingLicenseExpiry: "تاريخ انتهاء الرخصة",
   branchId: "الفرع",
   nationalId: "الرقم القومي",
   fullName: "الاسم بالكامل",
@@ -279,6 +283,11 @@ export const LINE_CODE_FIELD_AR = {
   // BAD_REQUEST on the customer / supplier = missing on 1103 / 2101 OR sent on another account.
   "BAD_REQUEST:customerId": "اختر العميل لسطر حساب العملاء (1103)، ولا يُستخدم العميل على أي حساب آخر",
   "BAD_REQUEST:supplierId": "اختر المورد لسطر حساب الموردين (2101)، ولا يُستخدم المورد على أي حساب آخر",
+  // Week 7 (FRONTEND_WEEK7_READ_FIRST 0.9): BAD_REQUEST on the employee = missing on 1107 OR sent on another account;
+  // on the vehicle = a vehicle on an account that is not an expense. A deleted vehicle: feminine text.
+  "BAD_REQUEST:employeeId": "اختر الموظف لسطر حساب سلف وعهد الموظفين (1107)، ولا يُستخدم الموظف على أي حساب آخر",
+  "BAD_REQUEST:vehicleId": "العربية بتتحط على حساب مصروفات بس",
+  "DOES_NOT_EXIST:vehicleId": "العربية غير موجودة أو محذوفة",
   // VALIDATION_FAILED on an amount = negative, more than 2 decimals or not a number.
   "VALIDATION_FAILED:debit": "المبلغ يجب أن يكون صفرًا أو أكثر برقمين عشريين بحد أقصى",
   "VALIDATION_FAILED:credit": "المبلغ يجب أن يكون صفرًا أو أكثر برقمين عشريين بحد أقصى",

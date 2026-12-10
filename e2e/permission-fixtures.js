@@ -6,8 +6,8 @@ import { addDaysToDay, todayDay } from "../src/utils/dates.js";
 
 export const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" };
 
-// role-accountant (../backend/doc/week6/00-overview.txt "The default roles after Week 6 Task 1": 38 keys = the 33 of
-// Week 5 + reports.daily / sales / purchases / stock + dashboard.view).
+// role-accountant (../backend/doc/week7/week7flow.txt §3.4: 48 keys = the 38 of Week 6 (the 33 of Week 5 +
+// reports.daily / sales / purchases / stock + dashboard.view) + every fleet key but vehicles.manage).
 const ACCOUNTANT_PERMISSIONS = [
   "products.view",
   "customers.view",
@@ -47,6 +47,16 @@ const ACCOUNTANT_PERMISSIONS = [
   "reports.purchases",
   "reports.stock",
   "dashboard.view",
+  "vehicles.view",
+  "vehicle-expenses.view",
+  "vehicle-expenses.create",
+  "vehicle-expenses.post",
+  "vehicle-expenses.cancel",
+  "vehicle-days.view",
+  "vehicle-days.create",
+  "vehicle-days.post",
+  "vehicle-days.cancel",
+  "reports.fleet",
 ];
 
 function fakeUser(id, roleId, roleName, permissions) {
@@ -55,8 +65,8 @@ function fakeUser(id, roleId, roleName, permissions) {
 export const SALES_USER = fakeUser("e2e-sales", "role-sales", "بياع", SALES_PERMISSIONS);
 export const VIEWER_USER = fakeUser("e2e-viewer", "role-viewer", "عرض فقط", VIEWER_PERMISSIONS);
 export const ACCOUNTANT_USER = fakeUser("e2e-accountant", "role-accountant", "محاسب", ACCOUNTANT_PERMISSIONS);
-// أمين مخزن of branch b1 (../backend/doc/week6/00-overview.txt "The default roles after Week 6 Task 1", 10 keys: the 8
-// of Week 5 + reports.stock + dashboard.view). No cost.view, no branches.all.
+// أمين مخزن of branch b1 (week7flow §3.4, 12 keys: the 8 of Week 5 + reports.stock + dashboard.view + Week 7
+// vehicles.view / vehicle-days.view). No cost.view, no branches.all.
 export const STOREKEEPER_USER = fakeUser("e2e-storekeeper", "role-storekeeper", "أمين مخزن", [
   "dashboard.view",
   "products.view",
@@ -68,6 +78,8 @@ export const STOREKEEPER_USER = fakeUser("e2e-storekeeper", "role-storekeeper", 
   "stock-transfers.post",
   "stock-transfers.view",
   "stock.view",
+  "vehicle-days.view",
+  "vehicles.view",
 ]);
 
 // Every API call not mocked by the test answers 404 (registered FIRST: the routes added later win).
@@ -90,6 +102,10 @@ export async function mockOtherApi(page) {
   await mockGet(page, "/branch", []);
   await mockGet(page, "/dashboard", emptyDashboard());
   await mockGet(page, "/system/status", SYSTEM_STATUS_OK);
+  // Week 7: forms that read the employees (voucher party «موظف», journal lines on 1107) or the vehicles (journal
+  // expense lines, the van hint of sales invoices / returns) get empty lists. A test may mock its own answers after.
+  await mockGet(page, "/employees", []);
+  await mockGet(page, "/vehicles", []);
 }
 
 // GET /dashboard with nothing sold (../backend/doc/week6/dashboard.txt): today's date, 30 chart points of "0.00".

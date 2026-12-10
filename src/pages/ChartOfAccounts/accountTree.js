@@ -3,7 +3,7 @@
 //
 // The tree = GET /accounts: 5 roots, each node { ...account, children: [...] }, by code.
 // The page keeps a Set of COLLAPSED group ids (empty = everything expanded, also for groups added later).
-import { accountLabel, branchCashId } from "../../utils/accounts";
+import { VEHICLE_CUSTODY_LOCKED, accountLabel, branchCashId, isVehicleCustody } from "../../utils/accounts";
 import { ACCOUNT_TYPES, getLabel } from "../../utils/labels";
 import { matchesAllWords } from "../../utils/search";
 
@@ -92,15 +92,18 @@ export function getPathIds(nodes, id, path = []) {
 }
 
 // Why an action is blocked ("" = allowed). The server refuses the same cases (400); it also refuses an account
-// with journal entries, which the tree does not show.
+// with journal entries, which the tree does not show. A vehicle's custody (Week 7, a leaf under 1106) goes only with
+// its vehicle: no child, no delete, "خزنة / بنك" stays on (renaming stays allowed).
 export function getAddChildBlock(account, branchCashNames) {
   if (account.systemKey) return "حساب نظام: لا يمكن إضافة حسابات تحته";
+  if (isVehicleCustody(account)) return VEHICLE_CUSTODY_LOCKED;
   if (branchCashNames.has(account.id)) return "خزنة فرع: غيّر خزنة الفرع أولًا";
   return "";
 }
 
 export function getDeleteBlock(account, branchCashNames) {
   if (account.systemKey) return "حساب نظام لا يُحذف";
+  if (isVehicleCustody(account)) return VEHICLE_CUSTODY_LOCKED;
   if (account.isGroup) return "احذف الحسابات الفرعية أولًا";
   if (branchCashNames.has(account.id)) return "مستخدم كخزنة فرع";
   return "";
@@ -109,6 +112,7 @@ export function getDeleteBlock(account, branchCashNames) {
 // "خزنة / بنك" on edit: only on a leaf that is not a system account and not a branch cash box.
 export function getCashBlock(account, branchCashNames) {
   if (account.systemKey) return "حساب نظام";
+  if (isVehicleCustody(account)) return VEHICLE_CUSTODY_LOCKED;
   if (account.isGroup) return "حساب رئيسي";
   if (branchCashNames.has(account.id)) return "خزنة فرع: غيّر خزنة الفرع أولًا";
   return "";

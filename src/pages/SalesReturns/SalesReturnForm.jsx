@@ -13,9 +13,11 @@ import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
+import useSessionUser from "../../hooks/useSessionUser";
 import { isNotFoundError } from "../../utils/errors";
 import { DOCUMENT_STATUSES, getLabel } from "../../utils/labels";
-import { getCurrencies, getCustomers, getProducts, getSalesReturn } from "./salesReturnsApi";
+import { hasPermission } from "../../utils/permissions";
+import { getCurrencies, getCustomers, getProducts, getSalesReturn, getVehicles } from "./salesReturnsApi";
 import { EDITABLE_STATUSES } from "./returnForm";
 import ReturnEditor from "./components/ReturnEditor";
 
@@ -31,16 +33,27 @@ async function loadReturn(id) {
   }
 }
 
+// The warehouses of the vehicles (Week 7): only with vehicles.view; a failure → none (it is only a hint).
+async function loadVanWarehouseIds(canListVehicles) {
+  if (!canListVehicles) return [];
+  try {
+    return (await getVehicles()).map((vehicle) => vehicle.warehouseId);
+  } catch {
+    return [];
+  }
+}
+
 // Everything the form needs: the picker's customers, the currencies (the invoice currency caption), the products
-// (primary unit names) and the return on edit.
-async function loadFormData(id) {
-  const [customers, products, currencies, ret] = await Promise.all([
+// (primary unit names), the vans' warehouses (the refund hint) and the return on edit.
+async function loadFormData(id, canListVehicles) {
+  const [customers, products, currencies, vanWarehouseIds, ret] = await Promise.all([
     getCustomers(),
     getProducts(),
     getCurrencies(),
+    loadVanWarehouseIds(canListVehicles),
     id ? loadReturn(id) : null,
   ]);
-  return { lists: { customers, products, currencies }, ret };
+  return { lists: { customers, products, currencies, vanWarehouseIds }, ret };
 }
 
 function SalesReturnForm() {
@@ -49,7 +62,11 @@ function SalesReturnForm() {
   const isEdit = Boolean(id);
   // ?invoice=<id> (new only): the invoice is chosen and locked.
   const linkInvoiceId = isEdit ? "" : searchParams.get("invoice") || "";
-  const { data, loading, error, refreshError, reload } = useLoadData(() => loadFormData(id), [id ?? ""]);
+  const canListVehicles = hasPermission(useSessionUser(), "vehicles.view");
+  const { data, loading, error, refreshError, reload } = useLoadData(
+    () => loadFormData(id, canListVehicles),
+    [id ?? "", canListVehicles],
+  );
   const ret = data?.ret ?? null;
   const ready = !loading && !error && data;
 

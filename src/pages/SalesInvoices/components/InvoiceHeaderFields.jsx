@@ -6,11 +6,13 @@
 // - طريقة الدفع: two radio cards (no default: the user must choose). تاريخ الاستحقاق only for آجل.
 // - المخزن (required): the goods leave from here; the chosen branch's warehouses only.
 // - العملة: the default one is marked "(الأساسية)"; another currency needs سعر الصرف ("1 دولار = [ ] جنيه").
+// - Week 7 (0.12): a van's warehouse (lists.vanWarehouseIds) → an amber note: the paid amount goes on its custody.
 // A saved customer / branch / warehouse that is no longer active (deleted) stays visible as "<name> (محذوف)"
 // in gray (names from the invoice); saving then explains it (DOES_NOT_EXIST).
 import { useId } from "react";
 import BranchWarehouseFields from "../../../components/documents/BranchWarehouseFields";
 import SectionCard from "../../../components/documents/SectionCard";
+import Alert from "../../../components/ui/Alert";
 import DateInput from "../../../components/ui/DateInput";
 import PageLink from "../../../components/ui/PageLink";
 import RadioCards from "../../../components/ui/RadioCards";
@@ -196,6 +198,11 @@ function InvoiceHeaderFields({
           error={errors.notes}
           disabled={disabled}
         />
+        {Boolean(form.warehouseId) && lists.vanWarehouseIds.includes(form.warehouseId) && (
+          <Alert type="warning" className="sm:col-span-2 lg:col-span-3">
+            المدفوع هيتسجل على عهدة العربية
+          </Alert>
+        )}
       </div>
     </SectionCard>
   );

@@ -3,11 +3,12 @@
 // Every entry is written by the server: the automatic ones (sourceType PI / SI / … ) when a document is posted /
 // cancelled, the manual ones (MANUAL) from the form. Totals, code, status and the reversing entry come from the server.
 import api from "../../services/api";
-import { filledEntryIndexes, needsCustomer, needsSupplier } from "./entryForm";
+import { filledEntryIndexes, needsCustomer, needsEmployee, needsSupplier } from "./entryForm";
 
 // The request body (POST and PATCH): documented fields only. PATCH sends everything too: the FULL lines array
 // REPLACES the saved lines. branchId: create → only when chosen; edit → the id or null (clears it).
-// A line: one side only (the one > 0), customerId only on 1103, supplierId only on 2101, description when typed.
+// A line: one side only (the one > 0), customerId only on 1103, supplierId only on 2101, employeeId only on 1107
+// (Week 7), vehicleId when chosen (the form keeps it only on an EXPENSE account), description when typed.
 function toEntryBody(form, isEdit) {
   const body = { entryDate: form.entryDate, description: form.description.trim() };
   if (form.branchId) body.branchId = form.branchId;
@@ -20,6 +21,8 @@ function toEntryBody(form, isEdit) {
     if (Number(line.credit || 0) > 0) sent.credit = Number(line.credit);
     if (needsCustomer(line.accountId)) sent.customerId = line.customerId;
     if (needsSupplier(line.accountId)) sent.supplierId = line.supplierId;
+    if (needsEmployee(line.accountId)) sent.employeeId = line.employeeId;
+    if (line.vehicleId) sent.vehicleId = line.vehicleId;
     const description = line.description.trim();
     if (description) sent.description = description;
     return sent;
@@ -106,5 +109,17 @@ export async function getSuppliers() {
 
 export async function getBranches() {
   const response = await api.get("/branch");
+  return response.data.data;
+}
+
+// Week 7: «الموظف» on 1107 lines (GET /employees: employees.view or users.manage) and «العربية» on expense lines
+// (GET /vehicles: vehicles.view, a plain array by plate). The form asks for each only with its key.
+export async function getEmployees() {
+  const response = await api.get("/employees");
+  return response.data.data;
+}
+
+export async function getVehicles() {
+  const response = await api.get("/vehicles");
   return response.data.data;
 }

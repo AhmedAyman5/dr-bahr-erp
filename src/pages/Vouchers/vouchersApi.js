@@ -8,7 +8,7 @@ import { toMoneyNumber } from "../../utils/money";
 import { PARTY_FIELD } from "./voucherFormHelpers";
 
 // The request body (POST and PATCH), documented fields only — NEVER voucherType (the URL decides it: 400).
-// Only the ONE party id of the chosen partyType: sending another one → 400 (on PATCH the server clears the old
+// Only the ONE party id of the chosen partyType (EMPLOYEE → employeeId, Week 7): sending another one → 400 (on PATCH the server clears the old
 // party's id itself when partyType changes). reference / notes: create → only when typed; edit → null clears them.
 // PATCH sends every field (simple, and the server checks the merged voucher again anyway).
 function toVoucherBody(form, isEdit) {
@@ -109,6 +109,13 @@ export async function getCustomers() {
 
 export async function getSuppliers() {
   const response = await api.get("/supplier");
+  return response.data.data;
+}
+
+// Week 7: the employees (party «موظف»): the active ones, a plain array { id, code, fullName, branchId, … }.
+// Needs employees.view or users.manage (the form asks only then).
+export async function getEmployees() {
+  const response = await api.get("/employees");
   return response.data.data;
 }
 

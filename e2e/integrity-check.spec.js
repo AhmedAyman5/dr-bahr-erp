@@ -11,7 +11,7 @@ const CHECK_TITLES = [
   "كل قيد متوازن",
   "الدفتر كله متوازن",
   "كل مستند مرحّل له قيد",
-  "كل سطر على العملاء / الموردين / المخزون له طرفه",
+  "كل سطر على العملاء / الموردين / المخزون / الموظفين له طرفه",
   "قيمة المخزون في الحسابات = قيمة البضاعة في المخازن",
 ];
 const INVENTORY_TITLE = CHECK_TITLES[4];
@@ -115,7 +115,14 @@ test("mocked failing answer: the red banner, the problem lists with links, the l
     {
       name: "PARTY_LINES",
       ok: true,
-      details: { customersLinesWithoutCustomerId: 0, suppliersLinesWithoutSupplierId: 0, inventoryLinesWithoutWarehouseId: 0 },
+      // Week 7: + the employee lines and the vehicle lines.
+      details: {
+        customersLinesWithoutCustomerId: 0,
+        suppliersLinesWithoutSupplierId: 0,
+        inventoryLinesWithoutWarehouseId: 0,
+        employeeLinesWithoutEmployeeId: 0,
+        vehicleLinesOnNonExpenseAccounts: 0,
+      },
     },
     {
       name: "INVENTORY_VALUE",
@@ -152,6 +159,10 @@ test("mocked failing answer: the red banner, the problem lists with links, the l
   await expect(note).toHaveText("the document is CANCELLED but its entry has no reversal");
 
   await expect(card(page, "الدفتر كله متوازن").locator("h2")).toContainText("سليم");
+  // Week 7: the two new PARTY_LINES numbers have Arabic labels.
+  const partyLines = card(page, "كل سطر على العملاء / الموردين / المخزون / الموظفين له طرفه");
+  await expect(partyLines).toContainText("سطور سلف وعهد الموظفين بدون موظف");
+  await expect(partyLines).toContainText("سطور عليها عربية على حساب مش مصروفات");
   await expect(card(page, INVENTORY_TITLE).locator("table tbody tr").first()).toContainText("كل المخازن مطابقة ✓");
 
   // A check the frontend does not know: its name (ltr) + the badge, no details.

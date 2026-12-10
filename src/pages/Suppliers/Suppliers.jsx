@@ -69,6 +69,8 @@ function getDeleteErrorMessage(err, supplier) {
     return `لا يمكن حذف المورد لأن رصيده ${amount} ${side} وليس صفرًا، سوِّ الرصيد أولًا`;
   }
   const text = String(message);
+  // Week 7 (0.11): "Supplier is used by N vehicle expense(s) and cannot be deleted" (a stable text too).
+  if (text.includes("vehicle expense")) return "لا يمكن حذف المورد لأن عليه مصروفات عربيات";
   if (text.includes("purchase invoice")) return "لا يمكن حذف المورد لأن عليه فواتير شراء";
   if (text.includes("purchase return")) return "لا يمكن حذف المورد لأن عليه مرتجعات شراء";
   if (text.includes("voucher")) return "لا يمكن حذف المورد لأن عليه سندات قبض / صرف";

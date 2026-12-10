@@ -1,12 +1,13 @@
 // The editable lines of the manual entry form: م · الحساب* · البيان · مدين · دائن · delete (NOT the product
 // LinesTable: an entry line is an account + ONE amount).
-// - الحساب = the leaf accounts ("1101 — الخزنة الرئيسية", the type under it). Under it: "العميل"* on 1103 العملاء,
-//   "المورد"* on 2101 الموردين. Another account clears the customer / supplier.
+// - الحساب = the leaf accounts ("1101 — الخزنة الرئيسية", the type under it). Under it (EntryLineParty): "العميل"* on
+//   1103, "المورد"* on 2101, «الموظف»* on 1107 and an optional «العربية» on an EXPENSE account (Week 7). Another account
+//   clears them.
 // - مدين / دائن: typing a non-zero amount in one side clears the other (a line is a debit OR a credit).
 // - "+ إضافة سطر" adds a row (its account search gets the focus); the delete button is hidden on the last row; a
 //   filled row asks first.
-// - errors[i] = { accountId, customerId, supplierId, description, debit, credit, line (the whole row: a server
-//   "lines.N") }; highlightIndex = the red row of a server error (scrolled into view).
+// - errors[i] = { accountId, customerId, supplierId, employeeId, vehicleId, description, debit, credit, line (the
+//   whole row: a server "lines.N") }; highlightIndex = the red row of a server error (scrolled into view).
 import { useEffect, useRef, useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import Button from "../../../components/ui/Button";
@@ -15,8 +16,14 @@ import DataTable from "../../../components/ui/DataTable";
 import Input from "../../../components/ui/Input";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import { accountOption } from "../../../utils/accounts";
-import { toPartyOptions } from "../../../utils/documents";
-import { LINE_DESCRIPTION_MAX, isEmptyEntryLine, needsCustomer, needsSupplier, newEntryLine } from "../entryForm";
+import {
+  CLEAR_LINE_ON_MISSING,
+  LINE_DESCRIPTION_MAX,
+  getLinePartyOptions,
+  isEmptyEntryLine,
+  newEntryLine,
+} from "../entryForm";
+import EntryLineParty from "./EntryLineParty";
 
 const AMOUNT_INPUT = { inputMode: "decimal", dir: "ltr", autoComplete: "off" };
 
@@ -41,8 +48,7 @@ function EntryLinesEditor({ lines, onChange, lists, errors = [], highlightIndex 
   const [indexToDelete, setIndexToDelete] = useState(null);
 
   const accountOptions = lists.accounts.map(accountOption);
-  const customerOptions = toPartyOptions(lists.customers);
-  const supplierOptions = toPartyOptions(lists.suppliers);
+  const partyOptions = getLinePartyOptions(lists);
 
   // A server error on a line: bring that row into view.
   useEffect(() => {
@@ -55,15 +61,9 @@ function EntryLinesEditor({ lines, onChange, lists, errors = [], highlightIndex 
     onChange(lines.map((line, lineIndex) => (lineIndex === index ? { ...line, ...changes } : line)));
   }
 
+  // Another account: every party of the line (and the saved names) goes.
   function chooseAccount(index, accountId) {
-    updateLine(index, {
-      accountId,
-      customerId: "",
-      supplierId: "",
-      savedAccountName: "",
-      savedCustomerName: "",
-      savedSupplierName: "",
-    });
+    updateLine(index, { ...CLEAR_LINE_ON_MISSING.accountId, accountId });
   }
 
   // side = "debit" | "credit"; the other side is cleared when this one gets an amount.
@@ -85,43 +85,6 @@ function EntryLinesEditor({ lines, onChange, lists, errors = [], highlightIndex 
   function askRemove(index) {
     if (isEmptyEntryLine(lines[index])) removeLine(index);
     else setIndexToDelete(index);
-  }
-
-  function renderParty(line, index) {
-    const rowErrors = errors[index] ?? {};
-    if (needsCustomer(line.accountId)) {
-      return (
-        <SearchSelect
-          className="mt-2"
-          label="العميل"
-          required
-          value={line.customerId}
-          onChange={(customerId) => updateLine(index, { customerId, savedCustomerName: "" })}
-          options={customerOptions}
-          placeholder="ابحث بالاسم أو الكود"
-          missingLabel={`${line.savedCustomerName || "عميل"} (محذوف)`}
-          error={rowErrors.customerId}
-          disabled={disabled}
-        />
-      );
-    }
-    if (needsSupplier(line.accountId)) {
-      return (
-        <SearchSelect
-          className="mt-2"
-          label="المورد"
-          required
-          value={line.supplierId}
-          onChange={(supplierId) => updateLine(index, { supplierId, savedSupplierName: "" })}
-          options={supplierOptions}
-          placeholder="ابحث بالاسم أو الكود"
-          missingLabel={`${line.savedSupplierName || "مورد"} (محذوف)`}
-          error={rowErrors.supplierId}
-          disabled={disabled}
-        />
-      );
-    }
-    return null;
   }
 
   function renderAmount(line, index, side, label) {
@@ -160,7 +123,14 @@ function EntryLinesEditor({ lines, onChange, lists, errors = [], highlightIndex 
             autoFocus={line.key === focusKey}
             disabled={disabled}
           />
-          {renderParty(line, index)}
+          <EntryLineParty
+            line={line}
+            accounts={lists.accounts}
+            options={partyOptions}
+            errors={errors[index]}
+            disabled={disabled}
+            onChange={(changes) => updateLine(index, changes)}
+          />
           {errors[index]?.line && <p className="mt-1 whitespace-normal text-xs text-red-600">{errors[index].line}</p>}
         </div>
       ),

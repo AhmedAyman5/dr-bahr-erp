@@ -8,6 +8,20 @@ export const MAIN_CASH_ACCOUNT_ID = "acc-1101"; // الخزنة الرئيسية
 export const CUSTOMERS_ACCOUNT_ID = "acc-1103"; // العملاء: a journal line on it needs a customer
 export const INVENTORY_ACCOUNT_ID = "acc-1104"; // المخزون: never in a manual entry or a voucher
 export const SUPPLIERS_ACCOUNT_ID = "acc-2101"; // الموردين: a journal line on it needs a supplier
+// Week 7 (week7flow §3.3): 1106 عهد العربيات = the group of every vehicle's custody (a cash leaf made with the
+// vehicle: 110601 "عهدة عربية ن ص ر 1234" …); 1107 سلف وعهد الموظفين = what the employees owe (a line needs an
+// employee; a voucher reaches it with the party «موظف», never as an ACCOUNT party).
+export const VEHICLE_CUSTODY_GROUP_ID = "acc-1106";
+export const EMPLOYEES_ACCOUNT_ID = "acc-1107";
+
+// A vehicle's custody goes only with its vehicle (FRONTEND_WEEK7_READ_FIRST 0.4): renaming is allowed; a child
+// account, "خزنة / بنك" off, delete and "خزنة الفرع" are refused (400 BAD_REQUEST, the same message each time).
+export const VEHICLE_CUSTODY_LOCKED = "الحساب ده عهدة عربية: بيتعدل ويتمسح مع العربية بس";
+
+// Is the account a vehicle's custody? (a leaf under 1106; works on the tree, ?flat=true and GET /accounts/cash rows)
+export function isVehicleCustody(account) {
+  return account?.parentId === VEHICLE_CUSTODY_GROUP_ID;
+}
 
 export function accountLabel(account) {
   return `${account.code} — ${account.name}`;

@@ -15,19 +15,23 @@ import { getVoucherParty } from "../voucherTypes";
 const BALANCE_LABELS = { CUSTOMER: "رصيد العميل الآن", SUPPLIER: "رصيد المورد الآن" };
 const LINK_CLASSES = "rounded font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40";
 
-// The statement of the voucher's party: كشف حساب عميل / مورد, or the account's ledger.
+// The statement of the voucher's party: كشف حساب عميل / مورد, or the account's ledger. An employee (Week 7): none
+// yet (his statement page comes with the fleet pages) → null = the plain name.
 function getPartyStatementPath(voucher) {
   if (voucher.partyType === "CUSTOMER") return `/customers/${voucher.customerId}/statement`;
   if (voucher.partyType === "SUPPLIER") return `/suppliers/${voucher.supplierId}/statement`;
+  if (voucher.partyType === "EMPLOYEE") return null;
   return `/accounts/${voucher.accountId}/ledger`;
 }
 
 function PartyName({ voucher }) {
   const party = getVoucherParty(voucher);
   if (!party) return "-";
+  const path = getPartyStatementPath(voucher);
+  if (!path) return party.name;
   return (
     <>
-      <PageLink to={getPartyStatementPath(voucher)} title="كشف الحساب" className={LINK_CLASSES}>
+      <PageLink to={path} title="كشف الحساب" className={LINK_CLASSES}>
         {party.name}
       </PageLink>{" "}
       <span dir="ltr" className="text-xs text-slate-500">

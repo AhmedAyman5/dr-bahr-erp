@@ -36,6 +36,17 @@ function matchesSearch(employee, search) {
   );
 }
 
+// DELETE 400 BAD_REQUEST field "id" (Week 7) has two meanings: the driver of a vehicle (0.6) or a balance on 1107
+// that is not 0 (0.10). Reading `message` is allowed here only (CLAUDE.md §3 rule 9, stable texts):
+// "Employee is the driver of vehicle VEH-… (plate)" / "Employee balance is 50.00: settle it before deleting".
+function getDeleteErrorMessage(err) {
+  const { code, field, message } = err.response?.data || {};
+  if (code !== "BAD_REQUEST" || field !== "id") return getErrorMessage(err);
+  const text = String(message);
+  if (text.includes("driver of vehicle")) return "الموظف ده سواق عربية: غيّر سواق العربية الأول";
+  if (text.includes("Employee balance")) return "الموظف عليه (أو ليه) رصيد: لازم يتسوّى قبل المسح";
+  return getErrorMessage(err);
+}
 
 // The employees and the branches (for their names, the filter and the form), loaded together.
 async function loadPageData() {
@@ -100,7 +111,7 @@ function Employees() {
       showSuccess("تم حذف الموظف بنجاح");
     } catch (err) {
       hideSuccessMessage();
-      setActionError(getErrorMessage(err));
+      setActionError(getDeleteErrorMessage(err));
     } finally {
       setDeleting(false);
       setEmployeeToDelete(null);

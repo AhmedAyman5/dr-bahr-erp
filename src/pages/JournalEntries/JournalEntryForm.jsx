@@ -16,9 +16,18 @@ import useLoadData from "../../hooks/useLoadData";
 import useSessionUser from "../../hooks/useSessionUser";
 import { INVENTORY_ACCOUNT_ID } from "../../utils/accounts";
 import { scopeFormLists } from "../../utils/branchScope";
+import { hasPermission } from "../../utils/permissions";
 import { isNotFoundError } from "../../utils/errors";
 import { DOCUMENT_STATUSES, getLabel } from "../../utils/labels";
-import { getBranches, getCustomers, getEntry, getLeafAccounts, getSuppliers } from "./journalEntriesApi";
+import {
+  getBranches,
+  getCustomers,
+  getEmployees,
+  getEntry,
+  getLeafAccounts,
+  getSuppliers,
+  getVehicles,
+} from "./journalEntriesApi";
 import EntryEditor from "./components/EntryEditor";
 
 const LIST_LINK = "/journal-entries";
@@ -34,16 +43,20 @@ async function loadEntry(id) {
 }
 
 // Everything the form needs, in one request round. 1104 المخزون is never offered (a manual entry can't use it).
-async function loadFormData(id) {
-  const [accounts, customers, suppliers, branches, entry] = await Promise.all([
+// Week 7: the employees (1107 lines) only with employees.view or users.manage (else none); the vehicles (expense
+// lines) only with vehicles.view (else null = «العربية» is hidden, a saved one is kept and shown as text).
+async function loadFormData(id, { canListEmployees, canListVehicles }) {
+  const [accounts, customers, suppliers, branches, employees, vehicles, entry] = await Promise.all([
     getLeafAccounts(),
     getCustomers(),
     getSuppliers(),
     getBranches(),
+    canListEmployees ? getEmployees() : [],
+    canListVehicles ? getVehicles() : null,
     id ? loadEntry(id) : null,
   ]);
   const usable = accounts.filter((account) => account.id !== INVENTORY_ACCOUNT_ID);
-  return { lists: { accounts: usable, customers, suppliers, branches }, entry };
+  return { lists: { accounts: usable, customers, suppliers, branches, employees, vehicles }, entry };
 }
 
 function JournalEntryForm() {
@@ -51,7 +64,12 @@ function JournalEntryForm() {
   const user = useSessionUser();
   const { id } = useParams();
   const isEdit = Boolean(id);
-  const { data, loading, error, refreshError, reload, refresh } = useLoadData(() => loadFormData(id), [id ?? ""]);
+  const canListEmployees = hasPermission(user, "employees.view") || hasPermission(user, "users.manage");
+  const canListVehicles = hasPermission(user, "vehicles.view");
+  const { data, loading, error, refreshError, reload, refresh } = useLoadData(
+    () => loadFormData(id, { canListEmployees, canListVehicles }),
+    [id ?? "", canListEmployees, canListVehicles],
+  );
   const entry = data?.entry ?? null;
   const ready = !loading && !error && data;
 

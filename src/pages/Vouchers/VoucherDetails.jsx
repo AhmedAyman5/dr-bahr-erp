@@ -74,7 +74,7 @@ function VoucherDetails({ type }) {
 
   function showActionError(err) {
     hideSuccessMessage();
-    setActionError(getVoucherErrorMessage(err));
+    setActionError(getVoucherErrorMessage(err, voucher?.accountId));
     // Changed / deleted meanwhile, or a choice deleted since the save: show the real state.
     refresh();
   }

@@ -18,6 +18,7 @@ import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useSessionUser from "../../hooks/useSessionUser";
 import { scopeFormLists } from "../../utils/branchScope";
+import { hasPermission } from "../../utils/permissions";
 import { isNotFoundError } from "../../utils/errors";
 import { DOCUMENT_STATUSES, getLabel } from "../../utils/labels";
 import { getVoucherType } from "./voucherTypes";
@@ -25,6 +26,7 @@ import {
   getBranches,
   getCashAccounts,
   getCustomers,
+  getEmployees,
   getLeafAccounts,
   getSuppliers,
   getVoucher,
@@ -41,17 +43,19 @@ async function loadVoucher(config, id) {
   }
 }
 
-// Everything the form needs, in one request round.
-async function loadFormData(config, id) {
-  const [branches, cashAccounts, customers, suppliers, accounts, voucher] = await Promise.all([
+// Everything the form needs, in one request round. The employees (party «موظف», Week 7) only for a user who may
+// list them (employees.view or users.manage, week7flow §8); else none (the party list stays empty).
+async function loadFormData(config, id, canListEmployees) {
+  const [branches, cashAccounts, customers, suppliers, accounts, employees, voucher] = await Promise.all([
     getBranches(),
     getCashAccounts(),
     getCustomers(),
     getSuppliers(),
     getLeafAccounts(),
+    canListEmployees ? getEmployees() : [],
     id ? loadVoucher(config, id) : null,
   ]);
-  return { lists: { branches, cashAccounts, customers, suppliers, accounts }, voucher };
+  return { lists: { branches, cashAccounts, customers, suppliers, accounts, employees }, voucher };
 }
 
 function VoucherForm({ type }) {
@@ -71,7 +75,11 @@ function VoucherForm({ type }) {
           source: searchParams.get("source") || "",
         },
   );
-  const { data, loading, error, refreshError, reload, refresh } = useLoadData(() => loadFormData(config, id), [id ?? ""]);
+  const canListEmployees = hasPermission(user, "employees.view") || hasPermission(user, "users.manage");
+  const { data, loading, error, refreshError, reload, refresh } = useLoadData(
+    () => loadFormData(config, id, canListEmployees),
+    [id ?? "", canListEmployees],
+  );
   const voucher = data?.voucher ?? null;
   const ready = !loading && !error && data;
   const listLink = config.basePath;

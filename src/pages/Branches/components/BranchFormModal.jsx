@@ -15,7 +15,7 @@ import CollapsibleSection from "../../../components/ui/CollapsibleSection";
 import Input from "../../../components/ui/Input";
 import Modal from "../../../components/ui/Modal";
 import Select from "../../../components/ui/Select";
-import { accountLabel, branchCashId } from "../../../utils/accounts";
+import { accountLabel, branchCashId, isVehicleCustody } from "../../../utils/accounts";
 import { getErrorMessage } from "../../../utils/errors";
 import {
   ETA_ADDRESS_FIELDS,
@@ -35,7 +35,8 @@ const ETA_KEYS = ["etaBranchCode", ...ETA_ADDRESS_KEYS];
 
 // cashAccountId errors (texts for this form only, not the global map).
 const CASH_ACCOUNT_ERRORS = {
-  BAD_REQUEST: "خزنة الفرع يجب أن تكون حسابًا فرعيًا من نوع خزنة / بنك",
+  // (A vehicle's custody is refused with the same pair, Week 7 0.4: never offered, see branchCashOptions.)
+  BAD_REQUEST: "خزنة الفرع يجب أن تكون حسابًا فرعيًا من نوع خزنة / بنك، ومش عهدة عربية",
   DOES_NOT_EXIST: "الحساب المختار غير موجود أو محذوف",
 };
 
@@ -43,6 +44,13 @@ const CASH_ACCOUNT_ERRORS = {
 function getCashAccountErrorCode(err) {
   const body = err?.response?.data;
   return body?.field === "cashAccountId" && CASH_ACCOUNT_ERRORS[body.code] ? body.code : "";
+}
+
+// "خزنة الفرع" offers every cash account but a vehicle's custody (Week 7: the server refuses it, 0.4).
+function branchCashOptions(cashAccounts) {
+  return cashAccounts
+    .filter((account) => !isVehicleCustody(account))
+    .map((account) => ({ value: account.id, label: accountLabel(account) }));
 }
 
 function BranchFormModal({ branch, cashAccounts, onClose, onSaved, onRefreshLists }) {
@@ -154,7 +162,7 @@ function BranchFormModal({ branch, cashAccounts, onClose, onSaved, onRefreshList
                 name="cashAccountId"
                 value={form.cashAccountId}
                 onChange={handleChange}
-                options={cashAccounts.map((account) => ({ value: account.id, label: accountLabel(account) }))}
+                options={branchCashOptions(cashAccounts)}
                 error={fieldErrors.cashAccountId}
               />
             ) : (

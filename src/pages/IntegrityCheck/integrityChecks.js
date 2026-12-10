@@ -11,11 +11,13 @@ const CHECK_TEXTS = {
   },
   DOCUMENTS_HAVE_ENTRIES: {
     title: "كل مستند مرحّل له قيد",
-    explanation: "كل فاتورة أو مرتجع أو تحويل أو جرد أو سند مرحّل له قيده، والملغي له قيد عكسي",
+    explanation:
+      "كل مستند مرحّل (فاتورة، مرتجع، تحويل، جرد، سند، مصروف عربية، يومية عربية) له قيده، والملغي له قيد عكسي",
   },
   PARTY_LINES: {
-    title: "كل سطر على العملاء / الموردين / المخزون له طرفه",
-    explanation: "حتى يساوي رصيد الحساب مجموع أرصدة العملاء أو الموردين أو المخازن",
+    title: "كل سطر على العملاء / الموردين / المخزون / الموظفين له طرفه",
+    explanation:
+      "حتى يساوي رصيد الحساب مجموع أرصدة العملاء أو الموردين أو المخازن أو الموظفين، والعربية على حسابات المصروفات بس",
   },
   INVENTORY_VALUE: {
     title: "قيمة المخزون في الحسابات = قيمة البضاعة في المخازن",
@@ -27,9 +29,12 @@ export function getCheckTexts(name) {
   return CHECK_TEXTS[name] ?? null;
 }
 
-// The 3 counters of PARTY_LINES (details key → label).
+// The counters of PARTY_LINES (details key → label); the last 2 since Week 7 (FRONTEND_WEEK7_READ_FIRST 0.13). A key
+// the answer lacks shows "-" (formatNumber).
 export const PARTY_LINE_COUNTS = [
   { key: "customersLinesWithoutCustomerId", label: "سطور العملاء بدون عميل" },
   { key: "suppliersLinesWithoutSupplierId", label: "سطور الموردين بدون مورد" },
   { key: "inventoryLinesWithoutWarehouseId", label: "سطور المخزون بدون مخزن" },
+  { key: "employeeLinesWithoutEmployeeId", label: "سطور سلف وعهد الموظفين بدون موظف" },
+  { key: "vehicleLinesOnNonExpenseAccounts", label: "سطور عليها عربية على حساب مش مصروفات" },
 ];

@@ -17,6 +17,7 @@ import useUnsavedChanges from "../../../hooks/useUnsavedChanges";
 import {
   CLEAR_ON_MISSING,
   FORM_FIELDS,
+  NO_PARTY,
   branchCashAccountId,
   getInitialForm,
   getVoucherErrorMessage,
@@ -78,14 +79,14 @@ function VoucherEditor({ config, voucher, lists, prefill, onRefreshLists }) {
     change({ cashAccountId, cashPicked: true });
   }
 
-  // Another party type = another party: clear all three ids (and their errors).
+  // Another party type = another party: clear every party id (and their errors).
   function changePartyType(partyType) {
     if (partyType === form.partyType) return;
-    change({ partyType, customerId: "", supplierId: "", accountId: "" });
+    change({ partyType, ...NO_PARTY });
   }
 
   function handleSaveError(err) {
-    const message = getVoucherErrorMessage(err);
+    const message = getVoucherErrorMessage(err, form.accountId);
     const { code, field } = err.response?.data || {};
     setTopError(message);
     if (code === "INVALID_STATUS") {

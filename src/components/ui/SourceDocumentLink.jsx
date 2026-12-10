@@ -8,6 +8,9 @@
 //   sourceType "SC" (stock count)      → a link to /stock-counts/:sourceId (an ADJUSTMENT «تسوية جرد»)
 //   sourceType "RV" (receipt voucher)  → a link to /receipt-vouchers/:sourceId (journal entries only)
 //   sourceType "PV" (payment voucher)  → a link to /payment-vouchers/:sourceId (journal entries only)
+//   sourceType "VX" (vehicle expense)  → a link to /vehicle-expenses/:sourceId (Week 7, journal entries only)
+//   sourceType "VD" (vehicle day)      → a link to /vehicle-days/:sourceId (Week 7, journal entries only)
+//     (plain text until those pages have their rule in routes/pagePermissions.js: Prompts 71 / 72)
 //   another document type (no details page) → the number as plain text
 //   no document (OPENING / ADJUSTMENT) → "-"
 // A page the session user may not open → the number as plain text (PageLink).
@@ -25,6 +28,8 @@ const DOCUMENT_PAGES = {
   SC: "/stock-counts",
   RV: "/receipt-vouchers",
   PV: "/payment-vouchers",
+  VX: "/vehicle-expenses",
+  VD: "/vehicle-days",
 };
 
 function SourceDocumentLink({ movement }) {

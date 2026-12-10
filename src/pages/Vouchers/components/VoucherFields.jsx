@@ -2,6 +2,8 @@
 // party* (+ its balance preview) · المبلغ* · رقم الإيصال / التحويل · البيان.
 // Only the fields: the state, validation and saving live in VoucherEditor.
 // Saved choices that are no longer active show as "<name> (محذوف)" in gray (names from the voucher).
+// Week 7: the 4th party «موظف» → «الموظف»* (lists.employees = GET /employees; no balance preview: the list has no
+// balance).
 import SectionCard from "../../../components/documents/SectionCard";
 import DateInput from "../../../components/ui/DateInput";
 import Input from "../../../components/ui/Input";
@@ -19,6 +21,16 @@ import PartyBalancePreview from "./PartyBalancePreview";
 // The saved name of a deleted choice: "<name> (محذوف)".
 function missingLabel(record) {
   return record ? `${record.name} (محذوف)` : "(محذوف)";
+}
+
+// SearchSelect options of «الموظف»: the name, the code under it (found by the code too).
+function employeeOptions(employees) {
+  return employees.map((employee) => ({
+    value: employee.id,
+    label: employee.fullName,
+    sub: employee.code,
+    keywords: employee.code,
+  }));
 }
 
 function VoucherFields({
@@ -91,6 +103,21 @@ function VoucherFields({
         </>
       );
     }
+    if (form.partyType === "EMPLOYEE") {
+      return (
+        <SearchSelect
+          label="الموظف"
+          required
+          value={form.employeeId}
+          onChange={(employeeId) => onChange({ employeeId })}
+          options={employeeOptions(lists.employees)}
+          placeholder="ابحث باسم الموظف أو الكود"
+          missingLabel={voucher?.employee ? `${voucher.employee.fullName} (محذوف)` : "(محذوف)"}
+          error={errors.employeeId}
+          disabled={disabled}
+        />
+      );
+    }
     return (
       <SearchSelect
         label="الحساب"
@@ -152,7 +179,7 @@ function VoucherFields({
           onChange={onPartyTypeChange}
           disabled={disabled}
           className="sm:col-span-2 lg:col-span-4"
-          columnsClassName="sm:grid-cols-3"
+          columnsClassName="sm:grid-cols-2 lg:grid-cols-4"
         />
 
         <div className="flex flex-col gap-3 sm:col-span-2">{renderParty()}</div>

@@ -15,7 +15,7 @@ import Input from "../../../components/ui/Input";
 import Modal from "../../../components/ui/Modal";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import useLoadData from "../../../hooks/useLoadData";
-import { accountLabel } from "../../../utils/accounts";
+import { VEHICLE_CUSTODY_LOCKED, accountLabel, isVehicleCustody } from "../../../utils/accounts";
 import { getErrorMessage } from "../../../utils/errors";
 import { ACCOUNT_TYPES, getLabel } from "../../../utils/labels";
 import { ACCOUNT_NOT_FOUND, getCashBlock, getParentOptions } from "../accountTree";
@@ -27,13 +27,17 @@ const NAME_MAX_LENGTH = 150;
 const NAME_ERROR = "اسم الحساب مطلوب (150 حرفًا بحد أقصى)";
 const PARENT_REQUIRED = "اختر الحساب الرئيسي";
 const PARENT_BLOCKED =
-  "لا يمكن إضافة حساب تحت هذا الحساب: عليه قيود، أو حساب نظام، أو خزنة فرع، أو انتهت الأكواد المتاحة تحته";
+  "لا يمكن إضافة حساب تحت هذا الحساب: عليه قيود، أو حساب نظام، أو خزنة فرع، أو عهدة عربية، أو انتهت الأكواد المتاحة تحته";
 const PARENT_MISSING = "الحساب الرئيسي غير موجود أو محذوف";
-const CASH_BLOCKED = "لا يمكن تعديل «خزنة / بنك» على هذا الحساب (حساب نظام أو رئيسي أو خزنة فرع)";
+const CASH_BLOCKED = "لا يمكن تعديل «خزنة / بنك» على هذا الحساب (حساب نظام أو رئيسي أو خزنة فرع أو عهدة عربية)";
 
-// A field error the server sent, as { field, text } (null = not one of this form's fields).
-function getFieldError(err) {
+// A field error the server sent, as { field, text } (null = not one of this form's fields). record = the account
+// the error is about (the edited one, or the chosen parent on add): a vehicle's custody (Week 7) gets its own text.
+function getFieldError(err, record) {
   const { code, field } = err?.response?.data ?? {};
+  if (code === "BAD_REQUEST" && (field === "parentId" || field === "isCash") && isVehicleCustody(record)) {
+    return { field, text: VEHICLE_CUSTODY_LOCKED };
+  }
   if (field === "parentId") {
     if (code === "BAD_REQUEST") return { field, text: PARENT_BLOCKED };
     if (code === "DOES_NOT_EXIST") return { field, text: PARENT_MISSING };
@@ -88,7 +92,7 @@ function AccountFormModal({ account, parent, branchCashNames, onClose, onSaved, 
       onNotFound(ACCOUNT_NOT_FOUND);
       return;
     }
-    const fieldError = getFieldError(err);
+    const fieldError = getFieldError(err, isEdit ? account : chosenParent);
     if (!fieldError) {
       setError(getErrorMessage(err));
       return;
