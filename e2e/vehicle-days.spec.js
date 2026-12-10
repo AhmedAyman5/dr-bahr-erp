@@ -18,6 +18,8 @@ import {
   apiLogin,
   createByApi,
   getE2eVehicle,
+  lockPermanentVan,
+  unlockPermanentVan,
   randomTag,
   API_URL,
   API_DOWN_MESSAGE,
@@ -379,6 +381,10 @@ test.describe("with backend", () => {
 
   test.beforeEach(async ({ page, request: apiRequest }) => {
     test.skip(!(await isApiUp(apiRequest)), API_DOWN_MESSAGE);
+    // One test at a time on the permanent vehicle's days (oracle-fleet.spec.js too): released in afterEach. The wait
+    // counts in the test's time: 4 minutes for the lock + the test's own 90 s.
+    test.setTimeout(330_000);
+    await lockPermanentVan();
     request = apiRequest;
     tag = randomTag();
     const session = await apiLogin(apiRequest);
@@ -389,15 +395,18 @@ test.describe("with backend", () => {
   });
 
   test.afterEach(async () => {
-    if (!token || !vehicle) return;
-    await cleanUp();
-    tag = undefined;
+    try {
+      if (token && vehicle) await cleanUp();
+    } finally {
+      tag = undefined;
+      unlockPermanentVan();
+    }
   });
 
   test("a real day: open → the custody voucher in the summary → close with handed = expected → the entry → cancel", async ({
     page,
   }) => {
-    test.setTimeout(90000);
+    test.setTimeout(330_000); // = beforeEach's (the lock wait is part of it)
     const drivers = await apiGet(`/employees/branch/${vehicle.branchId}`);
     test.skip(!drivers?.length, "the permanent vehicle's branch has no employee to drive it");
     const driver = drivers[0];

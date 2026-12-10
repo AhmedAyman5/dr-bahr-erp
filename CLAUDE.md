@@ -113,6 +113,12 @@ Before building or changing a page, read `doc/weekN/00-overview.txt`, then the w
 7. **Printed sheets are ALWAYS in the DOM** (`PrintDocument` / `PrintVoucher` / `PrintHeader`: `hidden print:block`): a details page holds its texts twice, so e2e locators take the screen with `:visible` (`main table:visible tbody tr`) or a role query, and the sheet with `page.emulateMedia({ media: "print" })`. Every page has a help entry (§6 Help, STRICT 72 / 72) that follows every renamed label; the app is offline (§1).
 8. **One word per idea** (prompt 65): the same word on every screen, print, the audit log and the help (the app = «البرنامج», never السيستم / النظام except the role «مدير النظام»; broken books / a failed backup = «بلّغ الدعم الفني»; a field = its form label everywhere). A "<number> <noun>" = `formatCount(n, singular, plural)` (`utils/format.js`: 3–10 → plural, else singular; the noun may be a phrase: "صنف محتاج يتطلب" / "أصناف محتاجة تتطلب"). A new synonym → `BANNED_SYNONYMS` (`e2e/help-content.spec.js`).
 
+### Week 7 rules (fleet) — details in `week7flow.txt` §9–§11
+
+1. **A vehicle = a warehouse + a custody account** under acc-1106 (`isVehicleCustody`: never a branch's cash box, no add-child / delete); its 1106 code is never given again (99 at most): tests never POST /vehicles for real. The fleet expense accounts (acc-5202 … acc-5206) and acc-1107 (employees' debt) are FIXED ids whose CODES differ per database: never compare or hard-code a code.
+2. **Every fleet number is the server's**: a day's `summary` (custody expected, sales, goods, km, driverCharge), custody / employee balances and the 3 fleet reports are shown as sent (the close modal's live shortage = a preview in integer cents); every day write answers the whole day → `setData`. Odometer readings only go up (a lower one is saved, not used for km). «سداد» (drivers report) is the ONLY link that prefills an amount.
+3. **Permissions + scope**: the employee statement = ANY of reports.accounts / reports.fleet (`hasAnyPermission`); a scoped user gets his branch's vehicles / days / expenses only (another branch's = the not-found state); no cost.view → no cost on the van's stock. Backend gap (prompt 73, reported): a day's custody lines also list its date's CANCELLED documents (original + reversal, net 0).
+
 ## 4. Folder structure
 
 ```text
@@ -129,21 +135,16 @@ src/
 ├── components/
 │   ├── layout/          # MainLayout (Suspense around the page) · Sidebar (+ SidebarGroup, sidebarGroups.js = NAV_GROUPS)
 │   │                    #   · Header (+ FontSizeMenu, ChangePasswordModal) · PageHeader
-│   ├── ui/              # shared UI kit (§7)
-│   ├── documents/       # shared document pieces (§7) — never call the API
+│   ├── ui/ · documents/ # shared UI kit · shared document pieces (§7; documents never call the API)
 │   ├── reports/         # shared report pieces (§7, Week 6): ReportScopeFilters · ReportActions · PrintHeader · ReportFrame
-│   │                    #   · ReportTabs (stock + fleet reports)
-│   │                    #   · PeriodPresets
-│   ├── print/           # printed documents (§7, prompt 55): CompanyPrintBlock · PrintDocument · PrintVoucher · PrintButton
-│   │                    #   · PrintParts
+│   │                    #   · ReportTabs (stock + fleet reports) · PeriodPresets
+│   ├── print/           # printed documents (§7, prompt 55): CompanyPrintBlock · PrintDocument · PrintVoucher · PrintButton · PrintParts
 │   └── help/            # the page help (§6 Help, prompt 57): HelpButton (the "?" PageHeader renders) · HelpModal · HelpSections
 ├── help/                # the help TEXT (§6 Help, prompt 57): registry.js (ids / groups / paths, main bundle) · terms.js
 │                        #   (GLOSSARY) · content/<group>.js (lazy, one file per Sidebar group) · STYLE_GUIDE.md (Arabic)
-├── hooks/               # useLoadData · usePaginatedData · useAutoHideMessage · useRouteMessage · useDebouncedCallback
-│                        #   · useUnsavedChanges · useDateRangeFilter · useProductUnits (§5) · useSessionUser
-│                        #   · useReport + useReportExport (Week 6 reports) · useCompanySettings (print: settings or null)
+├── hooks/               # useLoadData · usePaginatedData · useAutoHideMessage · useRouteMessage · useDebouncedCallback · useUnsavedChanges
+│                        #   · useDateRangeFilter · useProductUnits (§5) · useSessionUser · useReport + useReportExport (Week 6) · useCompanySettings
 ├── utils/
-│   ├── body.js               # optionalField
 │   ├── dates.js              # DD/MM/YYYY ↔ "YYYY-MM-DD", toDay, todayDay, localDayStartISO / localDayEndISO, addDaysToDay
 │   ├── documentLines.js      # form line objects: newLine, lineFromServer, filledLineIndexes, validateLines,
 │   │                         #   validatePercent, clearChangedLineMarks, getUnitOptions, getBaseQuantityText
@@ -162,20 +163,17 @@ src/
 │   ├── accounts.js           # Week 4 fixed account ids, accountLabel, accountOption (SearchSelect), branchCashId
 │   ├── permissions.js        # hasPermission, isBranchScoped, canViewCost · branchScope.js: scopedWarehouses, scopeFormLists,
 │   │                         #   isScopedWithoutBranch + NO_BRANCH_TEXT, inScopeWarehouseId · eta.js: the ETA fields (§5)
-│   ├── reports.js            # Week 6: getReportErrorMessage, isReportReady, hasReport, scopeFilterLines
-│   │                         #   · excelExport.js: exportToExcel (lazy package)
+│   ├── reports.js            # Week 6: getReportErrorMessage, isReportReady, hasReport, scopeFilterLines · excelExport.js (lazy)
 │   ├── documentPrint.js      # prompt 55: the printed sheet's props per document (get<X>Print, getVoucherPrint, stamps,
 │   │                         #   loadForPrint) · amountInWords.js: "ألف وخمسمائة … جنيه مصري و 88/100"
-│   └── fontSize.js · labels.js (enums + Arabic labels, getBalanceSide) · money.js (validateMoney, toMoneyNumber)
+│   └── body.js (optionalField) · fontSize.js · labels.js (enums + Arabic labels, getBalanceSide) · money.js (validateMoney, toMoneyNumber)
 └── pages/               # one folder per page (§5): Branches = reference CRUD page, StockMovements = first paginated list,
-                         #   PurchaseQuotations = reference DOCUMENT page, StockCounts (list + modal + sheet), ChartOfAccounts
-                         #   (tree), Vouchers (ONE component, two screens), Statements (ONE component, three routes),
-                         #   Roles (list + wide checkbox modal), AuditLogs (paginated, filters from a link),
-                         #   StockReports (Week 6: tabs, each tab its own report + print + Excel), TradeReports (ONE
-                         #   component, two routes: sales / purchases), FinancialStatements (two lazy pages + a shared
-                         #   AccountSection: income statement / balance sheet), Help (دليل الاستخدام, /help),
-                         #   Vehicles (Week 7: plain-array list + modal + a page of cards), VehicleExpenses (vouchers pattern),
-                         #   VehicleDays (list + modal + ONE page for the whole day), FleetReports (StockReports pattern)
+                         #   PurchaseQuotations = reference DOCUMENT page, StockCounts (list + modal + sheet), ChartOfAccounts (tree),
+                         #   Vouchers (ONE component, two screens), Statements (ONE component, four routes), Roles (list + wide
+                         #   checkbox modal), AuditLogs (paginated, filters from a link), StockReports (Week 6: tabs, each its own
+                         #   report + print + Excel), TradeReports (ONE component, two routes), FinancialStatements (two lazy pages
+                         #   + a shared AccountSection), Help (/help), Vehicles (Week 7: plain-array list + modal + a page of cards),
+                         #   VehicleExpenses (vouchers pattern), VehicleDays (list + modal + ONE page), FleetReports (StockReports pattern)
 ```
 
 Do not add new top-level folders without asking.
@@ -316,14 +314,13 @@ pages/PurchaseQuotations/
 
 ### Adding a new page — checklist
 
-1. Read the module doc(s) in `../backend/doc/`.
-2. Create `pages/<Name>/<Name>.jsx` and `pages/<Name>/<name>Api.js`.
-3. Add the route (lazy) inside the `PermissionRoute` group in `routes/AppRoutes.jsx` + its rule (path → permission key, from `permissions.txt`) in `routes/pagePermissions.js` (without a rule the page is refused, even for the system administrator).
-4. Add the Arabic link to `NAV_GROUPS` (`components/layout/sidebarGroups.js`): the group of its kind, placed by how often the page is used (most used first); optional `keywords` = other words "ابحث عن صفحة" finds it by (the singular of a plural label). Add it to `NAV_LINKS` (`e2e/session-helpers.js`) in the same place.
-5. Build the UI with `components/ui/` (+ `components/documents/` for a document).
-6. e2e per the TEMPORARY rule (§10): `e2e/<page>.spec.js` only where there is real risk.
-7. + a help entry (`src/help/registry.js` + `src/help/content/<group>.js`, written by `src/help/STYLE_GUIDE.md`): the STRICT coverage test of `e2e/help-content.spec.js` fails otherwise.
-8. Run `npm run build` + `npm run lint`. Do not touch unrelated pages.
+1. Read the module doc(s) in `../backend/doc/`, then create `pages/<Name>/<Name>.jsx` and `pages/<Name>/<name>Api.js`.
+2. Add the route (lazy) inside the `PermissionRoute` group in `routes/AppRoutes.jsx` + its rule (path → permission key, from `permissions.txt`) in `routes/pagePermissions.js` (without a rule the page is refused, even for the system administrator).
+3. Add the Arabic link to `NAV_GROUPS` (`components/layout/sidebarGroups.js`): the group of its kind, placed by how often the page is used (most used first); optional `keywords` = other words "ابحث عن صفحة" finds it by (the singular of a plural label). Add it to `NAV_LINKS` (`e2e/session-helpers.js`) in the same place.
+4. Build the UI with `components/ui/` (+ `components/documents/` for a document).
+5. e2e per the TEMPORARY rule (§10): `e2e/<page>.spec.js` only where there is real risk.
+6. + a help entry (`src/help/registry.js` + `src/help/content/<group>.js`, written by `src/help/STYLE_GUIDE.md`): the STRICT coverage test of `e2e/help-content.spec.js` fails otherwise.
+7. Run `npm run build` + `npm run lint`. Do not touch unrelated pages.
 
 ## 6. Core infrastructure (built once — reuse it)
 
@@ -527,10 +524,9 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 - **Week 5 specs**: the mocked ones (permissions, permission-buttons, branch-scope, cost-hiding, settings-barcode, import-eta, users-mocked) use `openMocked` / `mockOtherApi` / `mockGet` + the fake sessions (`e2e/permission-fixtures.js`) and records (`e2e/fake-records.js`). Real-API specs (`roles-real`, `session-real`, `audit-real`, `branch-scope-real`; helpers in `e2e/session-helpers.js`): test users are created by API with the run tag in the username (a deleted username is never free again) and deleted by id in `afterEach`; they log in through the LOGIN PAGE. The expected Sidebar = `NAV_LINKS` (the Sidebar's links in order + their group id: keep it in sync with `NAV_GROUPS`) filtered by `canOpenPage` (imported from `src/routes/pagePermissions.js`) with the role's keys from `GET /roles/:id`. **Collapsed groups**: a spec that clicks / counts Sidebar links of a group that may be closed calls `openAllSidebarGroups(page)` (`e2e/session-helpers.js`) BEFORE the page loads (an init script: every group saved open for whoever is stored / logs in, fake or real; a user's own saved state is kept); `e2e/sidebar.spec.js` (mocked) tests the order, collapsing, saving, the route's group, the search and the tablet width. The Sidebar's searchbox is outside `<main>`: a page's "no search box" check looks inside `main`. Settings PATCH and the import stay MOCKED (they change company data / write stock). Audit lines are not snapshotted (append only, by design). Cross-page specs loop over `WEEK4_PAGES` + `WEEK5_PAGES` (`helpers.js`).
 - **Week 6 specs**: the fake sessions = the Week 6 default roles (ACCOUNTANT 38 keys, STOREKEEPER 10 with reports.stock, SALES / VIEWER + dashboard.view). Mocked: `stock-reports` (Sidebar, subtotals / total, scope + hidden cost, days check, 404, the Excel download), `trade-reports` (defaults + the query, groupBy switch / month → days / clear, no cost, scope without GET /users, purchases, the Excel download; the mocked report echoes `filters.groupBy`), `audit-mocked` (the username click), `accounting-reports` (the W6-11 / 13 / 14 / 15 answers, the dates echoed: requests, numbers, ledger / statement / document links, presets, includeZero, loss / not balanced / not matching, aging type switch + the type error, a statement from a link, بياع refused, the Excel download); cost-hiding has the integrity INVENTORY_VALUE check (`stripCost` = the 10 keys). In dev React StrictMode loads a page TWICE on mount: count requests made AFTER the first load, never "exactly one".
   Real API (prompt 63, read only): `reports-real` = the reports AGREE (sales netSales = 4101 + 4102, totalCost = 5101, taxValue = 2102; purchases tax / VAT inputTax = 1105; income statement 1 Jan → today = currentYearProfit; every balance sheet account = the trial balance; stock value = INVENTORY_VALUE; aging = GET /customer/:id; never a story number), both sides read in ONE `expect(…).toPass()` step (a parallel post → read again), and each screen = its OWN answer (`waitForResponse` + `formatMoney`), + the dashboard / backups lists (the backup button is never clicked); `week6-permissions-real` (tagged بياع / أمين مخزن / محاسب users); `print-real` (existing documents only, print media). `WEEK6_PAGES` (`helpers.js`) joins the cross-page specs.
-- **Week 7 vehicles**: every POST /vehicles takes a custody code under 1106 that is never given again (99 at most): the vehicle / document writes are ALWAYS mocked (`e2e/vehicles.spec.js`). Real expense tests use the ONE permanent vehicle `getE2eVehicle()` (`helpers.js`, plate `E2E_VEHICLE_PLATE`, no driver, odometer 900,000: the tests post a LOWER reading so the vehicle never changes), never deleted; the leftover check allows it once with its warehouse + custody account. `WEEK7_PAGES` joins the cross-page specs. Real vehicle days (`e2e/vehicle-days.spec.js`): on the permanent vehicle, dated 2001, a driver of its branch, no end odometer; money in the custody = a POSTED PV («e2e-vd-» notes) of the same date; closed with handed = expected, cancelled, then the PV cancelled; before / after each test every e2e day of the vehicle is cancelled (newest first) / deleted and every «e2e-vd-» PV cancelled / deleted.
+- **Week 7 vehicles**: every POST /vehicles takes a custody code under 1106 that is never given again (99 at most): the vehicle / document writes are ALWAYS mocked (`e2e/vehicles.spec.js`). Real expense tests use the ONE permanent vehicle `getE2eVehicle()` (`helpers.js`, plate `E2E_VEHICLE_PLATE`, no driver, odometer 900,000: the tests post a LOWER reading so the vehicle never changes), never deleted; the leftover check allows it once with its warehouse + custody account. `WEEK7_PAGES` joins the cross-page specs. Real vehicle days (`e2e/vehicle-days.spec.js`): on the permanent vehicle, dated 2001, a driver of its branch, no end odometer; money in the custody = a POSTED PV («e2e-vd-» notes) of the same date; closed with handed = expected, cancelled, then the PV cancelled; before / after each test every e2e day of the vehicle is cancelled (newest first) / deleted and every «e2e-vd-» PV cancelled / deleted. A spec that writes on the permanent van (its custody / days are per date, shared) holds `lockPermanentVan()` … `unlockPermanentVan()` (`helpers.js`, a lock folder in the OS temp dir; beforeEach / the END of afterEach). **End-of-week kit** (prompt 73): `oracle-*.spec.js` (the test computes every number itself from the doc formulas with exact decimals, `oracle-math.js`, never app code: API = oracle, screen = API) · `audit-books.spec.js` (read-only whole-database invariants, both sides in one `toPass`) · `permissions-matrix-real.spec.js` (every page × the default roles) · `offline-smoke-real.spec.js` (also against `vite preview`).
 - **Allowed leftovers** (the backend never lets anyone delete them): a NEW quotation CONVERTED, a NEW invoice / return POSTED or CANCELLED (purchase + sales invoices), each with `"e2e-"` in its notes; a NEW voucher POSTED / CANCELLED with `"e2e-"` in its notes or reference; a NEW vehicle expense or vehicle day POSTED / CANCELLED with `"e2e-"` in its notes (Week 7); the permanent test vehicle + its warehouse + custody account (its first run); a NEW journal entry that is automatic (sourceType ≠ MANUAL), a reversal, or MANUAL POSTED / CANCELLED with `"e2e-"` in its description (a MANUAL DRAFT is a leftover); ONE new customer named `E2E_CUSTOMER_NAME` and ONE new supplier named `E2E_SUPPLIER_NAME` (their first run only). Every test document's notes contain `e2e-<tag>` (found with `?search=`; returns have none: `?supplierId=` / `?invoice=` + the tag in the notes). DRAFTs (also a conversion's invoice) ARE deleted; what a test posts it cancels (returns before their invoice: a POSTED return blocks the invoice cancel). Invoice tests post ONLY into their own warehouses with their own products (demo item cards never change), in the default currency; a throwaway currency only on DRAFTs (a posted invoice locks its currency). Those documents are **dated 2001** (`TEST_DOC_DATE` "2001-01-15", other dates with `addDays`, typed with `typedDate`): own numbers (PI-2001-…) at the END of the lists. API setups send it; UI tests type it (also in the convert modal) after checking the "today" default. Deletable drafts may keep today. "منتهي" = validUntil before TODAY; a quotation that must NOT be expired needs a validUntil after today.
-- `currencies.spec.js` runs FIRST, alone (project `currencies`, the others depend on it): it makes a test currency the default for a few seconds. `workers: 4` (more → `ERR_INSUFFICIENT_RESOURCES`). Tests that need the backend skip with a clear message when the API is down — tell Ahmed. Never change `../backend` or its data beyond what a test needs through the API.
-- The final report lists: tests run, passed, skipped (and why), and any console warnings seen.
+- `currencies.spec.js` runs FIRST, alone (project `currencies`, the others depend on it): it makes a test currency the default for a few seconds. `workers: 4` (more → `ERR_INSUFFICIENT_RESOURCES`). Tests that need the backend skip with a clear message when the API is down — tell Ahmed. Never change `../backend` or its data beyond what a test needs through the API. The final report lists: tests run, passed, skipped (and why), and any console warnings seen.
 
 ## 11. Progress
 
@@ -543,6 +539,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 4 | `doc/week4/` | Old screens (branch cash box, balances, delete rules, credit limit, payment labels), Chart of accounts, Journal entries (+ "عرض القيد", manual form), Receipt / payment vouchers, Statements, Trial balance, Integrity check; week-end test (445 green) + closing review (prompts 31–40) | ✅ |
 | 5 | `doc/week5/` | Foundation: session user + permissions, GET /auth/me on load, page → permission map, 401 / 403, change password (prompt 41); Users on roles, Roles, Audit log (prompt 42); buttons / links by permission + "السجل" on every record (prompt 43); branch scope on the old screens (prompt 44); hidden cost (prompt 45); company settings, default tax, barcode scan box + 409, 413 (prompt 46); import from Excel, ETA fields, branch delete refusal (prompt 47); week-end test: real-API roles / session / audit specs (539 green, prompt 48); closing review (prompt 49) | ✅ |
 | 6 | `doc/week6/` | Prep (PART 0: integrity stockValue hidden, 68 keys; Week 5 leftovers: audit user click, settings "بواسطة"); the report kit (`components/reports`, print CSS, `excelExport.js`, `getReportErrorMessage`); Stock reports (value / reorder / expiry) (prompt 50); Sales + purchases reports (one component, two routes; report pieces shared: `ReportFrame`, `useReport`, `useReportExport`) (prompt 51); Daily report (prompt 52); Accounting reports: income statement, balance sheet, VAT, aging (`PeriodPresets`; statements read their dates from a link) (prompt 53); Dashboard on "/" + Backups screen (prompt 54); Document printing with the company logo (`components/print`, `amountInWords`) (prompt 55); Sidebar groups by daily use + "ابحث عن صفحة"; page help ("?" + /help, `src/help`) for every page, 64 / 64 coverage (prompts 56–62); week-end test: real-API reports / permissions / print (prompt 63); offline fonts (prompt 64); closing review: one word per idea, `formatCount`, presets on the trade reports, trial balance print / Excel (prompt 65) — prompts 50–65 | ✅ |
-| 7 | `doc/week7/` | PART 0 on old screens: 79 keys, vehicle custody / employee accounts, voucher party «موظف», entry lines «الموظف» / «العربية», driving licence + balance on employees, van hints, integrity counters (prompt 70); Sidebar group «الأسطول»: العربيات (list, form, page with custody / goods / documents / expenses) + مصروفات العربيات (VX list, form, details), help 68 / 68 (prompt 71); يوميات العربيات (list, open / edit modal, the day page, deliveries, close + settlement, cancel) + تقارير الأسطول (costs / alerts / drivers' debt) + employee statement (any-of page rule) + prefill links, help 72 / 72 (prompt 72) | 🚧 |
+| 7 | `doc/week7/` | PART 0 on old screens: 79 keys, vehicle custody / employee accounts, voucher party «موظف», entry lines «الموظف» / «العربية», driving licence + balance on employees, van hints, integrity counters (prompt 70); Sidebar group «الأسطول»: العربيات (list, form, page with custody / goods / documents / expenses) + مصروفات العربيات (VX list, form, details), help 68 / 68 (prompt 71); يوميات العربيات (list, open / edit modal, the day page, deliveries, close + settlement, cancel) + تقارير الأسطول (costs / alerts / drivers' debt) + employee statement (any-of page rule) + prefill links, help 72 / 72 (prompt 72); week-end test: money oracles, whole-database audit, permissions × pages, production build offline + closing review (prompt 73) — prompts 70–73 | ✅ |
 
 Update this table when a page is finished.

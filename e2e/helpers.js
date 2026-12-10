@@ -9,6 +9,9 @@
 // login), it must list it explicitly:
 //   test.use({ allowedConsoleErrors: [/status of 401/] });
 import { test as base, expect } from "@playwright/test";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
 
 // Same key names as src/services/session.js (not imported on purpose: tests stay separate).
 const TOKEN_KEY = "drbahr_token";
@@ -276,6 +279,40 @@ export async function getE2eVehicle(request, token) {
     currentOdometer: E2E_VEHICLE_ODOMETER,
     notes: "e2e: permanent test vehicle (never deleted)",
   });
+}
+
+// ONE test at a time works on the permanent vehicle's DAYS and custody (prompt 73): a closed day refuses any earlier
+// date, only one day can be open, and the vehicle-days spec cancels EVERY e2e day of the vehicle before / after its
+// test, so its real test and the money oracle (oracle-fleet.spec.js) running in two workers would break each other.
+// A cross-process lock = a folder (mkdir is atomic): call lockPermanentVan() at the START of beforeEach and
+// unlockPermanentVan() at the END of afterEach. A lock older than 5 minutes is a crashed run's: taken over.
+const VAN_LOCK = path.join(os.tmpdir(), "dr-bahr-e2e-permanent-van.lock");
+// This worker holds the lock (a skipped test never took it: its afterEach must not free another worker's).
+let holdsVanLock = false;
+
+export async function lockPermanentVan(timeout = 240_000) {
+  const start = Date.now();
+  for (;;) {
+    try {
+      fs.mkdirSync(VAN_LOCK);
+      holdsVanLock = true;
+      return;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      const age = Date.now() - (fs.statSync(VAN_LOCK, { throwIfNoEntry: false })?.mtimeMs ?? Date.now());
+      if (age > 5 * 60_000) fs.rmSync(VAN_LOCK, { recursive: true, force: true });
+      if (Date.now() - start > timeout) {
+        throw new Error(`the permanent vehicle stayed locked for ${timeout} ms (${VAN_LOCK})`, { cause: error });
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+  }
+}
+
+export function unlockPermanentVan() {
+  if (!holdsVanLock) return;
+  holdsVanLock = false;
+  fs.rmSync(VAN_LOCK, { recursive: true, force: true });
 }
 
 // For a list test filtered by the PERMANENT supplier (or customer): the page's GET <path>?… still goes to the real

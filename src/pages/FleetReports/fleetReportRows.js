@@ -7,7 +7,7 @@ import { FLEET_ALERT_KINDS, VEHICLE_DOCUMENT_TYPES, getLabel } from "../../utils
 import { getReportErrorMessage, scopeFilterLines } from "../../utils/reports";
 
 export const DEFAULT_DAYS = "30";
-export const DEFAULT_KM = "500";
+const DEFAULT_KM = "500";
 
 // The costs period starts on the CURRENT month (its 1st → today): the server's own default (fleet-reports.txt 1),
 // sent explicitly so the date inputs show it.
@@ -137,7 +137,7 @@ export const COSTS_EXCEL_COLUMNS = [
   { header: "العربية", type: "text", width: 18, value: (row) => row.vehicle?.plateNumber },
   { header: "الفرع", type: "text", width: 18, value: (row) => row.branch?.name },
   { header: "السواق", type: "text", width: 18, value: (row) => row.driver?.fullName },
-  { header: "وقود", type: "money", value: (row) => row.fuel },
+  { header: "بنزين", type: "money", value: (row) => row.fuel },
   { header: "صيانة", type: "money", value: (row) => row.maintenance },
   { header: "رخص وتأمين", type: "money", value: (row) => row.licenses },
   { header: "مصروفات أخرى", type: "money", value: (row) => row.other },

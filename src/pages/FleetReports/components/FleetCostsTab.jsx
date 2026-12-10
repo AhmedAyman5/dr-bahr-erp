@@ -49,7 +49,7 @@ const COLUMNS = [
         />
       ),
   },
-  { key: "fuel", label: "وقود", render: (row) => <Money value={row.fuel} /> },
+  { key: "fuel", label: "بنزين", render: (row) => <Money value={row.fuel} /> },
   { key: "maintenance", label: "صيانة", render: (row) => <Money value={row.maintenance} /> },
   { key: "licenses", label: "رخص وتأمين", render: (row) => <Money value={row.licenses} /> },
   { key: "other", label: "أخرى", render: (row) => <Money value={row.other} /> },

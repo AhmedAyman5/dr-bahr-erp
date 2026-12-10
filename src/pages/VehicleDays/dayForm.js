@@ -166,7 +166,7 @@ export function receivingBoxOptions(cashAccounts) {
 // ---- Server errors (texts of THIS page: vehicle-days.txt "Suggested Arabic messages") ----
 
 export const DAY_NOT_FOUND = "اليومية غير موجودة أو محذوفة";
-export const DELIVERY_ERROR = "الفاتورة لازم تكون مترحّلة ومن نفس الفرع ومتسلمتش قبل كده";
+const DELIVERY_ERROR = "الفاتورة لازم تكون مترحّلة ومن نفس الفرع ومتسلمتش قبل كده";
 
 const DAY_ERRORS = {
   "BAD_REQUEST:dayDate": "العربية ليها يومية في التاريخ ده، أو يومية مقفولة في تاريخ بعده",

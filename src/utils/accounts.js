@@ -11,7 +11,7 @@ export const SUPPLIERS_ACCOUNT_ID = "acc-2101"; // الموردين: a journal l
 // Week 7 (week7flow §3.3): 1106 عهد العربيات = the group of every vehicle's custody (a cash leaf made with the
 // vehicle: 110601 "عهدة عربية ن ص ر 1234" …); 1107 سلف وعهد الموظفين = what the employees owe (a line needs an
 // employee; a voucher reaches it with the party «موظف», never as an ACCOUNT party).
-export const VEHICLE_CUSTODY_GROUP_ID = "acc-1106";
+const VEHICLE_CUSTODY_GROUP_ID = "acc-1106";
 export const EMPLOYEES_ACCOUNT_ID = "acc-1107";
 
 // A vehicle's custody goes only with its vehicle (FRONTEND_WEEK7_READ_FIRST 0.4): renaming is allowed; a child

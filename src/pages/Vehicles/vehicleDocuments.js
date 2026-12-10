@@ -7,10 +7,10 @@ import { formatCount } from "../../utils/format";
 export const DOCUMENT_NUMBER_MAX = 50;
 export const DOCUMENT_NOTES_MAX = 250;
 // Within this many days a document is "about to end" (amber), like the fleet alerts' default.
-export const SOON_DAYS = 30;
+const SOON_DAYS = 30;
 
 // Whole days from `fromDay` to `toDay` ("YYYY-MM-DD", UTC math: no time zone shifts the day).
-export function daysBetween(fromDay, untilDay) {
+function daysBetween(fromDay, untilDay) {
   const toUtc = (day) => {
     const [year, month, date] = day.split("-").map(Number);
     return Date.UTC(year, month - 1, date);
