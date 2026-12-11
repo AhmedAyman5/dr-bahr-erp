@@ -219,6 +219,7 @@ test.describe("with backend", () => {
       reason: "تالف",
       notes: `${tagText()} مرتجع`,
       refundAmount: 0,
+      condition: "SOUND", // Week 8: always sent (the default سليم); never a warehouseId
       lines: [{ salesInvoiceLineId: invoiceLine.id, quantity: 1 }],
     });
 

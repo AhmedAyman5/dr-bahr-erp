@@ -1,4 +1,4 @@
-// Roles (الأدوار والصلاحيات) — a role = a name + a set of the permissions (79 in 10 groups since Week 7, always built
+// Roles (الأدوار والصلاحيات) — a role = a name + a set of the permissions (92 in 11 groups since Week 8, always built
 // from GET /permissions); every user has ONE role (Users page).
 // Same structure as pages/Branches: the list (GET /roles + GET /permissions in one loader) + RoleFormModal (add + edit).
 // The system administrator's role passes everything: "كل الصلاحيات", no edit / delete.

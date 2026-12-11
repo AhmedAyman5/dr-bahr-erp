@@ -5,14 +5,21 @@
 //   {
 //     empty:       true when there is nothing to show (changes null / {}) → "لا توجد تفاصيل إضافية"
 //     rows:        [{ key, label, labelLtr, from, to }]   one row per changed field (الحقل | قبل | بعد)
-//     notes:       ["عدد البنود: 1 ← 1 (البنود اتبدلت)", "تم تغيير كلمة المرور", ...]
+//     notes:       ["عدد البنود: 1 ← 1 (البنود اتبدلت)", "تم تغيير كلمة المرور", "تمت إضافة صورة الصنف", ...]
 //     permissions: null | { added: [{ key, text, ltr }], removed: [...] }   (a role's permissions)
 //   }
 // permissionLabels = { "<key>": "<Arabic label>" } from GET /permissions, or null (the user lacks roles.manage):
 // then the keys themselves are shown (ltr).
 import { FIELD_AR } from "../../utils/errorTexts";
-import { formatCount, formatDateTime, formatDay } from "../../utils/format";
-import { DOCUMENT_STATUSES, ITEM_TYPES, PAYMENT_TYPES, QUOTATION_STATUSES, getLabel } from "../../utils/labels";
+import { formatCount, formatDateTime, formatDay, formatFileSize } from "../../utils/format";
+import {
+  DOCUMENT_STATUSES,
+  ITEM_TYPES,
+  PAYMENT_TYPES,
+  QUOTATION_STATUSES,
+  RETURN_CONDITIONS,
+  getLabel,
+} from "../../utils/labels";
 
 export const EMPTY_VALUE = "—";
 
@@ -21,7 +28,18 @@ const ENUM_FIELDS = {
   status: [...QUOTATION_STATUSES, ...DOCUMENT_STATUSES],
   paymentType: PAYMENT_TYPES,
   itemType: ITEM_TYPES,
+  condition: RETURN_CONDITIONS, // Week 8: a sales return's «حالة البضاعة»
 };
+
+// Week 8 (FRONTEND_WEEK8_READ_FIRST 0.5): a product's image line has PLAIN values (not { from, to }):
+// { image: "added" | "removed", mimeType: "image/jpeg", sizeBytes: 48213 }.
+const IMAGE_TYPES = { "image/jpeg": "JPEG", "image/png": "PNG", "image/webp": "WebP" };
+
+function imageNote(key, change) {
+  if (key === "image") return change === "removed" ? "تم مسح صورة الصنف" : "تمت إضافة صورة الصنف";
+  if (key === "mimeType") return `نوع الصورة: ${IMAGE_TYPES[change] ?? change}`;
+  return `حجم الصورة: ${formatFileSize(change)}`;
+}
 
 const ISO_DATE_TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?Z$/;
 // A date-only column comes back as midnight UTC: shown as a day (never shifted by the time zone).
@@ -71,6 +89,8 @@ export function formatAuditChanges(changes, { permissionLabels = null } = {}) {
       };
     } else if (key === "countedLines") {
       result.notes.push(`تم إدخال ${formatCount(change, "بند", "بنود")}`);
+    } else if (["image", "mimeType", "sizeBytes"].includes(key) && !isFromTo(change)) {
+      result.notes.push(imageNote(key, change));
     } else if (key === "reason") {
       result.notes.push(`السبب: ${change}`);
     } else if (key === "rows") {

@@ -5,6 +5,11 @@ import { validateMoney } from "../../utils/money";
 // Week 5: the optional ETA fields (FRONTEND_WEEK5_READ_FIRST 0.14).
 export const PRODUCT_ETA_KEYS = ["etaCodeType", "etaItemCode"];
 
+// Week 8 (FRONTEND_WEEK8_READ_FIRST 0.4): «مدة الضمان (شهور)», optional, a whole number 0 – 120 (empty = no warranty;
+// counted by the server from the sales invoice's date).
+export const WARRANTY_MAX = 120;
+export const WARRANTY_ERROR = "مدة الضمان لازم تكون من 0 لـ 120 شهر";
+
 // Prices and reorderLimit are Decimal(18,4) and may not be negative.
 export const DECIMAL_RULES = { min: 0, maxDecimals: 4 };
 const PRICE_FIELDS = ["retailPrice", "wholesalePrice", "bulkWholesalePrice"];
@@ -25,6 +30,7 @@ export function getInitialForm(product) {
     reorderLimit: String(product?.reorderLimit ?? "0"),
     // A SERVICE product has no stock, so no expiry date: always unchecked (also fixes old data saved with true).
     hasExpiryDate: product?.itemType === "SERVICE" ? false : (product?.hasExpiryDate ?? false),
+    warrantyMonths: product?.warrantyMonths == null ? "" : String(product.warrantyMonths),
     etaCodeType: product?.etaCodeType ?? "",
     etaItemCode: product?.etaItemCode ?? "",
   };
@@ -45,6 +51,10 @@ export function validateProductForm(form) {
   // Optional: empty = 0.
   const reorderLimitError = validateMoney(form.reorderLimit, DECIMAL_RULES);
   if (reorderLimitError) errors.reorderLimit = reorderLimitError;
+
+  // Optional: empty = no warranty; else a whole number 0 – 120 (Western digits).
+  const warranty = form.warrantyMonths.trim();
+  if (warranty && !(/^\d+$/.test(warranty) && Number(warranty) <= WARRANTY_MAX)) errors.warrantyMonths = WARRANTY_ERROR;
   return errors;
 }
 

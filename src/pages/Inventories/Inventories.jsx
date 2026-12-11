@@ -1,4 +1,5 @@
-// Inventories (المخازن = warehouses) — list page, same structure as pages/Branches.
+// Inventories (المخازن = warehouses) — list page, same structure as pages/Branches. Week 8: a branch's damaged-goods
+// warehouse (isDamaged) carries a «تالف» badge; it is never created here (the server makes it).
 // Every warehouse belongs to a branch; the API returns only branchId, so the branch
 // names come from the branches list (loaded together with the warehouses).
 import { useState } from "react";
@@ -8,6 +9,7 @@ import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import ConfirmDialog from "../../components/ui/ConfirmDialog";
+import DamagedBadge from "../../components/ui/DamagedBadge";
 import DataTable from "../../components/ui/DataTable";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
@@ -22,11 +24,19 @@ import { formatDate } from "../../utils/format";
 import { deleteInventory, getBranches, getInventories } from "./inventoriesApi";
 import InventoryFormModal from "./components/InventoryFormModal";
 
-// DELETE 400 BAD_REQUEST field "id" = the warehouse of a vehicle (Week 7, FRONTEND_WEEK7_READ_FIRST 0.5: its only
-// meaning on this endpoint): it goes only with its vehicle.
+const HAS_STOCK_TEXT = "المخزن لسه فيه بضاعة: حوّلها أو اعمل جرد بصفر الأول";
+
+// DELETE 400 BAD_REQUEST field "id" has two meanings, told apart by the stable message (CLAUDE.md §3 rule 9):
+// - Week 8 fix (FRONTEND_WEEK8_READ_FIRST 0.12): "The warehouse still has stock: …" (any warehouse, the damaged one
+//   too): empty it first with a transfer, a scrap note or a count to 0;
+// - Week 7 (FRONTEND_WEEK7_READ_FIRST 0.5): the warehouse of a vehicle (checked FIRST by the server): it goes only with
+//   its vehicle. Any other text of this pair keeps that old meaning.
 function getDeleteErrorMessage(err) {
-  const { code, field } = err?.response?.data ?? {};
-  if (code === "BAD_REQUEST" && field === "id") return "المخزن ده مخزن عربية: بيتمسح مع العربية بس";
+  const { code, field, message } = err?.response?.data ?? {};
+  if (code === "BAD_REQUEST" && field === "id") {
+    if (String(message ?? "").startsWith("The warehouse still has stock")) return HAS_STOCK_TEXT;
+    return "المخزن ده مخزن عربية: بيتمسح مع العربية بس";
+  }
   return getErrorMessage(err);
 }
 
@@ -111,7 +121,17 @@ function Inventories() {
   }
 
   const columns = [
-    { key: "name", label: "الاسم" },
+    {
+      key: "name",
+      label: "الاسم",
+      // Week 8 (0.6): the damaged-goods warehouse of a branch, made by the server on the first damaged sales return.
+      render: (row) => (
+        <span className="inline-flex flex-wrap items-center gap-2">
+          {row.name}
+          {row.isDamaged && <DamagedBadge title="مخزن التالف: البضاعة الراجعة تالفة من العملاء" />}
+        </span>
+      ),
+    },
     {
       key: "branchId",
       label: "الفرع",

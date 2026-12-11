@@ -1,14 +1,18 @@
 // The totals of the sales return form (a live preview): the invoice's discount SHARE and tax % (read only, "من
 // الفاتورة"), amounts in the invoice's currency, + "المبلغ المردود للعميل" (≥ 0, ≤ the preview net; empty = 0).
 // onChange(changes) = ReturnEditor's changeHeader. Week 7 (0.12): the invoice's warehouse is a van's
-// (vanWarehouseIds) → an amber note: the refund comes out of the van's custody.
+// (vanWarehouseIds) → an amber note: the refund comes out of the van's custody. Week 8 (0.8): a DAMAGED return's
+// refund always comes from the branch's cash box (also for a van's sale): its own note instead, when a refund is typed.
 import TotalsBox from "../../../components/documents/TotalsBox";
 import Alert from "../../../components/ui/Alert";
+import { DAMAGED_REFUND_HINT } from "../returnForm";
 
 const REFUND_HINT = "اتركه 0 لو سيُخصم المرتجع من حساب العميل";
 
 function ReturnTotals({ form, errors, preview, invoice, defaultCurrency, vanWarehouseIds, saving, blocked, onChange }) {
-  const fromVan = Boolean(invoice?.warehouseId) && vanWarehouseIds.includes(invoice.warehouseId);
+  const damaged = form.condition === "DAMAGED";
+  const fromVan = !damaged && Boolean(invoice?.warehouseId) && vanWarehouseIds.includes(invoice.warehouseId);
+  const damagedRefund = damaged && Number(form.refundAmount) > 0;
   const refundRow = {
     key: "refund",
     label: "المبلغ المردود للعميل",
@@ -30,6 +34,11 @@ function ReturnTotals({ form, errors, preview, invoice, defaultCurrency, vanWare
       {fromVan && (
         <Alert type="warning" className="mb-4">
           المبلغ المردود للعميل هيتسجل على عهدة العربية
+        </Alert>
+      )}
+      {damagedRefund && (
+        <Alert type="warning" className="mb-4">
+          {DAMAGED_REFUND_HINT}
         </Alert>
       )}
       <TotalsBox

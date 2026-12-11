@@ -189,6 +189,22 @@ test.describe("getErrorMessage", () => {
     );
   });
 
+  // Week 8 (FRONTEND_WEEK8_READ_FIRST 0.6 / 0.8): BAD_REQUEST warehouseId = "another branch" OR a damaged-warehouse
+  // refusal, told apart only by the stable English text (CLAUDE.md §3 rule 9); also on a line (an order's parts).
+  test("Week 8: the damaged-goods warehouse refusals by their stable message", () => {
+    const withMessage = (message, field = "warehouseId") => ({
+      response: { data: { statusCode: 400, message, error: "Bad Request", code: "BAD_REQUEST", field } },
+    });
+    const refused = "This is the damaged-goods warehouse: it can't be used here";
+    expect(getErrorMessage(withMessage(refused))).toBe("ده مخزن التالف: مينفعش يتستخدم هنا");
+    expect(getErrorMessage(withMessage(refused, "lines.1.warehouseId"))).toBe("البند رقم 2: ده مخزن التالف: مينفعش يتستخدم هنا");
+    expect(getErrorMessage(withMessage("warehouseId must be the branch's damaged-goods warehouse"))).toBe(
+      "المرتجع التالف بيدخل مخزن التالف بتاع الفرع بس: احفظه تاني من غير ما تختار مخزن",
+    );
+    // Any other text of the pair keeps the old meaning.
+    expect(getErrorMessage(withMessage("warehouseId must belong to branchId"))).toBe("المخزن يجب أن يكون تابعًا لنفس الفرع");
+  });
+
   test("unchanged basics: no response, login, unknown code", () => {
     expect(getErrorMessage(new Error("Network Error"))).toBe("تعذر الاتصال بالخادم، تحقق من الاتصال وحاول مرة أخرى");
     expect(getErrorMessage(apiError("UNAUTHORIZED"), { context: "login" })).toBe("اسم المستخدم أو كلمة المرور غير صحيحة");
@@ -241,7 +257,14 @@ test.describe("Week 2 enums", () => {
       "TRANSFER_IN",
       "TRANSFER_OUT_CANCEL",
       "TRANSFER_IN_CANCEL",
+      // Week 8: scrap notes + maintenance orders (18 types).
+      "SCRAP",
+      "SCRAP_CANCEL",
+      "MAINTENANCE",
+      "MAINTENANCE_CANCEL",
     ]);
+    expect(getLabel(MOVEMENT_TYPES, "SCRAP")).toBe("هالك");
+    expect(getLabel(MOVEMENT_TYPES, "MAINTENANCE_CANCEL")).toBe("إلغاء صيانة");
     expect(getLabel(MOVEMENT_TYPES, "PURCHASE_CANCEL")).toBe("إلغاء فاتورة شراء");
     expect(getLabel(MOVEMENT_TYPES, "TRANSFER_IN")).toBe("تحويل وارد");
     expect(getLabel(MOVEMENT_TYPES, "UNKNOWN")).toBe("-");

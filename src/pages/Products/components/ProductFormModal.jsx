@@ -11,6 +11,7 @@
 // Edit mode loads GET /products/:id: when its "units" list is not empty, the primary unit is shown
 // read-only. Stock movements can't be known in advance: then the backend's error explains it on save.
 // Week 5: the optional ETA fields (components/ProductEtaFields), open when one has a value.
+// Week 8: the optional «مدة الضمان (شهور)» (0 – 120, empty = none); the image has its own endpoints (never sent here).
 import { useState } from "react";
 import Alert from "../../../components/ui/Alert";
 import Button from "../../../components/ui/Button";
@@ -21,7 +22,7 @@ import useLoadData from "../../../hooks/useLoadData";
 import { getErrorMessage } from "../../../utils/errors";
 import { getEtaFieldError } from "../../../utils/eta";
 import { ITEM_TYPES } from "../../../utils/labels";
-import { getInitialForm, hasUnusualPriceOrder, validateProductForm } from "../productForm";
+import { WARRANTY_ERROR, getInitialForm, hasUnusualPriceOrder, validateProductForm } from "../productForm";
 import { createProduct, getProduct, updateProduct } from "../productsApi";
 import { BARCODE_USED_TEXT, getBarcodeConflictPlace } from "../productUnits";
 import ProductEtaFields from "./ProductEtaFields";
@@ -98,6 +99,12 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
       const place = getBarcodeConflictPlace(err);
       if (place) {
         setFieldErrors({ ...fieldErrors, barcode: <>{BARCODE_USED_TEXT} <bdi>{place}</bdi></> });
+        setSaving(false);
+        return;
+      }
+      // Week 8: the warranty months out of 0 – 120 (VALIDATION_FAILED warrantyMonths): under the field.
+      if (err.response?.data?.field === "warrantyMonths") {
+        setFieldErrors({ ...fieldErrors, warrantyMonths: WARRANTY_ERROR });
         setSaving(false);
         return;
       }
@@ -244,6 +251,25 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
               <p id="service-no-expiry-hint" className="text-xs text-slate-500">
                 {SERVICE_NO_EXPIRY}
               </p>
+            )}
+          </div>
+        </FormSection>
+
+        {/* Week 8 (FRONTEND_WEEK8_READ_FIRST 0.4): optional, counted from the date of the sales invoice. */}
+        <FormSection title="الضمان">
+          <div>
+            <Input
+              label="مدة الضمان (شهور)"
+              name="warrantyMonths"
+              inputMode="numeric"
+              dir="ltr"
+              value={form.warrantyMonths}
+              onChange={handleChange}
+              error={fieldErrors.warrantyMonths}
+              placeholder="مثلًا 12"
+            />
+            {!fieldErrors.warrantyMonths && (
+              <p className="mt-1 text-xs text-slate-500">من 0 لـ 120 شهر، بتتحسب من تاريخ فاتورة البيع. سيبها فاضية لو الصنف مالوش ضمان</p>
             )}
           </div>
         </FormSection>

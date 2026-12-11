@@ -3,17 +3,47 @@
 // - NEW without ?invoice: العميل (optional: only narrows the invoice picker) + فاتورة البيع* (the newest 100 POSTED
 //   invoices). ?invoice=<id> or edit: the fixed invoice (a link) + its customer, read only.
 // - Then a read-only box with what comes from the invoice (branch, warehouse, date, currency, discount, tax).
+// - Week 8 (FRONTEND_WEEK8_READ_FIRST 0.8): «حالة البضاعة» سليم / تالف (RadioCards, default سليم) for the whole
+//   return; تالف → an amber hint: the goods go into the branch's damaged-goods warehouse (the server picks it).
 // - تاريخ المرتجع* · سبب الإرجاع (quick chips fill it) · ملاحظات.
 import { InfoItem } from "../../../components/documents/InfoGrid";
 import SectionCard from "../../../components/documents/SectionCard";
+import Alert from "../../../components/ui/Alert";
 import DateInput from "../../../components/ui/DateInput";
 import Input from "../../../components/ui/Input";
 import PageLink from "../../../components/ui/PageLink";
+import RadioCards from "../../../components/ui/RadioCards";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import Textarea from "../../../components/ui/Textarea";
 import { formatDay, formatMoney, formatNumber } from "../../../utils/format";
 import { toPartyOptions } from "../../../utils/documents";
-import { NOTES_MAX, REASON_CHIPS, REASON_MAX } from "../returnForm";
+import { RETURN_CONDITIONS } from "../../../utils/labels";
+import { CONDITION_HINTS, DAMAGED_HINT, NOTES_MAX, REASON_CHIPS, REASON_MAX } from "../returnForm";
+
+const CONDITION_OPTIONS = RETURN_CONDITIONS.map((item) => ({ ...item, hint: CONDITION_HINTS[item.value] }));
+
+// «حالة البضاعة» (the whole return) + the amber hint for تالف.
+function ConditionField({ value, onChange, error, disabled }) {
+  return (
+    <div className="sm:col-span-2 lg:col-span-3">
+      <RadioCards
+        legend="حالة البضاعة"
+        name="condition"
+        options={CONDITION_OPTIONS}
+        value={value}
+        onChange={onChange}
+        error={error}
+        disabled={disabled}
+        className="max-w-2xl"
+      />
+      {value === "DAMAGED" && (
+        <Alert type="warning" className="mt-3">
+          {DAMAGED_HINT}
+        </Alert>
+      )}
+    </div>
+  );
+}
 
 // A read-only header value (not in a <dl>): the fixed invoice.
 function ReadOnlyField({ label, children }) {
@@ -172,6 +202,12 @@ function ReturnHeaderFields({
       <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {renderInvoicePicker()}
         {invoice && <InvoiceBox invoice={invoice} />}
+        <ConditionField
+          value={form.condition}
+          onChange={(condition) => onChange({ condition })}
+          error={errors.condition}
+          disabled={disabled}
+        />
         <DateInput
           label="تاريخ المرتجع"
           required

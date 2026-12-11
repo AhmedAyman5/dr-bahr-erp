@@ -21,6 +21,7 @@ import { loadLinesUnits } from "../../hooks/useProductUnits";
 import { scopeFormLists } from "../../utils/branchScope";
 import { isNotFoundError } from "../../utils/errors";
 import { DOCUMENT_STATUSES, getLabel } from "../../utils/labels";
+import { withoutDamaged } from "../../utils/warehouses";
 import {
   getBranches,
   getCurrencies,
@@ -45,7 +46,8 @@ async function loadInvoice(id) {
   }
 }
 
-// Everything the form needs. Edit: also the units of every product already on the lines.
+// Everything the form needs. Edit: also the units of every product already on the lines. The damaged-goods warehouse
+// is refused here (Week 8): never one of the options.
 async function loadFormData(id) {
   const [suppliers, branches, inventories, products, currencies, invoice, defaultTax] = await Promise.all([
     getSuppliers(),
@@ -58,7 +60,8 @@ async function loadFormData(id) {
     id ? null : getDefaultTaxText(),
   ]);
   const units = invoice && EDITABLE_STATUSES.includes(invoice.status) ? await loadLinesUnits(invoice.lines, getProductUnits) : {};
-  return { lists: { suppliers, branches, inventories, products, currencies }, invoice, units, defaultTax };
+  const lists = { suppliers, branches, inventories: withoutDamaged(inventories), products, currencies };
+  return { lists, invoice, units, defaultTax };
 }
 
 function PurchaseInvoiceForm() {

@@ -3,6 +3,7 @@
 // الصافي: no currency code (returns store none; the amounts are in the invoice's currency — week3flow §6 CONTEXT).
 import { Link } from "react-router-dom";
 import DocumentRowActions from "../../../components/documents/DocumentRowActions";
+import DamagedBadge from "../../../components/ui/DamagedBadge";
 import DataTable from "../../../components/ui/DataTable";
 import PageLink from "../../../components/ui/PageLink";
 import StackedCell from "../../../components/ui/StackedCell";
@@ -84,7 +85,17 @@ const COLUMNS = [
       />
     ),
   },
-  { key: "status", label: "الحالة", render: (row) => <StatusBadge status={row.status} /> },
+  {
+    key: "status",
+    label: "الحالة",
+    // Week 8 (0.8): a return whose goods came back damaged (condition DAMAGED) → «تالف» under the status.
+    render: (row) => (
+      <StackedCell
+        main={<StatusBadge status={row.status} />}
+        sub={row.condition === "DAMAGED" ? <DamagedBadge title="البضاعة رجعت تالفة ودخلت مخزن التالف" /> : null}
+      />
+    ),
+  },
 ];
 
 function renderActions(row) {

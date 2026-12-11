@@ -2,8 +2,8 @@
 // (usePaginatedData) with filters; the form and the details are their own pages. Newest returnDate first.
 // Posting a return puts its goods back into the warehouse (details page).
 //
-// Filters (the API has ONLY these, no search): customer, status, date range (returnDate is a DATE-ONLY column:
-// plain "YYYY-MM-DD", see utils/dates.js), and the invoice: /sales-returns?invoice=<id> (from the invoice's
+// Filters (the API has ONLY these, no search): customer, status, حالة البضاعة (Week 8: ?condition=), date range
+// (returnDate is a DATE-ONLY column: plain "YYYY-MM-DD", see utils/dates.js), and the invoice: /sales-returns?invoice=<id> (from the invoice's
 // details) filters by salesInvoiceId and shows a removable chip "فاتورة SI-…". The first filter change clears the
 // query string; "مسح الفلاتر" drops the invoice filter too.
 import { useSearchParams } from "react-router-dom";
@@ -25,11 +25,11 @@ import usePaginatedData from "../../hooks/usePaginatedData";
 import useRouteMessage from "../../hooks/useRouteMessage";
 import { toPartyOptions } from "../../utils/documents";
 import { isNotFoundError } from "../../utils/errors";
-import { DOCUMENT_STATUSES } from "../../utils/labels";
+import { DOCUMENT_STATUSES, RETURN_CONDITIONS } from "../../utils/labels";
 import { getCustomers, getSalesInvoice, getSalesReturns } from "./salesReturnsApi";
 import ReturnsTable from "./components/ReturnsTable";
 
-const NO_FILTERS = { customerId: "", salesInvoiceId: "", status: "", dateFrom: "", dateTo: "" };
+const NO_FILTERS = { customerId: "", salesInvoiceId: "", status: "", condition: "", dateFrom: "", dateTo: "" };
 
 // The invoice of the ?invoice= filter (for the chip), or null when it was deleted / not found.
 async function loadFilterInvoice(invoiceId) {
@@ -129,6 +129,14 @@ function SalesReturns() {
             onChange={(event) => changeFilters({ status: event.target.value })}
             options={DOCUMENT_STATUSES}
             placeholder="كل الحالات"
+          />
+          {/* Week 8 (0.8): ?condition=SOUND | DAMAGED. */}
+          <Select
+            label="حالة البضاعة"
+            value={filters.condition}
+            onChange={(event) => changeFilters({ condition: event.target.value })}
+            options={RETURN_CONDITIONS}
+            placeholder="الكل"
           />
           <DateRangeInputs range={dateRange} />
         </div>

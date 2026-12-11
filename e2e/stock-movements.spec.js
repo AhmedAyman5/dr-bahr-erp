@@ -508,6 +508,11 @@ test.describe("mocked API", () => {
       "تحويل وارد",
       "إلغاء تحويل صادر",
       "إلغاء تحويل وارد",
+      // Week 8 (FRONTEND_WEEK8_READ_FIRST 0.9 / 0.11).
+      "هالك",
+      "إلغاء هالك",
+      "صيانة",
+      "إلغاء صيانة",
     ]);
   });
 
@@ -548,6 +553,27 @@ test.describe("mocked API", () => {
     for (const [index, [code, href]] of links.entries()) {
       await expect(rows.nth(index).getByRole("cell").nth(3).getByRole("link", { name: code })).toHaveAttribute("href", href);
     }
+  });
+
+  test("Week 8 types: هالك / صيانة red, their cancels green; SW / MO numbers are plain text until their pages exist", async ({
+    page,
+  }) => {
+    const doc = (type, sourceId, sourceCode) => ({ sourceType: type, sourceId, sourceCode });
+    await openPage(page, [
+      movement("m1", { type: "SCRAP", quantity: "-1", totalCost: "-10", balanceAfter: "99", ...doc("SW", "sw1", "SW-2026-000001") }),
+      movement("m2", { type: "SCRAP_CANCEL", quantity: "1", totalCost: "10", balanceAfter: "100", ...doc("SW", "sw1", "SW-2026-000001") }),
+      movement("m3", { type: "MAINTENANCE", quantity: "-1", totalCost: "-10", balanceAfter: "99", ...doc("MO", "mo1", "MO-2026-000001") }),
+      movement("m4", { type: "MAINTENANCE_CANCEL", quantity: "1", totalCost: "10", balanceAfter: "100", ...doc("MO", "mo1", "MO-2026-000001") }),
+    ]);
+    const rows = bodyRows(page);
+    await expect(rows).toHaveCount(4);
+    await expect(rows.nth(0).getByText("هالك", { exact: true })).toHaveClass(/bg-red-50/);
+    await expect(rows.nth(1).getByText("إلغاء هالك", { exact: true })).toHaveClass(/bg-green-50/);
+    await expect(rows.nth(2).getByText("صيانة", { exact: true })).toHaveClass(/bg-red-50/);
+    await expect(rows.nth(3).getByText("إلغاء صيانة", { exact: true })).toHaveClass(/bg-green-50/);
+    await expect(rows.nth(0).getByRole("cell").nth(3)).toContainText("SW-2026-000001");
+    await expect(rows.nth(2).getByRole("cell").nth(3)).toContainText("MO-2026-000001");
+    await expect(page.locator("main table:visible").getByRole("link", { name: /SW-|MO-/ })).toHaveCount(0);
   });
 
   test('dates: "25/11/2026" sends the Cairo day boundaries; a movement at 01:30 Cairo shows on the 25th', async ({

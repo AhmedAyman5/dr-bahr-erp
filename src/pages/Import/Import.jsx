@@ -11,6 +11,7 @@ import useSessionUser from "../../hooks/useSessionUser";
 import { scopedWarehouses } from "../../utils/branchScope";
 import { getErrorMessage } from "../../utils/errors";
 import { formatCount } from "../../utils/format";
+import { withoutDamaged } from "../../utils/warehouses";
 import { getBranches, getInventories, previewImport, runImport } from "./importApi";
 import {
   NO_WAREHOUSE_TEXT,
@@ -25,11 +26,12 @@ import ImportFileStep from "./components/ImportFileStep";
 import ImportRunStep from "./components/ImportRunStep";
 import ImportTypeStep from "./components/ImportTypeStep";
 
-// The opening stock's warehouses "<warehouse> — <branch>" (branch scope: the user's own only).
+// The opening stock's warehouses "<warehouse> — <branch>" (branch scope: the user's own only; never the damaged-goods
+// warehouse, Week 8: the opening stock refuses it).
 async function loadWarehouseOptions(user) {
   const [inventories, branches] = await Promise.all([getInventories(), getBranches()]);
   const branchNames = new Map(branches.map((branch) => [branch.id, branch.name]));
-  return scopedWarehouses(user, inventories).map((inventory) => ({
+  return withoutDamaged(scopedWarehouses(user, inventories)).map((inventory) => ({
     value: inventory.id,
     label: branchNames.has(inventory.branchId)
       ? `${inventory.name} — ${branchNames.get(inventory.branchId)}`

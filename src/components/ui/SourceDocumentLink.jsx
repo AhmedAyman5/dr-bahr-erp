@@ -10,7 +10,10 @@
 //   sourceType "PV" (payment voucher)  → a link to /payment-vouchers/:sourceId (journal entries only)
 //   sourceType "VX" (vehicle expense)  → a link to /vehicle-expenses/:sourceId (Week 7, journal entries only)
 //   sourceType "VD" (vehicle day)      → a link to /vehicle-days/:sourceId (Week 7, journal entries only)
-//     (plain text until those pages have their rule in routes/pagePermissions.js: Prompts 71 / 72)
+//   sourceType "CT" (cash transfer)    → a link to /cash-transfers/:sourceId (Week 8, journal entries only)
+//   sourceType "SW" (scrap note)       → a link to /scrap-notes/:sourceId (Week 8: entries + SCRAP movements)
+//   sourceType "MO" (maintenance order) → a link to /maintenance-orders/:sourceId (Week 8: entries + MAINTENANCE movements)
+//     (plain text until a page has its rule in routes/pagePermissions.js: the Week 8 pages come in Prompts 81 / 82)
 //   another document type (no details page) → the number as plain text
 //   no document (OPENING / ADJUSTMENT) → "-"
 // A page the session user may not open → the number as plain text (PageLink).
@@ -30,6 +33,9 @@ const DOCUMENT_PAGES = {
   PV: "/payment-vouchers",
   VX: "/vehicle-expenses",
   VD: "/vehicle-days",
+  CT: "/cash-transfers",
+  SW: "/scrap-notes",
+  MO: "/maintenance-orders",
 };
 
 function SourceDocumentLink({ movement }) {

@@ -9,8 +9,15 @@ import { toMoneyNumber } from "../../utils/money";
 // Prices and reorderLimit are Decimal(18,4) in the database.
 const DECIMALS = { maxDecimals: 4 };
 
+// Week 8: the warranty months (0 – 120): left out on create when empty, null on edit when emptied (null clears it).
+function warrantyField(text, isEdit) {
+  const value = String(text ?? "").trim();
+  if (!value) return isEdit ? null : undefined;
+  return Number(value);
+}
+
 // Only the documented fields. Never sent: code (server generates it), costingMethod (only one
-// value, the server default), nested objects (category, primaryItemUnit).
+// value, the server default), nested objects (category, primaryItemUnit), image (Week 8: its own endpoints).
 function toProductBody(form, isEdit) {
   return {
     name: form.name.trim(),
@@ -26,6 +33,8 @@ function toProductBody(form, isEdit) {
     reorderLimit: toMoneyNumber(form.reorderLimit, DECIMALS),
     // A SERVICE product has no stock → never an expiry date (create and edit: also fixes old data).
     hasExpiryDate: form.itemType === "SERVICE" ? false : Boolean(form.hasExpiryDate),
+    // Week 8 (FRONTEND_WEEK8_READ_FIRST 0.4): «مدة الضمان (شهور)».
+    warrantyMonths: warrantyField(form.warrantyMonths, isEdit),
     // Week 5: the optional ETA fields (FRONTEND_WEEK5_READ_FIRST 0.14), like the barcode above.
     etaCodeType: optionalField(form.etaCodeType, isEdit),
     etaItemCode: optionalField(form.etaItemCode, isEdit),

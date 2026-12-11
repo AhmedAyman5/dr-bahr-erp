@@ -6,7 +6,7 @@ import AuditLogButton from "../../../components/documents/AuditLogButton";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
-import { formatMoney } from "../../../utils/format";
+import { formatCount, formatMoney } from "../../../utils/format";
 import { ITEM_TYPES, getLabel } from "../../../utils/labels";
 
 // Prices are Decimal(18,4): show at least 2 and at most 4 decimals ("15" → "15.00").
@@ -28,8 +28,14 @@ function renderItemType(row) {
   );
 }
 
+// Week 8 (FRONTEND_WEEK8_READ_FIRST 0.4): the warranty months, only when the product has one ("ضمان 12 شهر").
+function renderWarranty(row) {
+  if (!(Number(row.warrantyMonths) > 0)) return null;
+  return <span className="whitespace-nowrap">ضمان {formatCount(row.warrantyMonths, "شهر", "شهور")}</span>;
+}
+
 // Secondary info is stacked under the main value (StackedCell) so the table fits without scrolling:
-// code / barcode · name / category · unit / type.
+// code / barcode · name / category · unit / type (+ the warranty).
 const COLUMNS = [
   {
     key: "code",
@@ -49,7 +55,17 @@ const COLUMNS = [
   {
     key: "primaryItemUnit",
     label: "الوحدة",
-    render: (row) => <StackedCell main={row.primaryItemUnit?.name ?? "-"} sub={renderItemType(row)} />,
+    render: (row) => (
+      <StackedCell
+        main={row.primaryItemUnit?.name ?? "-"}
+        sub={
+          <span className="inline-flex flex-wrap items-center gap-x-2 gap-y-1">
+            {renderItemType(row)}
+            {renderWarranty(row)}
+          </span>
+        }
+      />
+    ),
   },
   { key: "retailPrice", label: "سعر التجزئة", render: (row) => renderPrice(row.retailPrice) },
   { key: "wholesalePrice", label: "سعر الجملة", render: (row) => renderPrice(row.wholesalePrice) },

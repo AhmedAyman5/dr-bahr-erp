@@ -46,6 +46,8 @@ import ReturnLinesCard from "./components/ReturnLinesCard";
 const LIST_LINK = "/sales-returns";
 const INVOICE_NO_LONGER_POSTED = "فاتورة البيع الأصلية لم تعد مُرحّلة";
 const SOLD_AGAIN = "تم بيع جزء من البضاعة الراجعة، لذلك لا يمكن إلغاء المرتجع";
+// Week 8 (week8flow §7.2): a DAMAGED return whose goods left the damaged-goods warehouse (a scrap note / a transfer).
+const DAMAGED_MOVED = "جزء من البضاعة التالفة خرج من مخزن التالف (إذن هالك أو تحويل): ألغِه الأول وبعدين ألغِ المرتجع";
 
 // The invoice (its currency + status), or { missing: true } when it was deleted.
 async function loadInvoice(invoiceId) {
@@ -144,7 +146,8 @@ function SalesReturnDetails() {
     try {
       showUpdated(await cancelSalesReturn(ret.id), "تم إلغاء المرتجع وإخراج كمياته من المخزن");
     } catch (err) {
-      showActionError(err, err.response?.data?.code === "INSUFFICIENT_STOCK" ? SOLD_AGAIN : "");
+      const stockText = ret.condition === "DAMAGED" ? DAMAGED_MOVED : SOLD_AGAIN;
+      showActionError(err, err.response?.data?.code === "INSUFFICIENT_STOCK" ? stockText : "");
     }
   }
 

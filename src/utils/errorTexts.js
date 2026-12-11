@@ -154,7 +154,27 @@ export const FIELD_AR = {
   days: "عدد الأيام",
   groupBy: "تجميع حسب",
   includeZero: "إظهار الصفري",
+  // Week 8 (FRONTEND_WEEK8_READ_FIRST 0.4 / 0.8).
+  warrantyMonths: "مدة الضمان (شهور)",
+  condition: "حالة البضاعة",
 };
+
+// Week 8: the damaged-goods warehouse (مخزن التالف). BAD_REQUEST + warehouseId means "a warehouse of another branch"
+// (CODE_FIELD_AR below) OR one of these two refusals, told apart ONLY by their stable English text (CLAUDE.md §3
+// rule 9; FRONTEND_WEEK8_READ_FIRST 0.6 / 0.8, week8flow §7.2: "the same 400 message everywhere"). Also on a line
+// field ("lines.N.warehouseId": a maintenance order's parts). Checked before CODE_FIELD_AR.
+export const DAMAGED_WAREHOUSE_AR = "ده مخزن التالف: مينفعش يتستخدم هنا";
+export const STABLE_MESSAGE_AR = [
+  // Sales / purchase invoices and quotations, converting a quotation, the opening stock (screen + Excel import).
+  { code: "BAD_REQUEST", field: "warehouseId", starts: "This is the damaged-goods warehouse", text: DAMAGED_WAREHOUSE_AR },
+  // A DAMAGED sales return sent with another warehouse (the form never sends one: a frontend bug if it shows).
+  {
+    code: "BAD_REQUEST",
+    field: "warehouseId",
+    starts: "warehouseId must be the branch's damaged-goods warehouse",
+    text: "المرتجع التالف بيدخل مخزن التالف بتاع الفرع بس: احفظه تاني من غير ما تختار مخزن",
+  },
+];
 
 // One exact message for a code + field pair (wins over the general ERROR_AR text).
 // Key: "<code>:<field>". Only header fields here: a line error ("lines.N.<field>") never matches.

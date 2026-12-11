@@ -108,6 +108,26 @@ test("an unknown plain value the backend may add later → \"<label>: <value>\""
   expect(formatAuditChanges({ quantity: 5 }).notes).toEqual(["الكمية: 5"]);
 });
 
+// Week 8 (FRONTEND_WEEK8_READ_FIRST 0.5 / 0.11): PLAIN values, not { from, to }.
+test("Week 8: a product image line, a cancel reason, a return's condition, the warranty months", () => {
+  expect(formatAuditChanges({ image: "added", mimeType: "image/jpeg", sizeBytes: 48213 }).notes).toEqual([
+    "تمت إضافة صورة الصنف",
+    "نوع الصورة: JPEG",
+    "حجم الصورة: 47 KB",
+  ]);
+  expect(formatAuditChanges({ image: "removed", mimeType: "image/webp", sizeBytes: 900 }).notes).toEqual([
+    "تم مسح صورة الصنف",
+    "نوع الصورة: WebP",
+    "حجم الصورة: 900 B",
+  ]);
+  expect(formatAuditChanges({ reason: "العميل لغى" }).notes).toEqual(["السبب: العميل لغى"]);
+  const edit = formatAuditChanges({ condition: { from: "SOUND", to: "DAMAGED" }, warrantyMonths: { from: null, to: 12 } });
+  expect(edit.rows).toEqual([
+    { key: "condition", label: "حالة البضاعة", labelLtr: false, from: "سليم", to: "تالف" },
+    { key: "warrantyMonths", label: "مدة الضمان (شهور)", labelLtr: false, from: EMPTY_VALUE, to: "12" },
+  ]);
+});
+
 test('formatIp: null / "" → "-", "::ffff:" stripped (IPv4-mapped), any other value as is', () => {
   expect(formatIp(null)).toBe("-");
   expect(formatIp("")).toBe("-");

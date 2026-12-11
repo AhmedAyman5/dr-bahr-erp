@@ -44,6 +44,10 @@ export const AUDIT_ENTITY_TYPES = [
   { value: "Vehicle", label: "عربية" },
   { value: "VehicleDocument", label: "مستند عربية" },
   { value: "VehicleExpense", label: "مصروف عربية" },
+  // Week 8 (FRONTEND_WEEK8_READ_FIRST 0.5 / 0.9 / 0.11).
+  { value: "CashTransfer", label: "تحويل نقدية" },
+  { value: "ScrapNote", label: "إذن هالك" },
+  { value: "MaintenanceOrder", label: "أمر صيانة" },
   { value: "CompanySetting", label: "إعدادات الشركة" },
 ];
 

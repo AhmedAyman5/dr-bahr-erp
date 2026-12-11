@@ -34,6 +34,7 @@ import useLoadData from "../../hooks/useLoadData";
 import { todayDay } from "../../utils/dates";
 import { getErrorMessage } from "../../utils/errors";
 import { PAYMENT_TYPES } from "../../utils/labels";
+import { withoutDamaged } from "../../utils/warehouses";
 
 const FORM_ID = "convert-quotation-form";
 const PAYMENT_HINTS = {
@@ -46,7 +47,8 @@ function ConvertToInvoiceModal({ quotation, title, intro, convert, loadInventori
   const needsWarehouse = !quotation.warehouseId;
   // The branch's warehouses are needed only when the quotation has none.
   const { data, loading, error, reload, refresh } = useLoadData(async () => (needsWarehouse ? loadInventories() : []));
-  const warehouses = (data ?? []).filter((inventory) => inventory.branchId === quotation.branchId);
+  // Week 8: an invoice refuses the damaged-goods warehouse (utils/warehouses): never one of the options.
+  const warehouses = withoutDamaged(data ?? []).filter((inventory) => inventory.branchId === quotation.branchId);
 
   const [initialDate] = useState(todayDay);
   const [form, setForm] = useState({ paymentType: "", invoiceDate: initialDate, warehouseId: "" });

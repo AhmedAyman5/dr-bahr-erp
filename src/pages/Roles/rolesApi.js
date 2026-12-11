@@ -10,7 +10,7 @@ export async function getRoles() {
   return response.data.data;
 }
 
-// The permissions in display order: [{ group, items: [{ key, label }] }] (Week 7: 79 keys in 10 groups; never hard-coded).
+// The permissions in display order: [{ group, items: [{ key, label }] }] (Week 8: 92 keys in 11 groups; never hard-coded).
 export async function getPermissions() {
   const response = await api.get("/permissions");
   return response.data.data;

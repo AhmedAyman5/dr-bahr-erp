@@ -25,6 +25,8 @@ import NoWarehouseAlert from "./components/NoWarehouseAlert";
 import StockFormModal from "./components/StockFormModal";
 import StockTable from "./components/StockTable";
 
+const DAMAGED_NO_OPENING = "ده مخزن التالف: مينفعش تضيف فيه رصيد افتتاحي";
+
 // Case-insensitive search in the product name, code and barcode.
 function matchesSearch(record, search) {
   const text = search.trim().toLowerCase();
@@ -169,14 +171,19 @@ function ProductStock() {
 
   const filteredStock = stock.filter((record) => matchesSearch(record, search));
 
-  // The same add button in the header and in the empty state.
+  // The same add button in the header and in the empty state. Week 8 (FRONTEND_WEEK8_READ_FIRST 0.6): the
+  // damaged-goods warehouse stays in the Select (its stock can be seen and adjusted) but refuses an opening stock.
   function renderAddButton() {
     if (!canAdjust) return null;
+    const damaged = Boolean(selectedInventory?.isDamaged);
+    let title;
+    if (!activeId) title = "اختر مخزناً أولاً";
+    else if (damaged) title = DAMAGED_NO_OPENING;
     return (
       <Button
         onClick={openAdd}
-        disabled={!activeId || stockLoading || Boolean(stockError)}
-        title={activeId ? undefined : "اختر مخزناً أولاً"}
+        disabled={!activeId || damaged || stockLoading || Boolean(stockError)}
+        title={title}
       >
         <Plus size={18} />
         إضافة صنف للمخزن

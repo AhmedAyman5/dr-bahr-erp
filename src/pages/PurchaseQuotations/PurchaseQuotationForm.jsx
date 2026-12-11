@@ -19,6 +19,7 @@ import { loadLinesUnits } from "../../hooks/useProductUnits";
 import { scopeFormLists } from "../../utils/branchScope";
 import { isNotFoundError } from "../../utils/errors";
 import { QUOTATION_STATUSES, getLabel } from "../../utils/labels";
+import { withoutDamaged } from "../../utils/warehouses";
 import {
   getBranches,
   getInventories,
@@ -42,7 +43,8 @@ async function loadQuotation(id) {
   }
 }
 
-// Everything the form needs. Edit: also the units of every product already on the lines.
+// Everything the form needs. Edit: also the units of every product already on the lines. The damaged-goods warehouse
+// is refused here (Week 8): never one of the options.
 async function loadFormData(id) {
   const [suppliers, branches, inventories, products, quotation, defaultTax] = await Promise.all([
     getSuppliers(),
@@ -54,7 +56,8 @@ async function loadFormData(id) {
     id ? null : getDefaultTaxText(),
   ]);
   const units = quotation && EDITABLE_STATUSES.includes(quotation.status) ? await loadLinesUnits(quotation.lines, getProductUnits) : {};
-  return { lists: { suppliers, branches, inventories, products }, quotation, units, defaultTax };
+  const lists = { suppliers, branches, inventories: withoutDamaged(inventories), products };
+  return { lists, quotation, units, defaultTax };
 }
 
 function PurchaseQuotationForm() {

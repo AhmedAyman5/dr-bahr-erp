@@ -6,8 +6,10 @@ import { addDaysToDay, todayDay } from "../src/utils/dates.js";
 
 export const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" };
 
-// role-accountant (../backend/doc/week7/week7flow.txt §3.4: 48 keys = the 38 of Week 6 (the 33 of Week 5 +
-// reports.daily / sales / purchases / stock + dashboard.view) + every fleet key but vehicles.manage).
+// role-accountant (../backend/doc/week8/week8flow.txt §3.4: 59 keys = the 38 of Week 6 (the 33 of Week 5 +
+// reports.daily / sales / purchases / stock + dashboard.view) + every fleet key but vehicles.manage (Week 7: 48) +
+// Week 8: the 4 cash-transfers keys, scrap-notes view / post / cancel, maintenance view / deliver / cancel,
+// reports.service).
 const ACCOUNTANT_PERMISSIONS = [
   "products.view",
   "customers.view",
@@ -57,6 +59,17 @@ const ACCOUNTANT_PERMISSIONS = [
   "vehicle-days.post",
   "vehicle-days.cancel",
   "reports.fleet",
+  "cash-transfers.view",
+  "cash-transfers.create",
+  "cash-transfers.post",
+  "cash-transfers.cancel",
+  "scrap-notes.view",
+  "scrap-notes.post",
+  "scrap-notes.cancel",
+  "maintenance.view",
+  "maintenance.deliver",
+  "maintenance.cancel",
+  "reports.service",
 ];
 
 function fakeUser(id, roleId, roleName, permissions) {
@@ -65,12 +78,15 @@ function fakeUser(id, roleId, roleName, permissions) {
 export const SALES_USER = fakeUser("e2e-sales", "role-sales", "بياع", SALES_PERMISSIONS);
 export const VIEWER_USER = fakeUser("e2e-viewer", "role-viewer", "عرض فقط", VIEWER_PERMISSIONS);
 export const ACCOUNTANT_USER = fakeUser("e2e-accountant", "role-accountant", "محاسب", ACCOUNTANT_PERMISSIONS);
-// أمين مخزن of branch b1 (week7flow §3.4, 12 keys: the 8 of Week 5 + reports.stock + dashboard.view + Week 7
-// vehicles.view / vehicle-days.view). No cost.view, no branches.all.
+// أمين مخزن of branch b1 (week8flow §3.4, 15 keys: the 8 of Week 5 + reports.stock + dashboard.view + Week 7
+// vehicles.view / vehicle-days.view + Week 8 scrap-notes.view / create, maintenance.view). No cost.view, no branches.all.
 export const STOREKEEPER_USER = fakeUser("e2e-storekeeper", "role-storekeeper", "أمين مخزن", [
   "dashboard.view",
+  "maintenance.view",
   "products.view",
   "reports.stock",
+  "scrap-notes.create",
+  "scrap-notes.view",
   "stock-counts.create",
   "stock-counts.post",
   "stock-counts.view",

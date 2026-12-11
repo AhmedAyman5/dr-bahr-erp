@@ -7,6 +7,7 @@
 // A sales return is ALWAYS linked to a POSTED sales invoice (week3flow §4 decision 2). The form object (every number
 // is the typed text):
 //   { returnDate, reason, notes, refundAmount,
+//     condition,                                               // Week 8: "SOUND" سليم (default) | "DAMAGED" تالف
 //     filterCustomerId,                                        // the picker's customer filter (screen only)
 //     salesInvoiceId,                                          // the invoice (fixed after creation)
 //     quantities: { [invoiceLineId]: { quantity, notes, notesOpen } } }  // what is returned per invoice line
@@ -24,6 +25,15 @@ export const REASON_CHIPS = ["تالف", "منتهي الصلاحية", "زيا�
 export const RETURN_BEFORE_INVOICE = "تاريخ المرتجع لا يمكن أن يكون قبل تاريخ الفاتورة";
 export const REFUND_TOO_MUCH = "المبلغ المردود أكبر من صافي المرتجع";
 export const NO_QUANTITY = "أدخل كمية بند واحد على الأقل";
+// Week 8 (FRONTEND_WEEK8_READ_FIRST 0.8): «حالة البضاعة» for the WHOLE return (mixed goods → two returns). DAMAGED →
+// the server puts the goods in the branch's damaged-goods warehouse (never sent by the form) and the refund comes
+// from the branch's cash box (also for a sale from a vehicle).
+export const CONDITION_HINTS = {
+  SOUND: "ترجع لمخزن الفاتورة وتتباع تاني",
+  DAMAGED: "تدخل مخزن التالف بتاع الفرع",
+};
+export const DAMAGED_HINT = "البضاعة هتدخل مخزن التالف";
+export const DAMAGED_REFUND_HINT = "المبلغ المردود بيطلع من خزنة الفرع";
 // A DRAFT whose invoice was cancelled / deleted meanwhile: it can't be saved or posted any more.
 export const INVOICE_NOT_POSTED =
   "فاتورة البيع الأصلية لم تعد مُرحّلة، لا يمكن حفظ هذا المرتجع أو ترحيله — احذفه وأنشئ مرتجعًا جديدًا";
@@ -38,6 +48,7 @@ export const HEADER_FIELDS = {
   returnDate: "returnDate",
   salesInvoiceId: "salesInvoiceId",
   refundAmount: "refundAmount",
+  condition: "condition",
   reason: "reason",
   notes: "notes",
 };
@@ -55,6 +66,7 @@ export function getInitialForm(ret, invoiceId = "") {
       reason: "",
       notes: "",
       refundAmount: "0",
+      condition: "SOUND",
       filterCustomerId: "",
       salesInvoiceId: invoiceId,
       quantities: {},
@@ -65,6 +77,7 @@ export function getInitialForm(ret, invoiceId = "") {
     reason: ret.reason ?? "",
     notes: ret.notes ?? "",
     refundAmount: String(ret.refundAmount ?? "0"),
+    condition: ret.condition ?? "SOUND",
     filterCustomerId: "",
     salesInvoiceId: ret.salesInvoiceId,
     quantities: quantitiesFromLines(ret.lines, "salesInvoiceLineId"),
@@ -78,7 +91,8 @@ function comparable(form) {
     .filter(([, row]) => !isBlank(row.quantity) || !isBlank(row.notes))
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([id, row]) => [id, row.quantity, row.notes]);
-  return JSON.stringify([form.returnDate, form.reason, form.notes, form.refundAmount, form.salesInvoiceId, rows]);
+  const header = [form.returnDate, form.reason, form.notes, form.refundAmount, form.condition, form.salesInvoiceId];
+  return JSON.stringify([...header, rows]);
 }
 
 export function isFormDirty(form, initialForm) {

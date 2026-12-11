@@ -66,8 +66,13 @@ function matchesSearch(customer, search) {
 // A customer used by sales invoices or vouchers can't be deleted (400 BAD_REQUEST, field null). Reading `message`
 // is allowed here only: Mazen confirmed these "in use" texts are stable (2026-11-29); the number in them changes.
 // A balance that is not 0 (field "id"): the sentence is built from the ROW (never from the message).
+// Week 8 (FRONTEND_WEEK8_READ_FIRST 0.10): field "id" can also be "Customer is used by N open maintenance order(s)…"
+// (a device of theirs is still with us; checked by the server BEFORE the balance): told apart by that stable text.
 function getDeleteErrorMessage(err, customer) {
   const { code, field, message } = err.response?.data || {};
+  if (code === "BAD_REQUEST" && String(message).includes("maintenance order")) {
+    return "مينفعش تمسح العميل: عليه أوامر صيانة مفتوحة";
+  }
   if (code === "BAD_REQUEST" && field === "id") {
     const side = getBalanceSide(customer.balance, "customer")?.label ?? "";
     const amount = formatMoney(Math.abs(Number(customer.balance)));

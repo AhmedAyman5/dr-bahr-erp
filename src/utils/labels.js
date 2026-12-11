@@ -49,6 +49,13 @@ export const PAYMENT_TYPES = [
   { value: "CREDIT", label: "آجل" },
 ];
 
+// Week 8 (FRONTEND_WEEK8_READ_FIRST 0.8): the condition of a sales return's goods (حالة البضاعة), for the whole
+// return. DAMAGED → the server puts the goods in the branch's damaged-goods warehouse (مخزن التالف).
+export const RETURN_CONDITIONS = [
+  { value: "SOUND", label: "سليم" },
+  { value: "DAMAGED", label: "تالف" },
+];
+
 // Stock movement type (the lines of the item card / كارت الصنف).
 export const MOVEMENT_TYPES = [
   { value: "OPENING", label: "رصيد افتتاحي" },
@@ -65,6 +72,11 @@ export const MOVEMENT_TYPES = [
   { value: "TRANSFER_IN", label: "تحويل وارد" },
   { value: "TRANSFER_OUT_CANCEL", label: "إلغاء تحويل صادر" },
   { value: "TRANSFER_IN_CANCEL", label: "إلغاء تحويل وارد" },
+  // Week 8 (FRONTEND_WEEK8_READ_FIRST 0.9 / 0.11): a scrap note (إذن هالك) and the parts of a maintenance order.
+  { value: "SCRAP", label: "هالك" },
+  { value: "SCRAP_CANCEL", label: "إلغاء هالك" },
+  { value: "MAINTENANCE", label: "صيانة" },
+  { value: "MAINTENANCE_CANCEL", label: "إلغاء صيانة" },
 ];
 
 // Movement types that always bring stock IN (+) / take it OUT (−). ADJUSTMENT (تسوية) is in neither list:
@@ -77,6 +89,8 @@ export const STOCK_IN_TYPES = [
   "SALE_RETURN",
   "TRANSFER_IN",
   "TRANSFER_OUT_CANCEL",
+  "SCRAP_CANCEL",
+  "MAINTENANCE_CANCEL",
 ];
 export const STOCK_OUT_TYPES = [
   "PURCHASE_RETURN",
@@ -85,6 +99,8 @@ export const STOCK_OUT_TYPES = [
   "SALE_RETURN_CANCEL",
   "TRANSFER_OUT",
   "TRANSFER_IN_CANCEL",
+  "SCRAP",
+  "MAINTENANCE",
 ];
 
 // Reasons the backend writes in English → Arabic. Stock from Week 1 got ONE opening movement with the
@@ -135,6 +151,11 @@ export const JOURNAL_SOURCES = [
   // Week 7 (FRONTEND_WEEK7_READ_FIRST 0.9 / 0.14): a vehicle expense / a vehicle day (their pages: Prompts 71 / 72).
   { value: "VX", label: "مصروف عربية" },
   { value: "VD", label: "يومية عربية" },
+  // Week 8 (FRONTEND_WEEK8_READ_FIRST 0.5 / 0.9 / 0.11): a cash transfer, a scrap note, a maintenance order (their
+  // pages: Prompts 81 / 82).
+  { value: "CT", label: "تحويل نقدية" },
+  { value: "SW", label: "إذن هالك" },
+  { value: "MO", label: "أمر صيانة" },
   { value: "MANUAL", label: "قيد يدوي" },
   { value: "OPENING_STOCK", label: "رصيد افتتاحي لصنف" },
   { value: "STOCK_ADJUSTMENT", label: "تسوية مخزون يدوية" },

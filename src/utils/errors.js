@@ -1,5 +1,6 @@
 // Turns any API error into an Arabic message for the user.
-// Uses the stable backend "code" + "field" — never the English "message".
+// Uses the stable backend "code" + "field" — never the English "message" (one exception, CLAUDE.md §3 rule 9:
+// STABLE_MESSAGE_AR, the Week 8 damaged-goods warehouse refusals).
 // Sources: ../backend/doc/week1/00-overview.txt, ../backend/doc/week2/00-overview.txt and week2flow.txt.
 //
 // Usage:
@@ -22,6 +23,7 @@ import {
   LOGIN_FAILED_AR,
   NETWORK_ERROR_AR,
   PAYLOAD_TOO_LARGE_AR,
+  STABLE_MESSAGE_AR,
   UNKNOWN_FIELD_AR,
   WHOLE_LINE,
 } from "./errorTexts";
@@ -56,24 +58,30 @@ export function getErrorMessage(error, options = {}) {
   // 413: the body was too big (before the code: it comes as BAD_REQUEST with no field).
   if (error.response.status === 413) return PAYLOAD_TOO_LARGE_AR;
 
-  const { code, field } = error.response.data || {};
+  const { code, field, message: serverMessage } = error.response.data || {};
 
   if (code === "UNAUTHORIZED" && options.context === "login") {
     return LOGIN_FAILED_AR;
   }
 
-  const special = CODE_FIELD_AR[`${code}:${field}`];
-  if (special) return special;
-
   // A document line: "البند رقم 3: ..." (the user counts lines from 1; a journal entry says "السطر").
   const line = parseLineField(field);
   const fieldName = line ? line.field : field;
+  const lineLabel = options.lineLabel || "البند";
+  const withLine = (text) => (line ? `${lineLabel} رقم ${line.lineIndex + 1}: ${text}` : text);
+
+  // Week 8: a refusal told apart only by its stable English text (the damaged-goods warehouse).
+  const stable = STABLE_MESSAGE_AR.find(
+    (item) => item.code === code && item.field === fieldName && String(serverMessage ?? "").startsWith(item.starts),
+  );
+  if (stable) return withLine(stable.text);
+
+  const special = CODE_FIELD_AR[`${code}:${field}`];
+  if (special) return special;
 
   const lineSpecial = line ? LINE_CODE_FIELD_AR[`${code}:${fieldName ?? WHOLE_LINE}`] : undefined;
 
   const template = ERROR_AR[code] || ERROR_AR.INTERNAL_ERROR;
   const fieldLabel = FIELD_AR[fieldName] || UNKNOWN_FIELD_AR;
-  const message = lineSpecial || template.replace("{field}", fieldLabel);
-  const lineLabel = options.lineLabel || "البند";
-  return line ? `${lineLabel} رقم ${line.lineIndex + 1}: ${message}` : message;
+  return withLine(lineSpecial || template.replace("{field}", fieldLabel));
 }

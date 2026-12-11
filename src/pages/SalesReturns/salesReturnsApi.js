@@ -5,7 +5,8 @@
 // every total and every cost come from the server.
 //
 // ALWAYS linked to a POSTED sales invoice (salesInvoiceId): each line = an invoice line + a quantity. Customer, branch,
-// warehouse, product, unit, price, discount share and tax all come from the invoice.
+// warehouse, product, unit, price, discount share and tax all come from the invoice. Week 8: condition DAMAGED → the
+// goods go into the branch's damaged-goods warehouse instead (chosen by the server).
 import api from "../../services/api";
 import { optionalField } from "../../utils/body";
 import { toMoneyNumber } from "../../utils/money";
@@ -16,12 +17,13 @@ const DECIMALS_4 = { maxDecimals: 4 };
 
 // One page of returns, newest returnDate first → data = { items, meta }.
 // Receives { page, pageSize, ...filters } from usePaginatedData (empty filters already removed).
-// The ONLY filters the API has: customerId, salesInvoiceId, status, dateFrom, dateTo (no search).
+// The ONLY filters the API has: customerId, salesInvoiceId, status, condition (Week 8: SOUND / DAMAGED), dateFrom,
+// dateTo (no search).
 // returnDate is a DATE-ONLY column: dateFrom / dateTo are the plain "YYYY-MM-DD" (both inclusive).
 // Items: the header + customer / branch / warehouse / salesInvoice { id, code } + _count.lines (NO lines).
-export async function getSalesReturns({ page, pageSize, customerId, salesInvoiceId, status, dateFrom, dateTo }) {
+export async function getSalesReturns({ page, pageSize, customerId, salesInvoiceId, status, condition, dateFrom, dateTo }) {
   const response = await api.get("/sales-returns", {
-    params: { page, pageSize, customerId, salesInvoiceId, status, dateFrom, dateTo },
+    params: { page, pageSize, customerId, salesInvoiceId, status, condition, dateFrom, dateTo },
   });
   return response.data.data;
 }
@@ -39,6 +41,8 @@ export async function getSalesReturn(id) {
 // only the ones with a quantity — so the server's "lines.N" is the N-th row with a quantity.
 // - returnDate, salesInvoiceId (again on edit), reason / notes (optional: left out on create when empty, null on edit
 //   when emptied), refundAmount (0 when empty), lines [{ salesInvoiceLineId, quantity, notes? }].
+// - condition (Week 8): ALWAYS sent ("SOUND" = the default, as before; "DAMAGED" = the damaged-goods warehouse): a
+//   PATCH back to SOUND must say so. NEVER warehouseId: the server picks the warehouse (400 otherwise).
 // - lines: ALWAYS the full list (PATCH "lines" REPLACES all the lines).
 // - Never customer / branch / warehouse / product / unit / unitPrice / discounts / tax / totals / costs / code /
 //   status / user ids (the invoice's are used; the server rejects the rest).
@@ -58,6 +62,7 @@ function toReturnBody(form, isEdit, invoiceLineIds) {
     reason: optionalField(form.reason, isEdit),
     notes: optionalField(form.notes, isEdit),
     refundAmount: toMoneyNumber(form.refundAmount),
+    condition: form.condition,
     lines,
   };
 }
