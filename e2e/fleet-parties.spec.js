@@ -1,5 +1,6 @@
 // Week 7 PART 0 (FRONTEND_WEEK7_READ_FIRST 0.8 + 0.9), mocked API (no backend needed):
 // - a payment voucher with the party «موظف»: the body sends ONLY employeeId as the party id;
+// - the «موظف» balance preview (from GET /employees): a receipt lowers what he owes, a payment (سلفة) raises it;
 // - an old DRAFT voucher on 1107 «سلف وعهد الموظفين» with the party «حساب آخر»: the post refusal (400 BAD_REQUEST
 //   accountId) → "استخدم نوع الطرف «موظف» …";
 // - a manual journal entry line on 1107: «الموظف» is required (client), and the server's lines.0.employeeId refusal
@@ -15,7 +16,8 @@ const EMPLOYEES_ACCOUNT = { id: "acc-1107", code: "1107", name: "سلف وعهد
 const CAPITAL = { id: "acc-3101", code: "3101", name: "رأس المال", type: "EQUITY", parentId: "acc-31", isCash: false };
 const ELECTRICITY = { id: "acc-5201", code: "5201", name: "كهرباء", type: "EXPENSE", parentId: "acc-52", isCash: false };
 const LEAF_ACCOUNTS = [MAIN_CASH, EMPLOYEES_ACCOUNT, CAPITAL, ELECTRICITY];
-const EMPLOYEE = { id: "e1", code: "EMP-000001", fullName: "حسن السواق", branchId: "b1", jobTitle: "سواق" };
+// GET /employees has each one's balance (SMALL_EDITS_AFTER_WEEK7 edit 2): + = he owes us.
+const EMPLOYEE = { id: "e1", code: "EMP-000001", fullName: "حسن السواق", branchId: "b1", jobTitle: "سواق", balance: "200.00" };
 const VEHICLE = { id: "v1", plateNumber: "ن ق ل 123", warehouseId: "w9", cashAccountId: "acc-110601" };
 
 // What every voucher / entry form loads.
@@ -102,6 +104,36 @@ test("payment voucher, party «موظف»: the body sends only employeeId as the
   // The details show the employee as the party (a link to his statement, prompt 72).
   await expect(page.locator("main").getByText(EMPLOYEE.fullName).first()).toBeVisible();
 });
+
+// The «موظف» balance preview (SMALL_EDITS_AFTER_WEEK7 edit 2): the balance of GET /employees (200.00 مدين «عليه»)
+// → after this voucher, in integer cents like a customer: receipt 50.25 → 149.75 مدين; payment 300 → 500.00 مدين;
+// a receipt bigger than the debt turns it to دائن «له».
+for (const [type, path, amount, after, side, meaning] of [
+  ["receipt", "/receipt-vouchers/new", "50.25", "149.75", "مدين", "عليه"],
+  ["receipt over the debt", "/receipt-vouchers/new", "250.5", "50.50", "دائن", "له"],
+  ["payment (سلفة)", "/payment-vouchers/new", "300", "500.00", "مدين", "عليه"],
+]) {
+  test(`«موظف» balance preview, ${type}: 200.00 → ${after} ${side}`, async ({ page }) => {
+    await openMocked(page, path, async () => {
+      await mockFormLists(page);
+      await mockGet(page, "/currency", []);
+    });
+    await page.getByLabel("الفرع").selectOption("b1");
+    await page.getByRole("radio", { name: /^موظف/ }).check();
+    const preview = page.getByTestId("party-balance-preview");
+    await expect(preview).toHaveCount(0); // no employee chosen yet
+    await chooseOption(page, page.getByRole("combobox", { name: "الموظف" }), EMPLOYEE.fullName);
+
+    await expect(preview).toContainText("الرصيد الحالي");
+    await expect(preview).toContainText("200.00");
+    await expect(preview).not.toContainText("الرصيد بعد السند"); // no amount yet
+    await page.getByLabel("المبلغ").fill(amount);
+    const afterBox = preview.locator("div", { hasText: "الرصيد بعد السند" }).last();
+    await expect(afterBox).toContainText(after);
+    await expect(afterBox.getByText(side, { exact: true })).toBeVisible();
+    await expect(afterBox.getByText(meaning, { exact: true })).toBeVisible();
+  });
+}
 
 test("an old DRAFT voucher on 1107 with «حساب آخر»: the post refusal says to use «موظف»", async ({ page }) => {
   const draft = paymentVoucher({

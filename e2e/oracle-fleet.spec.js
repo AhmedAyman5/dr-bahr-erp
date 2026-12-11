@@ -122,13 +122,13 @@ test.describe("with backend: the fleet money of one van day = the oracle", () =>
     };
     const customer = await getE2eCustomer(request, session.access_token);
     const supplier = await getE2eSupplier(request, session.access_token);
-    // Before this test: the custody up to the day before + what is already on the day. Earlier runs left CANCELLED
-    // documents on 2001-09-10: their original lines and reversals are both "counted" (net 0), and the backend's
-    // summary sums every counted custody line of the date (vehicle-day-summary.ts) — reported to Mazen: the doc says
-    // "POSTED documents only". in / out / expected below include them, so the test can run again and again.
+    // Before this test: the custody up to the day before. Earlier runs left CANCELLED documents on 2001-09-10 (each
+    // with its reversal, same date): the day's summary hides such a pair (SMALL_EDITS_AFTER_WEEK7 edit 1), so in / out
+    // = this test's live documents only, and opening + in − out = expected.
     const before = await custodyOn(DAY);
     const opening = d(before.openingBalance);
-    const prior = { in: d(before.totalDebit), out: d(before.totalCredit) };
+    // The earlier cancelled pairs net to 0 on the day: the balance at its end = the opening.
+    compare("custody balance at the end of the day before the test (cancelled pairs net 0)", opening, before.closingBalance);
 
     // ---- the documents of the day ----
     const custodyVoucher = await post("/payment-vouchers", {
@@ -190,14 +190,15 @@ test.describe("with backend: the fleet money of one van day = the oracle", () =>
       odometerStart: DAY_ODOMETER.start,
       notes: `${tagText()} يومية الأوراكل`,
     });
-    const custodyIn = add(prior.in, CUSTODY_MONEY, COLLECTION);
-    const custodyOut = add(prior.out, FUEL_FROM_CUSTODY.amount);
+    const custodyIn = add(CUSTODY_MONEY, COLLECTION);
+    const custodyOut = d(FUEL_FROM_CUSTODY.amount);
     const expected = sub(add(opening, custodyIn), custodyOut);
     const custody = opened.summary.custody;
     compare("day summary custody.opening", opening, custody.opening);
-    compare(`day summary custody.in (PV + RV${prior.in ? " + earlier cancelled lines" : ""})`, custodyIn, custody.in);
-    compare(`day summary custody.out (fuel${prior.out ? " + earlier cancelled lines" : ""})`, custodyOut, custody.out);
+    compare("day summary custody.in (PV + RV: live documents only)", custodyIn, custody.in);
+    compare("day summary custody.out (fuel from the custody: live only)", custodyOut, custody.out);
     compare("day summary custody.expected", expected, custody.expected);
+    expect(custody.lines, "only the 3 live documents (cancelled pairs hidden)").toHaveLength(3);
     for (const [code, side, amount] of [
       [custodyVoucher.code, "in", CUSTODY_MONEY],
       [collection.code, "in", COLLECTION],

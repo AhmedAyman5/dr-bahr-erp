@@ -277,8 +277,12 @@ test("التوصيلات: every change PUTs the WHOLE list (tick, add, remove)",
   );
   const main = page.getByRole("main");
 
-  await main.getByRole("checkbox", { name: "اتسلّمت SI-2026-000003" }).check();
+  // The tick follows the SERVER's answer (the PUT), not the click: click, then wait for it (check() expects the box to
+  // flip at once and fails when the mocked answer is slow, e.g. with 2 workers).
+  const tick = main.getByRole("checkbox", { name: "اتسلّمت SI-2026-000003" });
+  await tick.click();
   await expect.poll(() => puts.length).toBe(1);
+  await expect(tick).toBeChecked();
   expect(puts[0]).toEqual({ deliveries: [{ salesInvoiceId: "si3", delivered: true, notes: null }] });
 
   await main.getByRole("button", { name: "إضافة فاتورة" }).click();
@@ -448,6 +452,11 @@ test.describe("with backend", () => {
     const line = day.summary.custody.lines.find((item) => item.sourceCode === voucher.code);
     expect(line, "the custody voucher is in the summary").toBeTruthy();
     expect(Number(line.in)).toBe(37.25);
+    // SMALL_EDITS_AFTER_WEEK7 edit 1: a document cancelled on the same day (earlier runs) is hidden with its
+    // reversal → the lines / in / out are the LIVE documents only (this voucher), and opening + in − out = expected.
+    expect(day.summary.custody.lines, "only the live voucher is listed").toHaveLength(1);
+    expect(Number(day.summary.custody.in)).toBe(37.25);
+    expect(Number(day.summary.custody.out)).toBe(0);
     expect(expected).toBeCloseTo(Number(day.summary.custody.opening) + 37.25, 2);
     const main = page.getByRole("main");
     await expect(main.getByRole("link", { name: voucher.code })).toBeVisible();

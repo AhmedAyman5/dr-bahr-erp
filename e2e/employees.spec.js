@@ -561,6 +561,7 @@ test.describe("mocked API", () => {
       branchId,
       jobTitle: "محاسب",
       hireDate: "2025-01-01T00:00:00.000Z",
+      balance: "0.00",
       createdAt: "2026-11-21T10:00:00.000Z",
       updatedAt: "2026-11-21T10:00:00.000Z",
       deletedAt: null,
@@ -644,6 +645,40 @@ test.describe("mocked API", () => {
       const dialog = page.getByRole("dialog", { name: "تعديل الموظف" });
       await expect(dialog.getByLabel("تاريخ التعيين")).toHaveValue("01/01/2025");
     });
+  });
+
+  // SMALL_EDITS_AFTER_WEEK7 edit 2: GET /employees has "balance" (1107) → the last column «الرصيد»:
+  // + = مدين «عليه», − = دائن «له» (the amount without its sign), 0.00 = no badge, no meaning.
+  test("the «الرصيد» column: positive = مدين عليه, negative = دائن له, zero = no badge", async ({ page }) => {
+    await setFakeSession(page);
+    await mockBranches(page, [BRANCH]);
+    await mockEmployees(page, 200, {
+      message: "All employees returned successfully",
+      data: [
+        employee("e1", "موظف عليه سلفة", "b1", { balance: "1250.50" }),
+        employee("e2", "موظف ليه فلوس", "b1", { balance: "-75.25" }),
+        employee("e3", "موظف خالص", "b1", { balance: "0.00" }),
+      ],
+    });
+    await page.goto("/employees");
+
+    // The last data column (the actions column follows it).
+    await expect(page.getByRole("columnheader").nth(5)).toHaveText("الرصيد");
+    const owes = rowWith(page, "موظف عليه سلفة").getByRole("cell").nth(5);
+    await expect(owes).toContainText("1,250.50");
+    await expect(owes.getByText("مدين", { exact: true })).toHaveClass(/bg-sky-600/);
+    await expect(owes.getByText("عليه", { exact: true })).toBeVisible();
+
+    const owed = rowWith(page, "موظف ليه فلوس").getByRole("cell").nth(5);
+    await expect(owed).toContainText("75.25");
+    await expect(owed).not.toContainText("-75.25");
+    await expect(owed.getByText("دائن", { exact: true })).toHaveClass(/bg-violet-600/);
+    await expect(owed.getByText("له", { exact: true })).toBeVisible();
+
+    const settled = rowWith(page, "موظف خالص").getByRole("cell").nth(5);
+    await expect(settled).toHaveText("0.00");
+    // The other columns did not move (the balance is LAST).
+    await expect(rowWith(page, "موظف خالص").getByRole("cell").nth(4)).toHaveText("1 يناير 2025");
   });
 
   test("empty list shows EmptyState with the add button", async ({ page }) => {

@@ -1,11 +1,12 @@
-// Under the customer / supplier of a voucher form: its CURRENT balance and the balance after this voucher (a live
+// Under the customer / supplier / employee of a voucher form: its CURRENT balance and the balance after this voucher (a live
 // preview, integer cents: voucherFormHelpers.getBalancePreview). Nothing for an ACCOUNT party.
-//   receipt: a customer's balance goes down, a supplier's goes up · payment: the other way round.
+//   receipt: a customer's / an employee's balance goes down, a supplier's goes up · payment: the other way round
+//   (an employee's payment = an advance: he owes more).
 // The final balance is the server's, when the voucher is posted.
 import BalanceCell from "../../../components/ui/BalanceCell";
 import { getBalancePreview } from "../voucherFormHelpers";
 
-// party = the chosen customer / supplier record (with "balance"); kind = "customer" | "supplier".
+// party = the chosen customer / supplier / employee record (with "balance"); kind = "customer" | "supplier" | "employee".
 function PartyBalancePreview({ party, kind, amount, sign }) {
   if (!party) return null;
   const preview = getBalancePreview(party.balance, amount, sign);

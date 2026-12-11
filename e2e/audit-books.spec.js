@@ -48,8 +48,11 @@ async function getAll(path, params = {}) {
 
 // A leaf's balance in the trial balance, signed like the reports: ASSET / EXPENSE debit − credit, others credit −
 // debit. Missing = 0.
-function tbOf(trialBalance, code) {
-  const row = trialBalance.accounts.find((account) => account.code === code);
+// key = a FIXED account id ("acc-1107": the parties and the fleet accounts, whose codes can differ per database,
+// SMALL_EDITS_AFTER_WEEK7 edit 3) or a code the API itself returned (a balance sheet / dashboard row) / of the
+// Week 4 default chart.
+function tbOf(trialBalance, key) {
+  const row = trialBalance.accounts.find((account) => account.accountId === key || account.code === key);
   if (!row) return 0n;
   const debitSide = sub(row.balanceDebit, row.balanceCredit);
   return ["ASSET", "EXPENSE"].includes(row.type) ? debitSide : neg(debitSide);
@@ -98,11 +101,11 @@ test.describe("with backend: the whole database agrees with itself", () => {
       const failed = integrity.checks.filter((item) => !item.ok).map((item) => item.name);
       results.set("integrity ok", ["GET /accounts/integrity ok", failed.join(", ") || "all", `${integrity.checks.length} checks`, integrity.ok ? "✅" : "❌"]);
       expect(integrity.ok, `integrity: ${failed.join(", ")}`).toBe(true);
-      check("Σ customer balances = 1103", add(...customers.map((row) => row.balance)), tbOf(trialBalance, "1103"));
-      check("Σ supplier balances = 2101", add(...suppliers.map((row) => row.balance)), tbOf(trialBalance, "2101"));
-      const employeeBalances = await Promise.all(employees.map((row) => get(`/employees/${row.id}`)));
-      check("Σ employee balances = 1107", add(...employeeBalances.map((row) => row.balance)), tbOf(trialBalance, "1107"));
-      check("fleet-drivers total = 1107", drivers.total, tbOf(trialBalance, "1107"));
+      check("Σ customer balances = 1103", add(...customers.map((row) => row.balance)), tbOf(trialBalance, "acc-1103"));
+      check("Σ supplier balances = 2101", add(...suppliers.map((row) => row.balance)), tbOf(trialBalance, "acc-2101"));
+      // GET /employees has each one's balance (SMALL_EDITS_AFTER_WEEK7 edit 2): no request per employee.
+      check("Σ employee balances = 1107", add(...employees.map((row) => row.balance)), tbOf(trialBalance, "acc-1107"));
+      check("fleet-drivers total = 1107", drivers.total, tbOf(trialBalance, "acc-1107"));
       const custodies = await Promise.all(vehicles.map((row) => get(`/vehicles/${row.id}`)));
       const group1106 = accounts.find((account) => account.id === "acc-1106");
       check("Σ vehicle custodyBalance = 1106", add(...custodies.map((row) => row.custodyBalance)), group1106.balance);
@@ -124,7 +127,7 @@ test.describe("with backend: the whole database agrees with itself", () => {
       ]);
       const inventory = integrity.checks.find((item) => item.name === "INVENTORY_VALUE").details;
       const knownCents = add(...inventory.warehouses.map((row) => row.difference));
-      check("1104 − stock value report = Σ integrity differences", sub(tbOf(trialBalance, "1104"), stockValue.totals.stockValue), knownCents);
+      check("1104 − stock value report = Σ integrity differences", sub(tbOf(trialBalance, "acc-1104"), stockValue.totals.stockValue), knownCents);
       results.set("integrity cents", ["the known rounding cents (Σ warehouse differences)", s2(d(knownCents)), "≤ a few cents", "✅"]);
       check("VAT outputTax = 2102", vat.outputTax, tbOf(trialBalance, "2102"));
       check("VAT inputTax = 1105", vat.inputTax, tbOf(trialBalance, "1105"));
@@ -262,8 +265,8 @@ test.describe("with backend: the whole database agrees with itself", () => {
       dashboard.topProducts.forEach((product, index) => {
         check(`dashboard topProducts[${index}] netSales = report row`, product.netSales, month.rows[index].netSales);
       });
-      check("dashboard money.receivables = 1103", dashboard.money.receivables, tbOf(trialBalance, "1103"));
-      check("dashboard money.payables = 2101", dashboard.money.payables, tbOf(trialBalance, "2101"));
+      check("dashboard money.receivables = 1103", dashboard.money.receivables, tbOf(trialBalance, "acc-1103"));
+      check("dashboard money.payables = 2101", dashboard.money.payables, tbOf(trialBalance, "acc-2101"));
       for (const cash of dashboard.money.cash) check(`dashboard cash ${cash.code} = trial balance`, cash.balance, tbOf(trialBalance, cash.code));
       check("dashboard cashTotal = Σ cash", dashboard.money.cashTotal, add(...dashboard.money.cash.map((cash) => cash.balance)));
       check("dashboard lowStock.count = reorder rows", String(dashboard.lowStock.count), String(reorder.rows.length));

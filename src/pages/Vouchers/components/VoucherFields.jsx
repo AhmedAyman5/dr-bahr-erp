@@ -2,8 +2,8 @@
 // party* (+ its balance preview) · المبلغ* · رقم الإيصال / التحويل · البيان.
 // Only the fields: the state, validation and saving live in VoucherEditor.
 // Saved choices that are no longer active show as "<name> (محذوف)" in gray (names from the voucher).
-// Week 7: the 4th party «موظف» → «الموظف»* (lists.employees = GET /employees; no balance preview: the list has no
-// balance).
+// Week 7: the 4th party «موظف» → «الموظف»* (lists.employees = GET /employees, which has each one's balance:
+// SMALL_EDITS_AFTER_WEEK7 edit 2 → the same balance preview as a customer / supplier).
 import SectionCard from "../../../components/documents/SectionCard";
 import DateInput from "../../../components/ui/DateInput";
 import Input from "../../../components/ui/Input";
@@ -104,18 +104,22 @@ function VoucherFields({
       );
     }
     if (form.partyType === "EMPLOYEE") {
+      const employee = lists.employees.find((item) => item.id === form.employeeId);
       return (
-        <SearchSelect
-          label="الموظف"
-          required
-          value={form.employeeId}
-          onChange={(employeeId) => onChange({ employeeId })}
-          options={employeeOptions(lists.employees)}
-          placeholder="ابحث باسم الموظف أو الكود"
-          missingLabel={voucher?.employee ? `${voucher.employee.fullName} (محذوف)` : "(محذوف)"}
-          error={errors.employeeId}
-          disabled={disabled}
-        />
+        <>
+          <SearchSelect
+            label="الموظف"
+            required
+            value={form.employeeId}
+            onChange={(employeeId) => onChange({ employeeId })}
+            options={employeeOptions(lists.employees)}
+            placeholder="ابحث باسم الموظف أو الكود"
+            missingLabel={voucher?.employee ? `${voucher.employee.fullName} (محذوف)` : "(محذوف)"}
+            error={errors.employeeId}
+            disabled={disabled}
+          />
+          <PartyBalancePreview party={employee} kind="employee" amount={form.amount} sign={config.partySign.EMPLOYEE} />
+        </>
       );
     }
     return (

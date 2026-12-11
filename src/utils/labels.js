@@ -145,7 +145,7 @@ export const JOURNAL_SOURCES = [
 // A balance: its sign says who owes whom, with the standard accounting labels.
 //   customer:  +  → مدين  "على العميل لنا"   |   −  → دائن  "للعميل علينا"
 //   supplier:  +  → دائن  "علينا للمورد"     |   −  → مدين  "لنا عند المورد"
-//   employee:  +  → مدين  "على الموظف لنا"   |   −  → دائن  "للموظف علينا"   (Week 7: his balance on 1107)
+//   employee:  +  → مدين  "عليه"             |   −  → دائن  "له"             (Week 7: his balance on 1107)
 //   account (by its type; the server signs the balance by type, statements.txt "The balance"), no meaning line:
 //     ASSET / EXPENSE:              +  → مدين   |   −  → دائن
 //     LIABILITY / EQUITY / REVENUE: +  → دائن   |   −  → مدين
@@ -159,8 +159,8 @@ const BALANCE_SIDES = {
     negative: { label: "مدين", meaning: "لنا عند المورد" },
   },
   employee: {
-    positive: { label: "مدين", meaning: "على الموظف لنا" },
-    negative: { label: "دائن", meaning: "للموظف علينا" },
+    positive: { label: "مدين", meaning: "عليه" },
+    negative: { label: "دائن", meaning: "له" },
   },
 };
 

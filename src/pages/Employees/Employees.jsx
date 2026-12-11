@@ -2,9 +2,12 @@
 // Every employee belongs to a branch; the API returns only branchId, so the branch
 // names come from the branches list (loaded together with the employees).
 // Week 5: add / edit / delete need employees.manage (محاسب has employees.view only: the list + السجل).
+// SMALL_EDITS_AFTER_WEEK7 edit 2: GET /employees has each one's "balance" (1107, the server's string): the last
+// column «الرصيد» (BalanceCell: مدين «عليه» / دائن «له», 0.00 without a badge), like the customers / suppliers lists.
 import { useState } from "react";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import AuditLogButton from "../../components/documents/AuditLogButton";
+import BalanceCell from "../../components/ui/BalanceCell";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
@@ -139,6 +142,8 @@ function Employees() {
       render: (row) => (row.nationalId ? <span dir="ltr">{row.nationalId}</span> : "-"),
     },
     { key: "hireDate", label: "تاريخ التعيين", render: (row) => formatDay(row.hireDate) },
+    // Keep it LAST (e2e uses column indexes).
+    { key: "balance", label: "الرصيد", render: (row) => <BalanceCell value={row.balance} party="employee" /> },
   ];
 
   const noBranches = canManage && !loading && !error && branches.length === 0;
