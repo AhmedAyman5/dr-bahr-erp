@@ -5,6 +5,7 @@ import { Boxes, Pencil, Trash2 } from "lucide-react";
 import AuditLogButton from "../../../components/documents/AuditLogButton";
 import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
+import ProductImage from "../../../components/ui/ProductImage";
 import StackedCell from "../../../components/ui/StackedCell";
 import { formatCount, formatMoney } from "../../../utils/format";
 import { ITEM_TYPES, getLabel } from "../../../utils/labels";
@@ -35,7 +36,7 @@ function renderWarranty(row) {
 }
 
 // Secondary info is stacked under the main value (StackedCell) so the table fits without scrolling:
-// code / barcode · name / category · unit / type (+ the warranty).
+// code / barcode · image + name / category · unit / type (+ the warranty).
 const COLUMNS = [
   {
     key: "code",
@@ -45,11 +46,15 @@ const COLUMNS = [
   {
     key: "name",
     label: "الاسم",
+    // Week 8: the image in a fixed box (no jump), downloaded only when the row comes on screen.
     render: (row) => (
-      <StackedCell
-        main={<span className="block max-w-56 whitespace-normal">{row.name}</span>}
-        sub={row.category?.name}
-      />
+      <span className="flex items-center gap-3">
+        <ProductImage product={row} lazy />
+        <StackedCell
+          main={<span className="block max-w-56 whitespace-normal">{row.name}</span>}
+          sub={row.category?.name}
+        />
+      </span>
     ),
   },
   {

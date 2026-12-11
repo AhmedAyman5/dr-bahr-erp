@@ -23,7 +23,7 @@ const HELP_DIR = join(SRC, "help");
 // Pages that need no entry: the help itself (the login page is outside the table).
 const NO_ENTRY_NEEDED = ["/help"];
 // The only Latin words allowed in a help text (PNG / JPEG: the logo's file types, as the settings screen says them).
-const ALLOWED_LATIN = ["Excel", "PDF", "PNG", "JPEG"];
+const ALLOWED_LATIN = ["Excel", "PDF", "PNG", "JPEG", "WebP"];
 // ONE word per idea (help/STYLE_GUIDE.md §3 rule 8): synonyms of a screen word are never written in the help text
 // (content/*.js + terms.js). EXTEND this list whenever a new synonym is found (screen word in the comment).
 const BANNED_SYNONYMS = [
@@ -176,7 +176,7 @@ function appRoutePatterns() {
   return ["/", ...paths.filter((path) => path !== "/*")];
 }
 
-test("coverage: every page has a help entry (72 / 72; only printed when STRICT is false)", () => {
+test("coverage: every page has a help entry (77 / 77; only printed when STRICT is false)", () => {
   const pages = ["/", ...PAGE_PATTERNS].filter((pattern) => !NO_ENTRY_NEEDED.includes(pattern));
   const missing = pages.filter((pattern) => getHelpId(pattern.replaceAll(":id", "x1")) === null);
   console.log(`Help coverage: ${pages.length - missing.length} / ${pages.length} page patterns have an entry.`);

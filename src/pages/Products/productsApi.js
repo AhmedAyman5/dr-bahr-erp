@@ -77,6 +77,27 @@ export async function deleteProduct(id) {
   await api.delete(`/products/${id}`);
 }
 
+// ---- Product image (صورة الصنف, Week 8): ../backend/doc/week8/product-image.txt ----
+// ONE image per product (products.manage). Showing it = services/productImage.js (components/ui/ProductImage).
+
+// api.js sends JSON by default, and axios would turn a FormData into JSON under that header. "multipart/form-data"
+// keeps it a FormData; the browser then writes the real header itself (with the boundary).
+const MULTIPART = { headers: { "Content-Type": "multipart/form-data" } };
+
+// POST /products/:id/image, the field "file" (already shrunk: imageFile.js) → { mimeType, sizeBytes, updatedAt }.
+// The product already has one → 409 ALREADY_EXISTS (a change = deleteProductImage first).
+export async function uploadProductImage(productId, file) {
+  const form = new FormData();
+  form.append("file", file);
+  const response = await api.post(`/products/${productId}/image`, form, MULTIPART);
+  return response.data.data;
+}
+
+// DELETE /products/:id/image: deleted for good (مسح نهائي). No image → 404.
+export async function deleteProductImage(productId) {
+  await api.delete(`/products/${productId}/image`);
+}
+
 // ---- Product units (وحدات الصنف): ../backend/doc/week2/product-units.txt ----
 // "1 كرتونة = 24 قطعة": factor = how many PRIMARY units one other unit holds.
 

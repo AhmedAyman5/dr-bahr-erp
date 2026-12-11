@@ -38,6 +38,11 @@ const COL = {
   bulkWholesalePrice: 5,
 };
 
+// The name cell (Week 8): the image thumbnail + the StackedCell (name / category) side by side in one <span>.
+function nameCell(cells) {
+  return cells.nth(COL.name).locator(":scope > span");
+}
+
 const PRICE_ORDER_WARNING =
   "تنبيه: المعتاد أن يكون سعر التجزئة ≥ سعر الجملة ≥ سعر جملة الجملة. راجع الأسعار قبل الحفظ.";
 // Week 2: the primary unit is locked once the product has stock movements or other units.
@@ -259,7 +264,7 @@ test.describe("with backend", () => {
     const cells = row.getByRole("cell");
     // No barcode → no second line under the code.
     await expectStackedCell(cells.nth(COL.code), /^PRD-\d+$/, null);
-    await expectStackedCell(cells.nth(COL.name), name, category.name);
+    await expectStackedCell(nameCell(cells), name, category.name);
     await expectStackedCell(cells.nth(COL.unit), unit.name, "مخزني");
     await expect(cells.nth(COL.retailPrice)).toHaveText("15.00");
     await expect(cells.nth(COL.wholesalePrice)).toHaveText("12.50");
@@ -555,6 +560,8 @@ test.describe("with backend", () => {
       // Week 5: the empty ETA fields are sent as null on edit too.
       etaCodeType: null,
       etaItemCode: null,
+      // Week 8: an empty «مدة الضمان (شهور)» is sent as null on edit.
+      warrantyMonths: null,
     });
 
     await expect(dialog).toBeHidden();
@@ -970,7 +977,7 @@ test.describe("mocked API", () => {
       const cells = rowWith(page, "صنف وهمي").getByRole("cell");
       await expectStackedCell(cells.nth(COL.code), "PRD-000001", "6221234567890");
       await expect(cells.nth(COL.code).locator("span[dir=ltr]")).toHaveText("6221234567890");
-      await expectStackedCell(cells.nth(COL.name), "صنف وهمي", "تصنيف وهمي");
+      await expectStackedCell(nameCell(cells), "صنف وهمي", "تصنيف وهمي");
       await expectStackedCell(cells.nth(COL.unit), "وحدة وهمية", "مخزني");
       await expect(cells.nth(COL.unit).getByText("مخزني")).toHaveClass(/bg-primary-soft/);
       await expect(cells.nth(COL.retailPrice)).toHaveText("1,500.00");

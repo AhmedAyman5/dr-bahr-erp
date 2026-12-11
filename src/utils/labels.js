@@ -56,6 +56,15 @@ export const RETURN_CONDITIONS = [
   { value: "DAMAGED", label: "تالف" },
 ];
 
+// Week 8 (scrap-notes.txt, week8flow §3.2): why a scrap note's line (إذن هالك) left the stock (السبب).
+export const SCRAP_REASONS = [
+  { value: "BROKEN", label: "كسر" },
+  { value: "EXPIRED", label: "صلاحية منتهية" },
+  { value: "DEFECT", label: "عيب صناعة" },
+  { value: "LOST", label: "فقد" },
+  { value: "OTHER", label: "أخرى" },
+];
+
 // Stock movement type (the lines of the item card / كارت الصنف).
 export const MOVEMENT_TYPES = [
   { value: "OPENING", label: "رصيد افتتاحي" },

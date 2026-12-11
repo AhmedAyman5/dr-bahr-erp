@@ -38,6 +38,9 @@ const JournalEntryForm = lazy(() => import("../pages/JournalEntries/JournalEntry
 const Vouchers = lazy(() => import("../pages/Vouchers/Vouchers"));
 const VoucherDetails = lazy(() => import("../pages/Vouchers/VoucherDetails"));
 const VoucherForm = lazy(() => import("../pages/Vouchers/VoucherForm"));
+const CashTransfers = lazy(() => import("../pages/CashTransfers/CashTransfers"));
+const CashTransferDetails = lazy(() => import("../pages/CashTransfers/CashTransferDetails"));
+const CashTransferForm = lazy(() => import("../pages/CashTransfers/CashTransferForm"));
 const ProductStock = lazy(() => import("../pages/ProductStock/ProductStock"));
 const Products = lazy(() => import("../pages/Products/Products"));
 const PurchaseInvoiceDetails = lazy(() => import("../pages/PurchaseInvoices/PurchaseInvoiceDetails"));
@@ -63,6 +66,9 @@ const SalesQuotationForm = lazy(() => import("../pages/SalesQuotations/SalesQuot
 const SalesQuotations = lazy(() => import("../pages/SalesQuotations/SalesQuotations"));
 const StockCountDetails = lazy(() => import("../pages/StockCounts/StockCountDetails"));
 const StockCounts = lazy(() => import("../pages/StockCounts/StockCounts"));
+const ScrapNotes = lazy(() => import("../pages/ScrapNotes/ScrapNotes"));
+const ScrapNoteDetails = lazy(() => import("../pages/ScrapNotes/ScrapNoteDetails"));
+const ScrapNoteForm = lazy(() => import("../pages/ScrapNotes/ScrapNoteForm"));
 const Statement = lazy(() => import("../pages/Statements/Statement"));
 const TrialBalance = lazy(() => import("../pages/TrialBalance/TrialBalance"));
 const IntegrityCheck = lazy(() => import("../pages/IntegrityCheck/IntegrityCheck"));
@@ -155,6 +161,11 @@ const router = createBrowserRouter(
           {/* Stock counts: the list (+ an "open" modal) and the count sheet only: no form pages. */}
           <Route path="stock-counts" element={<StockCounts />} />
           <Route path="stock-counts/:id" element={<StockCountDetails />} />
+          {/* Week 8: scrap notes (أذون الهالك), the stock transfer shape. */}
+          <Route path="scrap-notes" element={<ScrapNotes />} />
+          <Route path="scrap-notes/new" element={<ScrapNoteForm key="new" />} />
+          <Route path="scrap-notes/:id" element={<ScrapNoteDetails />} />
+          <Route path="scrap-notes/:id/edit" element={<ScrapNoteForm key="edit" />} />
           {/* Week 4: accounting. */}
           <Route path="accounts" element={<ChartOfAccounts />} />
           <Route path="accounts/:id/ledger" element={<Statement key="account" kind="account" />} />
@@ -184,6 +195,11 @@ const router = createBrowserRouter(
           <Route path="payment-vouchers/new" element={<VoucherForm key="new-PAYMENT" type="PAYMENT" />} />
           <Route path="payment-vouchers/:id" element={<VoucherDetails key="PAYMENT" type="PAYMENT" />} />
           <Route path="payment-vouchers/:id/edit" element={<VoucherForm key="edit-PAYMENT" type="PAYMENT" />} />
+          {/* Week 8: cash transfers (تحويل النقدية), the voucher shape. */}
+          <Route path="cash-transfers" element={<CashTransfers />} />
+          <Route path="cash-transfers/new" element={<CashTransferForm key="new" />} />
+          <Route path="cash-transfers/:id" element={<CashTransferDetails />} />
+          <Route path="cash-transfers/:id/edit" element={<CashTransferForm key="edit" />} />
           {/* Week 7: the fleet. The vehicles: a list + a details page (add / edit in a modal); the expenses: a document. */}
           <Route path="vehicles" element={<Vehicles />} />
           <Route path="vehicles/:id" element={<VehicleDetails />} />

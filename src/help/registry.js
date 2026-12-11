@@ -63,6 +63,12 @@ export const HELP_PAGES = [
       "/payment-vouchers/:id/edit",
     ],
   },
+  // Week 8: money between our own cash boxes and banks (the voucher shape).
+  {
+    id: "cash-transfers",
+    group: "cash",
+    paths: ["/cash-transfers", "/cash-transfers/new", "/cash-transfers/:id", "/cash-transfers/:id/edit"],
+  },
   { id: "customers", group: "parties", paths: ["/customers"] },
   { id: "suppliers", group: "parties", paths: ["/suppliers"] },
   // The longer pattern wins over "/customers" / "/suppliers". No "افتح الصفحة" on /help (it needs a record id).
@@ -78,6 +84,12 @@ export const HELP_PAGES = [
   },
   // The list + the count sheet (no form pages).
   { id: "stock-counts", group: "stock", paths: ["/stock-counts", "/stock-counts/:id"] },
+  // Week 8: scrap notes (the stock transfer shape).
+  {
+    id: "scrap-notes",
+    group: "stock",
+    paths: ["/scrap-notes", "/scrap-notes/new", "/scrap-notes/:id", "/scrap-notes/:id/edit"],
+  },
   { id: "stock-movements", group: "stock", paths: ["/stock-movements"] },
   // الأسطول (Week 7). A vehicle's page has its own entry (documents, custody, goods: other jobs than the list).
   { id: "vehicles", group: "fleet", paths: ["/vehicles"] },

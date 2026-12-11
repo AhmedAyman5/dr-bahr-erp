@@ -2,7 +2,7 @@
 // Usage (render it only while open, so the form starts fresh every time):
 //   {formOpen && (
 //     <ProductFormModal product={productToEdit} categories={categories} units={units}
-//       onClose={closeForm} onSaved={handleSaved} onRefreshLists={refresh} />
+//       onClose={closeForm} onSaved={handleSaved} onRefreshLists={refresh} onImageChanged={refresh} />
 //   )}
 //   product = null → add mode, product = object → edit mode.
 //   onRefreshLists() reloads the category / unit lists silently (called when a chosen one was deleted).
@@ -11,7 +11,9 @@
 // Edit mode loads GET /products/:id: when its "units" list is not empty, the primary unit is shown
 // read-only. Stock movements can't be known in advance: then the backend's error explains it on save.
 // Week 5: the optional ETA fields (components/ProductEtaFields), open when one has a value.
-// Week 8: the optional «مدة الضمان (شهور)» (0 – 120, empty = none); the image has its own endpoints (never sent here).
+// Week 8: the optional «مدة الضمان (شهور)» (0 – 120, empty = none); the image has its own endpoints (never sent here):
+// edit mode shows «صورة الصنف» on top (components/ProductImageField, saved at once by its own buttons). After an image
+// change the product is read again (its image.updatedAt) and onImageChanged() refreshes the list's thumbnail.
 import { useState } from "react";
 import Alert from "../../../components/ui/Alert";
 import Button from "../../../components/ui/Button";
@@ -26,6 +28,7 @@ import { WARRANTY_ERROR, getInitialForm, hasUnusualPriceOrder, validateProductFo
 import { createProduct, getProduct, updateProduct } from "../productsApi";
 import { BARCODE_USED_TEXT, getBarcodeConflictPlace } from "../productUnits";
 import ProductEtaFields from "./ProductEtaFields";
+import ProductImageField from "./ProductImageField";
 
 const FORM_ID = "product-form";
 const PRIMARY_UNIT_LOCKED = "لا يمكن تغيير الوحدة الأساسية بعد استخدام الصنف (له حركات مخزن أو وحدات)";
@@ -41,7 +44,7 @@ function FormSection({ title, children }) {
   );
 }
 
-function ProductFormModal({ product, categories, units, onClose, onSaved, onRefreshLists }) {
+function ProductFormModal({ product, categories, units, onClose, onSaved, onRefreshLists, onImageChanged }) {
   const isEdit = Boolean(product);
   const initialForm = getInitialForm(product);
 
@@ -56,14 +59,22 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
   // Edit mode: the product's details, to know if it has units. Add mode loads nothing.
   // While they load, the primary unit can't be changed yet. If they fail, the Select stays usable
   // (the backend still refuses a locked change on save, with an Arabic error).
-  const { data: details, loading: detailsLoading } = useLoadData(async () =>
-    isEdit ? getProduct(product.id) : null,
-  );
+  const {
+    data: details,
+    loading: detailsLoading,
+    refresh: refreshDetails,
+  } = useLoadData(async () => (isEdit ? getProduct(product.id) : null));
   const primaryUnitLocked = (details?.units?.length ?? 0) > 0;
   const primaryUnitName = details?.primaryItemUnit?.name ?? product?.primaryItemUnit?.name ?? "-";
 
   const categoryOptions = categories.map((category) => ({ value: category.id, label: category.name }));
   const unitOptions = units.map((unit) => ({ value: unit.id, label: unit.name }));
+
+  // An image was uploaded / changed / deleted: read the product again (the new image.updatedAt) + the list.
+  function handleImageChanged() {
+    refreshDetails();
+    onImageChanged?.();
+  }
 
   // Works for text inputs, Selects and the checkbox.
   function handleChange(event) {
@@ -158,6 +169,14 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
         <Alert type="error" className="mb-4">
           {error}
         </Alert>
+      )}
+
+      {isEdit ? (
+        <div className="mb-6">
+          <ProductImageField product={details ?? product} onChanged={handleImageChanged} disabled={saving} />
+        </div>
+      ) : (
+        <p className="mb-4 text-xs text-slate-500">صورة الصنف تقدر تضيفها بعد الحفظ، من «تعديل» في صف الصنف.</p>
       )}
 
       <form id={FORM_ID} onSubmit={handleSubmit} noValidate className="space-y-6">

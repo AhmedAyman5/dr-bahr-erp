@@ -4,6 +4,8 @@
 // Row action "الوحدات" opens ProductUnitsModal (وحدات الصنف, Week 2): not for SERVICE products.
 // The table (columns + row actions) is components/ProductsTable, the filters productFilters.js.
 // Week 5: everyone with products.view sees the list and the units; add / edit / delete need products.manage.
+// Week 8: a small image per row (components/ui/ProductImage, loaded when the row comes on screen); the edit modal shows
+// it big with its buttons (products.manage); a change refreshes the list silently (the thumbnail follows).
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
@@ -242,6 +244,7 @@ function Products() {
           onClose={closeForm}
           onSaved={handleSaved}
           onRefreshLists={refresh}
+          onImageChanged={refresh}
         />
       )}
 

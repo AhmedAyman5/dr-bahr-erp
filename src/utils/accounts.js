@@ -13,6 +13,10 @@ export const SUPPLIERS_ACCOUNT_ID = "acc-2101"; // الموردين: a journal l
 // employee; a voucher reaches it with the party «موظف», never as an ACCOUNT party).
 const VEHICLE_CUSTODY_GROUP_ID = "acc-1106";
 export const EMPLOYEES_ACCOUNT_ID = "acc-1107";
+// Week 8 (week8flow §3.3, decision 4): a bank = a cash account (خزنة / بنك) under 1102 البنك (110201 بنك مصر …): no
+// banks screen. 5207 مصروفات بنكية takes the fee of a cash transfer (رسوم بنكية).
+export const BANKS_GROUP_ID = "acc-1102";
+export const BANK_CHARGES_ACCOUNT_ID = "acc-5207";
 
 // A vehicle's custody goes only with its vehicle (FRONTEND_WEEK7_READ_FIRST 0.4): renaming is allowed; a child
 // account, "خزنة / بنك" off, delete and "خزنة الفرع" are refused (400 BAD_REQUEST, the same message each time).

@@ -13,7 +13,7 @@
 //   sourceType "CT" (cash transfer)    → a link to /cash-transfers/:sourceId (Week 8, journal entries only)
 //   sourceType "SW" (scrap note)       → a link to /scrap-notes/:sourceId (Week 8: entries + SCRAP movements)
 //   sourceType "MO" (maintenance order) → a link to /maintenance-orders/:sourceId (Week 8: entries + MAINTENANCE movements)
-//     (plain text until a page has its rule in routes/pagePermissions.js: the Week 8 pages come in Prompts 81 / 82)
+//     (MO: plain text until its page has a rule in routes/pagePermissions.js: Prompt 82)
 //   another document type (no details page) → the number as plain text
 //   no document (OPENING / ADJUSTMENT) → "-"
 // A page the session user may not open → the number as plain text (PageLink).

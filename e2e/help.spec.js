@@ -236,10 +236,10 @@ test("دليل الاستخدام: the 3 entries under المبيعات, the sea
   await expect(main.getByRole("button", HELP_BUTTON)).toHaveCount(0);
 
   const search = main.getByRole("searchbox", { name: "ابحث في الشروحات" });
-  // Two words, both needed: "مرتجع" alone also finds the purchase returns and the parties. The sales report (another
-  // group: التقارير) speaks of the sales returns too.
+  // Two words, both needed: "مرتجع" alone also finds the purchase returns and the parties. أذون الهالك (المخزون: the
+  // damaged goods come from the sales returns) and the sales report (التقارير) speak of the sales returns too.
   await search.fill("مرتجعات البيع");
-  await expect(main.getByRole("heading", { level: 3 })).toHaveText(["مرتجعات البيع", "تقرير المبيعات"]);
+  await expect(main.getByRole("heading", { level: 3 })).toHaveText(["مرتجعات البيع", "أذون الهالك", "تقرير المبيعات"]);
   const card = main.getByRole("region", { name: "المبيعات" }).getByRole("article");
   await expect(card.getByRole("link", { name: "افتح الصفحة" })).toHaveAttribute("href", "/sales-returns");
   const readButton = card.getByRole("button", { name: "اقرأ الشرح" });
@@ -284,6 +284,8 @@ test("دليل الاستخدام follows the permissions: a بياع sees only 
     "الأصناف",
     "التحويلات المخزنية",
     "الجرد",
+    // scrap-notes.view + create (Week 8 default role)
+    "أذون الهالك",
     "حركات المخزون",
     // vehicles.view + vehicle-days.view (Week 7 default role)
     "العربيات",
@@ -378,6 +380,7 @@ test("دليل الاستخدام as the system administrator: the groups in the
   ]);
   await expect(main.getByRole("region", { name: "الخزنة" }).getByRole("heading", { level: 3 })).toHaveText([
     "سندات القبض والصرف",
+    "تحويل النقدية",
   ]);
   const parties = main.getByRole("region", { name: "العملاء والموردين" });
   await expect(parties.getByRole("heading", { level: 3 })).toHaveText(["العملاء", "الموردين", "كشف حساب العميل والمورد"]);

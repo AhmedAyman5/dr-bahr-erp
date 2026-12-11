@@ -9,6 +9,7 @@
 // Only the links the user may open are shown (routes/pagePermissions.js: canOpenPage); empty groups are hidden.
 import {
   ArrowLeftRight,
+  ArrowRightLeft,
   BanknoteArrowDown,
   BanknoteArrowUp,
   BookOpenText,
@@ -35,6 +36,7 @@ import {
   ListTree,
   Package,
   PackageSearch,
+  PackageX,
   Percent,
   ReceiptText,
   Route,
@@ -89,6 +91,8 @@ export const NAV_GROUPS = [
     items: [
       { label: "سندات القبض", path: "/receipt-vouchers", icon: BanknoteArrowDown },
       { label: "سندات الصرف", path: "/payment-vouchers", icon: BanknoteArrowUp },
+      // Week 8: money between our own cash boxes and banks (إيداع / سحب).
+      { label: "تحويل النقدية", path: "/cash-transfers", icon: ArrowRightLeft, keywords: "تحويل نقدية بنك إيداع سحب" },
     ],
   },
   {
@@ -108,6 +112,8 @@ export const NAV_GROUPS = [
       { label: "الأصناف", path: "/products", icon: Package, keywords: "صنف" },
       { label: "التحويلات المخزنية", path: "/stock-transfers", icon: Forklift, keywords: "تحويل" },
       { label: "الجرد", path: "/stock-counts", icon: ClipboardCheck },
+      // Week 8: goods that leave a warehouse for good (هالك / تالف).
+      { label: "أذون الهالك", path: "/scrap-notes", icon: PackageX, keywords: "إذن هالك تالف كسر" },
       { label: "حركات المخزون", path: "/stock-movements", icon: ArrowLeftRight, keywords: "حركة" },
     ],
   },

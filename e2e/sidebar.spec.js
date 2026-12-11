@@ -59,7 +59,7 @@ test("a closed group hides its links; open / close are saved per user (reload), 
   await openMocked(page, "/", async () => {});
   const stock = groupButton(page, "stock");
   await expect(stock).toHaveAttribute("aria-expanded", "false");
-  await expect(stock).toContainText("6");
+  await expect(stock).toContainText("7");
   await expect(nav(page).getByRole("link", { name: "أرصدة المخزون" })).toHaveCount(0);
 
   await stock.click();

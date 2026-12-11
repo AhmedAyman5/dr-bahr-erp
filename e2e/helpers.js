@@ -534,6 +534,15 @@ export const WEEK7_PAGES = [
   { path: "/reports/fleet", heading: "تقارير الأسطول" },
 ];
 
+// Every Week 8 screen built so far (cash transfers, scrap notes) with its page heading, for the same cross-page
+// specs. Read only: opening them writes nothing.
+export const WEEK8_PAGES = [
+  { path: "/cash-transfers", heading: "تحويل النقدية" },
+  { path: "/cash-transfers/new", heading: "تحويل جديد" },
+  { path: "/scrap-notes", heading: "أذون الهالك" },
+  { path: "/scrap-notes/new", heading: "إذن هالك جديد" },
+];
+
 export async function getStoredToken(page) {
   return page.evaluate((tokenKey) => localStorage.getItem(tokenKey), TOKEN_KEY);
 }

@@ -13,6 +13,7 @@ import { longestMatch, toParts } from "../utils/pathMatch";
 import { hasAnyPermission } from "../utils/permissions";
 
 // Document pages: list + "/:id" = "<module>.view"; "/new" + "/:id/edit" = "<module>.create".
+// (Week 8: the CT / SW source links of entries and movements, components/ui/SourceDocumentLink, follow these rules.)
 const DOCUMENT_MODULES = [
   "purchase-quotations",
   "purchase-invoices",
@@ -24,6 +25,9 @@ const DOCUMENT_MODULES = [
   "journal-entries",
   "receipt-vouchers",
   "payment-vouchers",
+  // Week 8: cash transfers (تحويل النقدية) and scrap notes (أذون الهالك).
+  "cash-transfers",
+  "scrap-notes",
 ];
 
 const DOCUMENT_RULES = DOCUMENT_MODULES.flatMap((module) => [

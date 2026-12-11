@@ -1,5 +1,6 @@
 // The chart of accounts as a tree table (on DataTable): one row per visible account (accountTree.js
 // getVisibleRows), indented by depth, a chevron on groups, neutral badges, the type and the balance.
+// Week 8: a gray hint under 1102 البنك: the banks are added there (a child account with «خزنة / بنك»).
 //
 // Usage:
 //   <AccountsTreeTable rows={rows} branchCashNames={branchCashNames} onToggle={toggle}
@@ -14,7 +15,7 @@ import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
 import useSessionUser from "../../../hooks/useSessionUser";
 import { canOpenAnyPage } from "../../../routes/pagePermissions";
-import { isVehicleCustody } from "../../../utils/accounts";
+import { BANKS_GROUP_ID, isVehicleCustody } from "../../../utils/accounts";
 import { ACCOUNT_TYPES, getLabel } from "../../../utils/labels";
 import { getAddChildBlock, getDeleteBlock } from "../accountTree";
 
@@ -66,6 +67,10 @@ function AccountCell({ row, branchCashNames, onToggle }) {
         {row.systemKey && <AccountBadge icon={Lock} label="حساب نظام" />}
         {isVehicleCustody(row) && <AccountBadge icon={Truck} label="عهدة عربية" />}
         {branchNames && <AccountBadge icon={Store} label="خزنة فرع" title={branchNames.join("، ")} />}
+        {/* Week 8 (decision 4): a bank = a child of 1102 with «خزنة / بنك» ticked; there is no banks screen. */}
+        {row.id === BANKS_GROUP_ID && (
+          <span className="basis-full text-xs text-slate-500">ضيف البنوك هنا: حساب فرعي تحته، وعلّم «خزنة / بنك»</span>
+        )}
       </div>
     </div>
   );
