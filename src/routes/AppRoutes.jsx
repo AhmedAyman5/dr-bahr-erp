@@ -69,6 +69,10 @@ const StockCounts = lazy(() => import("../pages/StockCounts/StockCounts"));
 const ScrapNotes = lazy(() => import("../pages/ScrapNotes/ScrapNotes"));
 const ScrapNoteDetails = lazy(() => import("../pages/ScrapNotes/ScrapNoteDetails"));
 const ScrapNoteForm = lazy(() => import("../pages/ScrapNotes/ScrapNoteForm"));
+const MaintenanceOrders = lazy(() => import("../pages/MaintenanceOrders/MaintenanceOrders"));
+const MaintenanceOrderDetails = lazy(() => import("../pages/MaintenanceOrders/MaintenanceOrderDetails"));
+const MaintenanceOrderForm = lazy(() => import("../pages/MaintenanceOrders/MaintenanceOrderForm"));
+const ServiceReports = lazy(() => import("../pages/ServiceReports/ServiceReports"));
 const Statement = lazy(() => import("../pages/Statements/Statement"));
 const TrialBalance = lazy(() => import("../pages/TrialBalance/TrialBalance"));
 const IntegrityCheck = lazy(() => import("../pages/IntegrityCheck/IntegrityCheck"));
@@ -154,6 +158,11 @@ const router = createBrowserRouter(
           <Route path="sales-returns/new" element={<SalesReturnForm key="new" />} />
           <Route path="sales-returns/:id" element={<SalesReturnDetails />} />
           <Route path="sales-returns/:id/edit" element={<SalesReturnForm key="edit" />} />
+          {/* Week 8: maintenance orders (أوامر الصيانة), a document page. */}
+          <Route path="maintenance-orders" element={<MaintenanceOrders />} />
+          <Route path="maintenance-orders/new" element={<MaintenanceOrderForm key="new" />} />
+          <Route path="maintenance-orders/:id" element={<MaintenanceOrderDetails />} />
+          <Route path="maintenance-orders/:id/edit" element={<MaintenanceOrderForm key="edit" />} />
           <Route path="stock-transfers" element={<StockTransfers />} />
           <Route path="stock-transfers/new" element={<StockTransferForm key="new" />} />
           <Route path="stock-transfers/:id" element={<StockTransferDetails />} />
@@ -177,6 +186,7 @@ const router = createBrowserRouter(
           <Route path="reports/sales" element={<TradeReport key="sales" kind="sales" />} />
           <Route path="reports/purchases" element={<TradeReport key="purchases" kind="purchases" />} />
           <Route path="reports/stock" element={<StockReports />} />
+          <Route path="reports/service" element={<ServiceReports />} />
           {/* The accounting reports (reports.accounts, not branch-scoped). */}
           <Route path="reports/income-statement" element={<IncomeStatement />} />
           <Route path="reports/balance-sheet" element={<BalanceSheet />} />

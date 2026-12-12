@@ -44,6 +44,7 @@ test("system administrator: the groups by daily use, only المبيعات open 
     "فواتير البيع",
     "عروض أسعار البيع",
     "مرتجعات البيع",
+    "أوامر الصيانة",
     HELP_LINK_LABEL,
   ]);
   for (const { id } of groups.slice(1)) await expect(groupButton(page, id)).toHaveAttribute("aria-expanded", "false");
@@ -183,13 +184,13 @@ test("a بياع sees only his groups (and their counts)", async ({ page }) => {
   await openMocked(page, "/", async () => {}, SALES_USER);
   const groups = expectedGroups(SALES_USER);
   expect(groups).toEqual([
-    { id: "sales", title: "المبيعات", count: 2 },
+    { id: "sales", title: "المبيعات", count: 3 },
     { id: "parties", title: "العملاء والموردين", count: 1 },
     { id: "stock", title: "المخزون", count: 4 },
     { id: "fleet", title: "الأسطول", count: 1 },
   ]);
   await expect(allGroupButtons(page)).toHaveText(groups.map((group) => new RegExp(`^${group.title}\\s*${group.count}$`)));
-  await expect(nav(page).getByRole("link")).toHaveText(["الرئيسية", "فواتير البيع", "عروض أسعار البيع", HELP_LINK_LABEL]);
+  await expect(nav(page).getByRole("link")).toHaveText(["الرئيسية", "فواتير البيع", "عروض أسعار البيع", "أوامر الصيانة", HELP_LINK_LABEL]);
 });
 
 test("دليل الاستخدام: the fixed last link, outside the groups and the search; it opens /help", async ({ page }) => {

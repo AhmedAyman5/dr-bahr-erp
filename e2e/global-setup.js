@@ -53,7 +53,9 @@
 //     a leftover; a pre-existing entry that changed (e.g. cancelled) is reported.
 //   - /accounts?flat=true: "balance" is ignored for this list only (balances move with every test post / cancel). A
 //     new / changed / deleted account is a leftover: the specs MOCK every account write (codes are never reused).
-// Week 8: /cash-transfers and /scrap-notes (paginated): allowed NEW = POSTED / CANCELLED with "e2e-" in the notes.
+// Week 8: /cash-transfers and /scrap-notes (paginated): allowed NEW = POSTED / CANCELLED with "e2e-" in the notes;
+// /maintenance-orders (paginated): allowed NEW = DELIVERED / CANCELLED with "e2e-" in the notes (only a RECEIVED
+// order can be deleted).
 // After the comparison, GET /accounts/integrity must be ok: every test post / cancel writes entries, and the books must
 // stay balanced (entries, ledger, documents ↔ entries, party lines, stock value). A failed check fails the run with
 // its name + details.
@@ -100,6 +102,7 @@ const PAGINATED_LISTS = [
   // Week 8.
   "/cash-transfers",
   "/scrap-notes",
+  "/maintenance-orders",
 ];
 
 const IGNORED_FIELDS = new Set(["updatedAt", "lastLoginDate", "isExpired"]);
@@ -130,6 +133,7 @@ function isAllowedLeftover(path, record) {
   if (undeletable.includes(path)) {
     return isTestDocument && ["POSTED", "CANCELLED"].includes(record.status);
   }
+  if (path === "/maintenance-orders") return isTestDocument && ["DELIVERED", "CANCELLED"].includes(record.status);
   const postedOrCancelled = ["POSTED", "CANCELLED"].includes(record.status);
   if (["/receipt-vouchers", "/payment-vouchers"].includes(path)) {
     const isTestVoucher = isTestDocument || String(record.reference ?? "").includes("e2e-");

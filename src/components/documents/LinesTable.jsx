@@ -20,6 +20,7 @@
 //     renderLineDetails={(line, index, update) => <LineExpiryFields ... />} // more fields UNDER the product
 //     getLineLinks={(line, index, update) => [{ key, label: "+ رقم التشغيلة", onClick }]} // next to "+ ملاحظة للبند"
 //     barcodeLookup={getProductByBarcode} // the page's GET /products/barcode/:barcode → the "مسح باركود" box above
+//     showNotes={false}                   // no "+ ملاحظة للبند" (a line without notes: a maintenance order's part)
 //     disabled={saving}
 //   />
 // update(changes) merges changes into that line (e.g. update({ batchOpen: true })).
@@ -65,6 +66,7 @@ function LinesTable({
   renderLineDetails,
   getLineLinks,
   barcodeLookup,
+  showNotes = true,
   disabled = false,
 }) {
   const containerRef = useRef(null);
@@ -139,6 +141,7 @@ function LinesTable({
     extraColumns,
     renderLineDetails,
     getLineLinks,
+    showNotes,
     disabled,
     updateLine,
     chooseProduct,

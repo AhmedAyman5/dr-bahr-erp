@@ -176,7 +176,7 @@ function appRoutePatterns() {
   return ["/", ...paths.filter((path) => path !== "/*")];
 }
 
-test("coverage: every page has a help entry (77 / 77; only printed when STRICT is false)", () => {
+test("coverage: every page has a help entry (81 / 81; only printed when STRICT is false)", () => {
   const pages = ["/", ...PAGE_PATTERNS].filter((pattern) => !NO_ENTRY_NEEDED.includes(pattern));
   const missing = pages.filter((pattern) => getHelpId(pattern.replaceAll(":id", "x1")) === null);
   console.log(`Help coverage: ${pages.length - missing.length} / ${pages.length} page patterns have an entry.`);

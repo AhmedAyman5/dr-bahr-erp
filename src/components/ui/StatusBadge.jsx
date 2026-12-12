@@ -7,10 +7,16 @@
 //
 // Colors (soft background + border; never the solid sky / violet of مدين / دائن):
 //   DRAFT gray · SENT / ACCEPTED blue · POSTED green · REJECTED / CANCELLED red · CONVERTED purple · منتهي amber
+//   Week 8, a maintenance order (labels={MAINTENANCE_STATUSES}): RECEIVED gray (no effect yet) · IN_REPAIR / READY
+//   blue (moving forward) · DELIVERED green (final: the parts left the stock) · CANCELLED red
 import { DOCUMENT_STATUSES, QUOTATION_STATUSES, getLabel } from "../../utils/labels";
 
 const STATUS_COLORS = {
   DRAFT: "border-slate-200 bg-slate-100 text-slate-700",
+  RECEIVED: "border-slate-200 bg-slate-100 text-slate-700",
+  IN_REPAIR: "border-blue-200 bg-primary-soft text-primary",
+  READY: "border-blue-200 bg-primary-soft text-primary",
+  DELIVERED: "border-green-200 bg-green-50 text-green-700",
   SENT: "border-blue-200 bg-primary-soft text-primary",
   ACCEPTED: "border-blue-200 bg-primary-soft text-primary",
   POSTED: "border-green-200 bg-green-50 text-green-700",

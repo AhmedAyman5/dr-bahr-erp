@@ -65,6 +65,24 @@ export const SCRAP_REASONS = [
   { value: "OTHER", label: "أخرى" },
 ];
 
+// Week 8 (maintenance-orders.txt, week8flow §3.2 / §6.2): a maintenance order's status (أمر صيانة) — changed only by
+// its actions (بدء الصيانة / جاهز / رجّعه للصيانة / تسليم / إلغاء), never sent in the form — and its result (النتيجة),
+// asked by «جاهز». StatusBadge `labels={MAINTENANCE_STATUSES}` (its own colors: StatusBadge.jsx).
+export const MAINTENANCE_STATUSES = [
+  { value: "RECEIVED", label: "تم الاستلام" },
+  { value: "IN_REPAIR", label: "تحت الصيانة" },
+  { value: "READY", label: "جاهز" },
+  { value: "DELIVERED", label: "تم التسليم" },
+  { value: "CANCELLED", label: "ملغي" },
+];
+export const MAINTENANCE_RESULTS = [
+  { value: "REPAIRED", label: "اتصلح" },
+  { value: "REPLACED", label: "اتغيّر" },
+  { value: "SCRAPPED", label: "هالك" },
+  { value: "RETURNED_TO_SUPPLIER", label: "رجع للمورد" },
+  { value: "NO_FAULT", label: "مفيهوش عطل" },
+];
+
 // Stock movement type (the lines of the item card / كارت الصنف).
 export const MOVEMENT_TYPES = [
   { value: "OPENING", label: "رصيد افتتاحي" },

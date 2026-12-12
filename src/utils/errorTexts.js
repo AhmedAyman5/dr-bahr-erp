@@ -157,6 +157,16 @@ export const FIELD_AR = {
   // Week 8 (FRONTEND_WEEK8_READ_FIRST 0.4 / 0.8).
   warrantyMonths: "مدة الضمان (شهور)",
   condition: "حالة البضاعة",
+  // Week 8 maintenance orders (maintenance-orders.txt): a VALIDATION_FAILED / DOES_NOT_EXIST of these fields.
+  serialNumber: "الرقم التسلسلي",
+  receivedDate: "تاريخ الاستلام",
+  expectedDate: "التاريخ المتوقع",
+  deliveredDate: "تاريخ التسليم",
+  complaint: "الشكوى",
+  diagnosis: "التشخيص",
+  technicianId: "الفني",
+  chargeInvoiceId: "فاتورة الأجرة",
+  result: "النتيجة",
 };
 
 // Week 8: the damaged-goods warehouse (مخزن التالف). BAD_REQUEST + warehouseId means "a warehouse of another branch"

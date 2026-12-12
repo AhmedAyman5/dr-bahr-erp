@@ -17,6 +17,7 @@ import {
   Boxes,
   Building2,
   CalendarDays,
+  ChartPie,
   ClipboardCheck,
   ClipboardList,
   Coins,
@@ -52,6 +53,7 @@ import {
   UserCog,
   UserRound,
   Warehouse,
+  Wrench,
 } from "lucide-react";
 import { canOpenPage } from "../../routes/pagePermissions";
 import { matchesAllWords } from "../../utils/search";
@@ -74,6 +76,7 @@ export const NAV_GROUPS = [
       { label: "فواتير البيع", path: "/sales-invoices", icon: ReceiptText, keywords: "فاتورة بيع" },
       { label: "عروض أسعار البيع", path: "/sales-quotations", icon: FileText, keywords: "عرض سعر" },
       { label: "مرتجعات البيع", path: "/sales-returns", icon: Undo2 },
+      { label: "أوامر الصيانة", path: "/maintenance-orders", icon: Wrench, keywords: "أمر صيانة ضمان جهاز" },
     ],
   },
   {
@@ -141,6 +144,7 @@ export const NAV_GROUPS = [
       { label: "تقرير المبيعات", path: "/reports/sales", icon: TrendingUp },
       { label: "تقرير المشتريات", path: "/reports/purchases", icon: ShoppingCart },
       { label: "تقارير المخزن", path: "/reports/stock", icon: PackageSearch },
+      { label: "تقارير الهالك والصيانة", path: "/reports/service", icon: ChartPie, keywords: "نسبة الهالك تقرير الصيانة" },
       { label: "أعمار الديون", path: "/reports/aging", icon: Hourglass },
     ],
   },

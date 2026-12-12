@@ -63,6 +63,8 @@ const PAGE_RULES = [
   ["/reports/sales", "reports.sales"],
   ["/reports/purchases", "reports.purchases"],
   ["/reports/stock", "reports.stock"],
+  // Week 8: the scrap rate + maintenance reports (one page, two tabs).
+  ["/reports/service", "reports.service"],
   // The accounting reports (Sidebar group "الحسابات")
   ["/reports/income-statement", "reports.accounts"],
   ["/reports/balance-sheet", "reports.accounts"],
@@ -87,6 +89,12 @@ const PAGE_RULES = [
   ["/vehicle-expenses/:id/edit", "vehicle-expenses.create"],
   // The vehicle days: list + the day's page ("/:id"); opened from a modal (no form pages).
   ["/vehicle-days", "vehicle-days.view"],
+  // Week 8 (prompt 82): أوامر الصيانة = a document whose keys are "maintenance.*" (not "maintenance-orders.*"):
+  // list + "/:id" view, "/new" + "/:id/edit" create (deliver / cancel: buttons on the details page). The MO source
+  // links of entries and movements follow these rules.
+  ["/maintenance-orders", "maintenance.view"],
+  ["/maintenance-orders/new", "maintenance.create"],
+  ["/maintenance-orders/:id/edit", "maintenance.create"],
   ["/reports/fleet", "reports.fleet"],
   // الإدارة
   ["/audit-logs", "audit.view"],

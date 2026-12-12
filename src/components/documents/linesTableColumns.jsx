@@ -30,10 +30,11 @@ function productOption(product) {
   return { value: product.id, label: product.name, sub, keywords: `${product.code} ${product.barcode ?? ""}` };
 }
 
-// The "+ ..." links under the product: the page's links (e.g. رقم التشغيلة), then the notes link.
-function renderLinks(line, index, { getLineLinks, updateLine, disabled }) {
+// The "+ ..." links under the product: the page's links (e.g. رقم التشغيلة), then the notes link (showNotes false:
+// a line without notes, e.g. a maintenance order's spare part).
+function renderLinks(line, index, { getLineLinks, updateLine, disabled, showNotes }) {
   const links = getLineLinks ? getLineLinks(line, index, (changes) => updateLine(index, changes)) : [];
-  if (!line.notesOpen) {
+  if (showNotes && !line.notesOpen) {
     links.push({ key: "notes", label: "+ ملاحظة للبند", onClick: () => updateLine(index, { notesOpen: true }) });
   }
   if (links.length === 0) return null;
@@ -63,6 +64,7 @@ export function getLinesTableColumns({
   extraColumns,
   renderLineDetails,
   getLineLinks,
+  showNotes,
   disabled,
   updateLine,
   chooseProduct,
@@ -92,7 +94,7 @@ export function getLinesTableColumns({
             disabled={disabled}
           />
           {renderLineDetails?.(line, index, (changes) => updateLine(index, changes))}
-          {line.notesOpen && (
+          {showNotes && line.notesOpen && (
             <LineNotesInput
               rowNumber={index + 1}
               value={line.notes}
@@ -101,7 +103,7 @@ export function getLinesTableColumns({
               disabled={disabled}
             />
           )}
-          {renderLinks(line, index, { getLineLinks, updateLine, disabled })}
+          {renderLinks(line, index, { getLineLinks, updateLine, disabled, showNotes })}
         </div>
       ),
     },

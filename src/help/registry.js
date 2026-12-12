@@ -29,6 +29,11 @@ export const HELP_PAGES = [
     paths: ["/sales-returns", "/sales-returns/new", "/sales-returns/:id", "/sales-returns/:id/edit"],
   },
   {
+    id: "maintenance-orders",
+    group: "sales",
+    paths: ["/maintenance-orders", "/maintenance-orders/new", "/maintenance-orders/:id", "/maintenance-orders/:id/edit"],
+  },
+  {
     id: "purchase-invoices",
     group: "purchases",
     paths: ["/purchase-invoices", "/purchase-invoices/new", "/purchase-invoices/:id", "/purchase-invoices/:id/edit"],
@@ -110,6 +115,8 @@ export const HELP_PAGES = [
   { id: "purchases-report", group: "reports", paths: ["/reports/purchases"] },
   // ONE entry for the 3 tabs (?tab=value | reorder | expiry: the query is not part of the path).
   { id: "stock-reports", group: "reports", paths: ["/reports/stock"] },
+  // ONE entry for the 2 tabs (?tab=scrap | maintenance).
+  { id: "service-reports", group: "reports", paths: ["/reports/service"] },
   { id: "aging-report", group: "reports", paths: ["/reports/aging"] },
   // الحسابات, in the Sidebar's order (+ the ledger of an account: no Sidebar link; "/accounts/:id/ledger" is longer
   // than "/accounts", so it wins).
