@@ -1,5 +1,5 @@
-// The "خصم البند" cell of LinesTable (LinesTable's own piece, not used elsewhere): one input + a "%" / "مبلغ" toggle;
-// empty = no discount. onChange(changes) merges into the line: { discount } or { discountType }.
+// The "خصم البند" cell of LinesTable (LinesTable's own piece, not used elsewhere): a "%" / "مبلغ" toggle ABOVE one
+// input (stacked: with Week 9's «الضريبة %» column the lines still fit 1280×720); empty = no discount. onChange(changes) merges into the line: { discount } or { discountType }.
 // Usage: <LineDiscountInput line={line} rowNumber={index + 1} error={errors[index]?.discount} disabled={disabled}
 //          onChange={(changes) => updateLine(index, changes)} />
 const DECIMAL_INPUT = { inputMode: "decimal", dir: "ltr", autoComplete: "off" };
@@ -33,8 +33,14 @@ function DiscountTypeToggle({ value, onChange, disabled, rowNumber }) {
 
 function LineDiscountInput({ line, rowNumber, error, disabled, onChange }) {
   return (
-    <div className="w-32">
-      <div className="flex items-center gap-1">
+    <div className="w-20">
+      <div className="flex flex-col items-start gap-1">
+        <DiscountTypeToggle
+          value={line.discountType}
+          onChange={(discountType) => onChange({ discountType })}
+          disabled={disabled}
+          rowNumber={rowNumber}
+        />
         <input
           aria-label={`${line.discountType === "percent" ? "نسبة خصم" : "قيمة خصم"} البند ${rowNumber}`}
           {...DECIMAL_INPUT}
@@ -46,14 +52,8 @@ function LineDiscountInput({ line, rowNumber, error, disabled, onChange }) {
             error ? "border-red-600" : "border-slate-300"
           }`}
         />
-        <DiscountTypeToggle
-          value={line.discountType}
-          onChange={(discountType) => onChange({ discountType })}
-          disabled={disabled}
-          rowNumber={rowNumber}
-        />
       </div>
-      {error && <p className="mt-1 text-xs text-red-600">{error}</p>}
+      {error && <p className="mt-1 whitespace-normal text-xs text-red-600">{error}</p>}
     </div>
   );
 }

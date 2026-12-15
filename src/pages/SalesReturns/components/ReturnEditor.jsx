@@ -2,7 +2,7 @@
 // sticky save bar. Rendered by SalesReturnForm once its data is loaded, so the form state starts from it.
 // A copy of the LINKED purchase return form (pages/PurchaseReturns/components/ReturnEditor) without the kinds:
 // - components/InvoiceReturnLines shows one row per line of the chosen invoice; the totals preview uses the invoice's
-//   discount SHARE and tax % (read only, "من الفاتورة"); المبلغ المردود للعميل in the totals.
+//   discount SHARE and the invoice lines' rates (read only, "من الفاتورة"; Week 9); المبلغ المردود للعميل in the totals.
 // - No stock hint: the goods come back IN.
 // What loads while the form is filled (the invoice + returnable, the invoice picker): ../useReturnFormData.
 // An invoice that is no longer POSTED (cancelled / deleted meanwhile): amber alert, حفظ disabled (leaving still asks

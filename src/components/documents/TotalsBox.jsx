@@ -2,14 +2,19 @@
 //
 // Details page (read only, the SERVER's values, API strings):
 //   <TotalsBox subTotal={q.subTotal} discountValue={q.discountValue} discountPercent={q.discountPercent}
-//              taxValue={q.taxValue} taxPercent={q.taxPercent} netTotal={q.netTotal} />
+//              taxValue={q.taxValue} taxPercent={q.taxPercent} taxes={q.taxes} netTotal={q.netTotal} />
 //
-// Form (live preview from utils/documentTotals + the discount / tax inputs):
-//   <TotalsBox {...previewTotals} editor={{
-//     discountType, discount, tax, errors: { discount, tax }, disabled,
-//     onDiscountTypeChange, onDiscountChange, onTaxChange,
-//   }} />
-//   editor.discountType: "percent" | "amount" (toggle "نسبة %" / "مبلغ"); the texts are the typed values.
+// Form (live preview from utils/documentTotals + the discount input):
+//   <TotalsBox subTotal={p.subTotal} discountValue={p.discountValue} taxValue={p.taxValue} netTotal={p.netTotal}
+//              taxPercent={p.taxPercent} taxes={p.taxes}
+//              editor={{ discountType, discount, errors: { discount }, disabled, onDiscountTypeChange, onDiscountChange }} />
+//   editor.discountType: "percent" | "amount" (toggle "نسبة %" / "مبلغ"); the text is the typed value.
+//
+// Week 9 (doc/week9/tax-per-line.txt): the rate lives on every LINE (there is no header tax input any more).
+// «الضريبة» shows the header rate ("الضريبة (14%)": the rate shared by all the lines) or «متعددة» when it is null
+// (the lines differ); under it a small table from `taxes` (the answer's on a details page, the preview's on a form):
+// «النسبة» | «الخاضع للضريبة» | «قيمة الضريبة», one row per rate (0 → «معفي (0%)»), shown for one row too. Never
+// computed here: the rows are given.
 //
 // extraRows (invoices / returns): rows under الصافي, e.g. المدفوع / المتبقي:
 //   { key, label, value, strong?, hint? }  → the amount (+ a small gray hint under it: "مدفوع بالكامل")
@@ -26,6 +31,7 @@
 // currencyCaption: the line at the bottom (default "المبالغ بالعملة الأساسية"); a document in another currency
 // names it, e.g. "المبالغ بعملة: دولار أمريكي (USD)".
 import { formatMoney } from "../../utils/format";
+import { TAXES_HEADERS, headerRateText, taxesRowRate } from "../../utils/taxRates";
 
 const INPUT_CLASSES =
   "w-24 rounded-lg border px-2 py-1 text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
@@ -51,6 +57,42 @@ function Row({ label, children, strong = false }) {
       <span>{label}</span>
       <span className="text-end">{children}</span>
     </div>
+  );
+}
+
+// "الضريبة (14%)" / "الضريبة (متعددة)"; without lines (no rate, no taxes) just "الضريبة".
+function taxLabel(taxPercent, taxes) {
+  if ((taxPercent === null || taxPercent === undefined) && !taxes?.length) return "الضريبة";
+  return `الضريبة (${headerRateText(taxPercent)})`;
+}
+
+// The taxes table under «الضريبة»: one row per rate (the server's / the preview's rows, never computed here).
+function TaxesTable({ taxes }) {
+  return (
+    <table className="mb-1 w-full text-xs text-slate-600" aria-label="الضريبة حسب النسبة">
+      <thead>
+        <tr className="text-slate-500">
+          {TAXES_HEADERS.map((header, index) => (
+            <th key={header} scope="col" className={`py-0.5 font-medium ${index === 0 ? "text-start" : "text-end"}`}>
+              {header}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {taxes.map((row) => (
+          <tr key={row.taxPercent}>
+            <td className="py-0.5">{taxesRowRate(row.taxPercent)}</td>
+            <td className="py-0.5 text-end">
+              <Money value={row.taxableAmount} />
+            </td>
+            <td className="py-0.5 text-end">
+              <Money value={row.taxValue} />
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
@@ -111,6 +153,7 @@ function TotalsBox({
   discountPercent,
   taxValue,
   taxPercent,
+  taxes,
   netTotal,
   editor,
   extraRows = [],
@@ -118,11 +161,11 @@ function TotalsBox({
   preview = false,
   ratesNote = "",
 }) {
-  // "الخصم (10%)" + the optional gray note ("من الفاتورة").
-  function rateLabel(text, percent) {
+  // "الخصم (10%)" / "الضريبة (متعددة)" + the optional gray note ("من الفاتورة").
+  function withNote(text) {
     return (
       <>
-        {`${text}${percentLabel(percent)}`}
+        {text}
         {ratesNote && <span className="ms-1 text-xs text-slate-400">{ratesNote}</span>}
       </>
     );
@@ -135,59 +178,39 @@ function TotalsBox({
       </Row>
 
       {editor ? (
-        <>
-          <div className="border-t border-slate-100 py-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-slate-700">الخصم</span>
-              <DiscountTypeToggle value={editor.discountType} onChange={editor.onDiscountTypeChange} disabled={editor.disabled} />
-              <input
-                aria-label={editor.discountType === "percent" ? "نسبة الخصم %" : "قيمة الخصم"}
-                inputMode="decimal"
-                dir="ltr"
-                value={editor.discount}
-                onChange={(event) => editor.onDiscountChange(event.target.value)}
-                disabled={editor.disabled}
-                aria-invalid={Boolean(editor.errors?.discount)}
-                className={`${INPUT_CLASSES} ${editor.errors?.discount ? "border-red-600" : "border-slate-300"}`}
-              />
-            </div>
-            {editor.errors?.discount && <p className="mt-1 text-xs text-red-600">{editor.errors.discount}</p>}
-            <div className="mt-1 flex justify-between text-sm text-slate-500">
-              <span>قيمة الخصم</span>
-              <Money value={discountValue} />
-            </div>
+        <div className="border-t border-slate-100 py-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-sm text-slate-700">الخصم</span>
+            <DiscountTypeToggle value={editor.discountType} onChange={editor.onDiscountTypeChange} disabled={editor.disabled} />
+            <input
+              aria-label={editor.discountType === "percent" ? "نسبة الخصم %" : "قيمة الخصم"}
+              inputMode="decimal"
+              dir="ltr"
+              value={editor.discount}
+              onChange={(event) => editor.onDiscountChange(event.target.value)}
+              disabled={editor.disabled}
+              aria-invalid={Boolean(editor.errors?.discount)}
+              className={`${INPUT_CLASSES} ${editor.errors?.discount ? "border-red-600" : "border-slate-300"}`}
+            />
           </div>
-          <div className="border-t border-slate-100 py-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-sm text-slate-700">الضريبة %</span>
-              <input
-                aria-label="نسبة الضريبة %"
-                inputMode="decimal"
-                dir="ltr"
-                value={editor.tax}
-                onChange={(event) => editor.onTaxChange(event.target.value)}
-                disabled={editor.disabled}
-                aria-invalid={Boolean(editor.errors?.tax)}
-                className={`${INPUT_CLASSES} ${editor.errors?.tax ? "border-red-600" : "border-slate-300"}`}
-              />
-            </div>
-            {editor.errors?.tax && <p className="mt-1 text-xs text-red-600">{editor.errors.tax}</p>}
-            <div className="mt-1 flex justify-between text-sm text-slate-500">
-              <span>قيمة الضريبة</span>
-              <Money value={taxValue} />
-            </div>
-          </div>
-        </>
-      ) : (
-        <>
-          <Row label={rateLabel("الخصم", discountPercent)}>
+          {editor.errors?.discount && <p className="mt-1 text-xs text-red-600">{editor.errors.discount}</p>}
+          <div className="mt-1 flex justify-between text-sm text-slate-500">
+            <span>قيمة الخصم</span>
             <Money value={discountValue} />
-          </Row>
-          <Row label={rateLabel("الضريبة", taxPercent)}>
-            <Money value={taxValue} />
-          </Row>
-        </>
+          </div>
+        </div>
+      ) : (
+        <Row label={withNote(`الخصم${percentLabel(discountPercent)}`)}>
+          <Money value={discountValue} />
+        </Row>
       )}
+
+      <div className={editor ? "border-t border-slate-100" : ""}>
+        <Row label={withNote(taxLabel(taxPercent, taxes))}>
+          <Money value={taxValue} />
+        </Row>
+      </div>
+      {taxes?.length > 0 && <TaxesTable taxes={taxes} />}
 
       <div className="mt-1 border-t border-slate-200 pt-1">
         <Row label="الصافي" strong>

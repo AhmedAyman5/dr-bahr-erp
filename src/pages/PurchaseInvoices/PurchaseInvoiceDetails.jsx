@@ -206,6 +206,7 @@ function PurchaseInvoiceDetails() {
           discountPercent={invoice.discountPercent}
           taxValue={invoice.taxValue}
           taxPercent={invoice.taxPercent}
+          taxes={invoice.taxes}
           netTotal={invoice.netTotal}
           extraRows={paymentRows}
           currencyCaption={

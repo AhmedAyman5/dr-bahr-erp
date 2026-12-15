@@ -3,8 +3,8 @@
 // Docs: ../backend/doc/week5/settings.txt, FRONTEND_WEEK5_READ_FIRST PART 7.
 //
 // Usage:
-//   const tax = await getDefaultTaxText();         // "14": the rate of a NEW product (Week 9) / the tax box of a new
-//                                                  // invoice / quotation (until Prompt 91); "0" on a failure
+//   const tax = await getDefaultTaxText();         // "14": the rate of a NEW product (Week 9, Products only: the
+//                                                  // documents take each line's rate from its product); "0" on a failure
 //   const settings = await getCompanySettings();   // the whole row (the report PrintHeader); a failure THROWS
 //   setCompanySettingsCache(saved);                // pages/CompanySettings after a save (or a fresh GET)
 //

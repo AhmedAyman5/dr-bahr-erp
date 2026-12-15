@@ -2,8 +2,9 @@
 // save bar. Rendered by PurchaseReturnForm once its data is loaded, so the form state starts from it.
 // Same pattern as the invoice form (pages/PurchaseInvoices/components/InvoiceEditor), with two kinds:
 // - LINKED (من فاتورة شراء): components/InvoiceReturnLines shows one row per line of the chosen invoice; the totals
-//   preview uses the invoice's discount SHARE and tax % (read only, "من الفاتورة").
-// - NOT LINKED (بدون فاتورة): LinesTable without the line discount column + the header discount / tax like an invoice.
+//   preview uses the invoice's discount SHARE and the invoice lines' rates (read only, "من الفاتورة"; Week 9).
+// - NOT LINKED (بدون فاتورة): LinesTable without the line discount column, a «الضريبة %» per line (Week 9) + the
+//   header discount like an invoice.
 // - Both: the warehouse stock under each product ("المتاح في المخزن", amber when this return needs more: a warning);
 //   المبلغ المسترد نقدًا in the totals.
 // What loads while the form is filled (the invoice + returnable, the invoice picker, the stock): ../useReturnFormData.
@@ -174,6 +175,7 @@ function ReturnEditor({ ret, lists, initialUnits, linkInvoiceId, onRefreshLists 
         priceLabel="سعر الوحدة"
         showDiscount={false}
         showBaseQuantity
+        showTax
         renderLineDetails={(line) =>
           line.productId ? stockHintFor(line.productId, productById.get(line.productId)?.itemType) : null
         }

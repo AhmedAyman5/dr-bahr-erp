@@ -38,11 +38,11 @@ import QuotationHeaderFields from "./QuotationHeaderFields";
 const FORM_ID = "quotation-form";
 const CHECK_FIELDS = "راجع الحقول المحددة باللون الأحمر";
 
-function QuotationEditor({ quotation, lists, initialUnits, defaultTax, onRefreshLists }) {
+function QuotationEditor({ quotation, lists, initialUnits, onRefreshLists }) {
   const navigate = useNavigate();
   const isEdit = Boolean(quotation);
 
-  const [initialForm] = useState(() => getInitialForm(quotation, lists.branches, defaultTax));
+  const [initialForm] = useState(() => getInitialForm(quotation, lists.branches));
   const [form, setForm] = useState(initialForm);
   const [invalidDates, setInvalidDates] = useState({ quotationDate: false, validUntil: false });
   const [errors, setErrors] = useState({});
@@ -193,6 +193,7 @@ function QuotationEditor({ quotation, lists, initialUnits, defaultTax, onRefresh
           errors={lineErrors}
           highlightIndex={highlightIndex}
           priceLabel="سعر البيع"
+          showTax
           barcodeLookup={getProductByBarcode}
           disabled={saving}
         />
@@ -203,15 +204,15 @@ function QuotationEditor({ quotation, lists, initialUnits, defaultTax, onRefresh
         discountValue={preview.discountValue}
         taxValue={preview.taxValue}
         netTotal={preview.netTotal}
+        taxPercent={preview.taxPercent}
+        taxes={preview.taxes}
         editor={{
           discountType: form.discountType,
           discount: form.discount,
-          tax: form.tax,
-          errors: { discount: errors.discount, tax: errors.tax },
+          errors: { discount: errors.discount },
           disabled: saving,
           onDiscountTypeChange: (discountType) => changeHeader({ discountType, discount: "0" }),
           onDiscountChange: (discount) => changeHeader({ discount }),
-          onTaxChange: (tax) => changeHeader({ tax }),
         }}
       />
 

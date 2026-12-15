@@ -161,6 +161,7 @@ function PurchaseQuotationDetails() {
           discountPercent={quotation.discountPercent}
           taxValue={quotation.taxValue}
           taxPercent={quotation.taxPercent}
+          taxes={quotation.taxes}
           netTotal={quotation.netTotal}
         />
       </>

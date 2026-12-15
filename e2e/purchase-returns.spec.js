@@ -48,8 +48,9 @@ const RETURN_DAY = addDays(TEST_DOC_DATE, 5);
 test.use({ timezoneId: "Africa/Cairo" });
 
 // The screen's table rows: a details page also holds the printed sheet's table (hidden on screen, prompt 55).
+// The visible tables' rows, without the taxes table under the totals (Week 9: one row per rate).
 function bodyRows(page) {
-  return page.locator("main table:visible tbody tr");
+  return page.locator('main table:visible:not([aria-label="الضريبة حسب النسبة"]) tbody tr');
 }
 
 // Chooses an option of a SearchSelect (combobox) by typing.
@@ -98,6 +99,7 @@ test.describe("with backend", () => {
       retailPrice: 20,
       wholesalePrice: 18,
       bulkWholesalePrice: 16,
+      taxPercent: 0, // Week 9: a known rate (the not-linked form fills each line's «الضريبة %» from it)
       ...body,
     });
   }
@@ -397,6 +399,11 @@ test.describe("with backend", () => {
     await expect(row).toContainText(`= 24 قطعة ${tag}`);
     await expect(row).toContainText("300.00");
 
+    // Week 9: the line's rate = the invoice line's (14: the API sent the header 14), read only (no input).
+    const rate = row.getByTestId("return-line-rate");
+    await expect(rate).toHaveText("14");
+    await expect(rate.locator("input")).toHaveCount(0);
+
     // Preview: the invoice's discount SHARE (300 × 150 / 1500 = 30) and its tax (14% of 270 = 37.80).
     const totals = page.getByRole("group", { name: "الإجماليات" });
     await expect(totals).toContainText(/الإجمالي\s*300.00/);
@@ -556,7 +563,10 @@ test.describe("with backend", () => {
 
     const totals = page.getByRole("group", { name: "الإجماليات" });
     await totals.getByLabel("نسبة الخصم %").fill("5");
-    await totals.getByLabel("نسبة الضريبة %").fill("14");
+    // Week 9: no header tax box; the line's rate (the product's 0) is typed on the line.
+    await expect(totals.getByLabel("نسبة الضريبة %")).toHaveCount(0);
+    await expect(page.getByLabel("الضريبة % — البند 1")).toHaveValue("0");
+    await page.getByLabel("الضريبة % — البند 1").fill("14");
     // 120 − 6 = 114; tax 15.96 → net 129.96.
     await expect(totals).toContainText(/الإجمالي\s*120.00/);
     await expect(totals).toContainText("6.00");
@@ -583,8 +593,7 @@ test.describe("with backend", () => {
       warehouseId: warehouse.id,
       discountPercent: 5,
       discountValue: 0,
-      taxPercent: 14,
-      lines: [{ productId: brush.id, itemUnitId: carton.id, quantity: 1, unitCost: 120 }],
+      lines: [{ productId: brush.id, itemUnitId: carton.id, quantity: 1, unitCost: 120, taxPercent: 14 }],
     });
 
     await expect(page).toHaveURL(SAVED_URL);

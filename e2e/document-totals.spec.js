@@ -1,7 +1,7 @@
 // Unit checks of utils/documentTotals.js (the live totals preview of document forms) and of the line helpers in
 // utils/documentLines.js. Plain functions: they run in Node, without a browser page.
-// The formulas must match the backend (../backend/src/utils/document/document-totals.ts) and the examples of
-// ../backend/doc/week2/week2flow.txt §9.
+// The formulas must match the backend (../backend/src/utils/document/document-tax.ts) and the examples of
+// ../backend/doc/week2/week2flow.txt §9 (one rate). The Week 9 per-rate examples: tax-per-line.spec.js.
 import { test, expect } from "@playwright/test";
 import { calcDocumentTotals, calcLineTotal, roundHalfUp } from "../src/utils/documentTotals.js";
 import { filledLineIndexes, isEmptyLine, newLine, validateLines, validatePercent } from "../src/utils/documentLines.js";
@@ -33,40 +33,56 @@ test.describe("calcLineTotal", () => {
 });
 
 test.describe("calcDocumentTotals", () => {
+  // Week 9: lines = [{ lineTotal, taxPercent }]; ONE rate on every line = the old one-rate numbers.
+  const oneRate = (totals, rate) => totals.map((lineTotal) => ({ lineTotal, taxPercent: rate }));
+
   test("the brush example: 1500, 10%, tax 14% → 1500 / 150 / 189 / 1539", () => {
-    expect(calcDocumentTotals([1500], { discountType: "percent", discount: "10", tax: "14" })).toEqual({
+    expect(calcDocumentTotals(oneRate([1500], "14"), { discountType: "percent", discount: "10" })).toEqual({
       subTotal: 1500,
       discountValue: 150,
       taxValue: 189,
       netTotal: 1539,
+      taxPercent: 14,
+      taxes: [{ taxPercent: 14, taxableAmount: 1350, taxValue: 189 }],
     });
   });
 
   test("the return example: 300 with a fixed 30 and tax 14% → 37.80 / 307.80", () => {
-    expect(calcDocumentTotals([300], { discountType: "amount", discount: "30", tax: "14" })).toEqual({
-      subTotal: 300,
-      discountValue: 30,
-      taxValue: 37.8,
-      netTotal: 307.8,
-    });
+    const totals = calcDocumentTotals(oneRate([300], "14"), { discountType: "amount", discount: "30" });
+    expect(totals).toMatchObject({ subTotal: 300, discountValue: 30, taxValue: 37.8, netTotal: 307.8, taxPercent: 14 });
+    // A return's share of the invoice discount comes as a ready amount.
+    expect(calcDocumentTotals(oneRate([300], "14"), { discountValue: 30 })).toEqual(totals);
   });
 
-  test("percent mode uses the percent, amount mode the amount; empty = no discount / no tax", () => {
-    expect(calcDocumentTotals([1000], { discountType: "percent", discount: "5", tax: "" }).discountValue).toBe(50);
-    expect(calcDocumentTotals([1000], { discountType: "amount", discount: "5", tax: "" }).discountValue).toBe(5);
-    expect(calcDocumentTotals([1000], { discountType: "percent", discount: "", tax: "" })).toEqual({
+  test("percent mode uses the percent, amount mode the amount; empty = no discount / a 0 rate", () => {
+    expect(calcDocumentTotals(oneRate([1000], ""), { discountType: "percent", discount: "5" }).discountValue).toBe(50);
+    expect(calcDocumentTotals(oneRate([1000], ""), { discountType: "amount", discount: "5" }).discountValue).toBe(5);
+    expect(calcDocumentTotals(oneRate([1000], ""), { discountType: "percent", discount: "" })).toEqual({
       subTotal: 1000,
       discountValue: 0,
       taxValue: 0,
       netTotal: 1000,
+      taxPercent: 0,
+      taxes: [{ taxPercent: 0, taxableAmount: 1000, taxValue: 0 }],
     });
   });
 
   test("document totals are rounded half up to 2 decimals", () => {
     // subTotal 1.005 → 1.01 (plain Math.round(1.005 * 100) / 100 gives 1)
-    expect(calcDocumentTotals([1.005], { discountType: "percent", discount: "", tax: "" }).subTotal).toBe(1.01);
+    expect(calcDocumentTotals(oneRate([1.005], ""), { discountType: "percent", discount: "" }).subTotal).toBe(1.01);
     // tax 14% of 10.25 = 1.435 → 1.44
-    expect(calcDocumentTotals([10.25], { discountType: "percent", discount: "", tax: "14" }).taxValue).toBe(1.44);
+    expect(calcDocumentTotals(oneRate([10.25], "14"), { discountType: "percent", discount: "" }).taxValue).toBe(1.44);
+  });
+
+  test("lines without a total are left out; no lines → zeros and no rate", () => {
+    expect(calcDocumentTotals([{ lineTotal: null, taxPercent: "14" }], {})).toEqual({
+      subTotal: 0,
+      discountValue: 0,
+      taxValue: 0,
+      netTotal: 0,
+      taxPercent: null,
+      taxes: [],
+    });
   });
 });
 

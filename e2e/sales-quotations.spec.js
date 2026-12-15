@@ -41,8 +41,9 @@ function typedDay(offset = 0) {
 test.use({ timezoneId: "Africa/Cairo" });
 
 // The screen's table rows: a details page also holds the printed sheet's table (hidden on screen, prompt 55).
+// The visible tables' rows, without the taxes table under the totals (Week 9: one row per rate).
 function bodyRows(page) {
-  return page.locator("main table:visible tbody tr");
+  return page.locator('main table:visible:not([aria-label="الضريبة حسب النسبة"]) tbody tr');
 }
 
 // Chooses an option of a SearchSelect (combobox) by typing.
@@ -58,6 +59,7 @@ function lineFields(page, n) {
     unit: page.getByLabel(`الوحدة — البند ${n}`, { exact: true }),
     quantity: page.getByLabel(`الكمية — البند ${n}`),
     price: page.getByLabel(`سعر البيع — البند ${n}`),
+    tax: page.getByLabel(`الضريبة % — البند ${n}`),
   };
 }
 
@@ -134,6 +136,7 @@ test.describe("with backend", () => {
       retailPrice: 20,
       wholesalePrice: 18,
       bulkWholesalePrice: 16,
+      taxPercent: 0, // Week 9: a known rate (the form fills each line's «الضريبة %» from it)
     });
     await createByApi(request, token, `/products/${soap.id}/units`, { itemUnitId: carton.id, factor: 12 });
 
@@ -285,9 +288,10 @@ test.describe("with backend", () => {
       expect(body, `body has no ${field}`).not.toHaveProperty(field);
     }
     expect(body).toMatchObject({ quotationDate: day(0), customerId: customer.id, branchId: branch.id });
+    expect(body).not.toHaveProperty("taxPercent");
     expect(body.lines).toEqual([
-      { productId: soap.id, itemUnitId: carton.id, quantity: 2, unitPrice: 17 },
-      { productId: soap.id, itemUnitId: carton.id, quantity: 1, unitPrice: 216 },
+      { productId: soap.id, itemUnitId: carton.id, quantity: 2, unitPrice: 17, taxPercent: 0 },
+      { productId: soap.id, itemUnitId: carton.id, quantity: 1, unitPrice: 216, taxPercent: 0 },
     ]);
     for (const line of body.lines) expect(line).not.toHaveProperty("priceAuto");
 
@@ -331,15 +335,18 @@ test.describe("with backend", () => {
     // Saved lines keep their price (no suggestion over them).
     await expect(lineFields(page, 1).price).toHaveValue("216");
     await lineFields(page, 1).quantity.fill("3");
-    await page.getByLabel("نسبة الضريبة %").fill("14");
+    // Week 9: no header tax box; the rate is changed on the line.
+    await expect(page.getByLabel("نسبة الضريبة %")).toHaveCount(0);
+    await lineFields(page, 1).tax.fill("14");
 
     const patched = page.waitForRequest(
       (req) => req.url() === `${API_URL}/sales-quotations/${quotation.id}` && req.method() === "PATCH",
     );
     await page.getByRole("button", { name: "حفظ" }).click();
     const body = (await patched).postDataJSON();
-    expect(body).toMatchObject({ taxPercent: 14, discountPercent: 0, discountValue: 0 });
-    expect(body.lines).toEqual([{ productId: soap.id, itemUnitId: carton.id, quantity: 3, unitPrice: 216 }]);
+    expect(body).toMatchObject({ discountPercent: 0, discountValue: 0 });
+    expect(body).not.toHaveProperty("taxPercent");
+    expect(body.lines).toEqual([{ productId: soap.id, itemUnitId: carton.id, quantity: 3, unitPrice: 216, taxPercent: 14 }]);
 
     // 648 + 14 % (90.72) = 738.72.
     await expect(page).toHaveURL(new RegExp(`/sales-quotations/${quotation.id}$`));

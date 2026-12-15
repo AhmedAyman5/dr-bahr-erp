@@ -16,7 +16,6 @@ import PageLink from "../../components/ui/PageLink";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useSessionUser from "../../hooks/useSessionUser";
-import { getDefaultTaxText } from "../../services/companySettings";
 import { loadLinesUnits } from "../../hooks/useProductUnits";
 import { scopeFormLists } from "../../utils/branchScope";
 import { hasPermission } from "../../utils/permissions";
@@ -61,20 +60,18 @@ async function loadVanWarehouseIds(canListVehicles) {
 // Everything the form needs. Edit: also the units of every product already on the lines. The damaged-goods warehouse
 // is refused here (Week 8): never one of the options.
 async function loadFormData(id, canListVehicles) {
-  const [customers, branches, inventories, products, currencies, invoice, defaultTax, vanWarehouseIds] = await Promise.all([
+  const [customers, branches, inventories, products, currencies, invoice, vanWarehouseIds] = await Promise.all([
     getCustomers(),
     getBranches(),
     getInventories(),
     getProducts(),
     getCurrencies(),
     id ? loadInvoice(id) : null,
-    // A NEW form only: the company's default tax ("0" when the settings can't be read).
-    id ? null : getDefaultTaxText(),
     loadVanWarehouseIds(canListVehicles),
   ]);
   const units = invoice && EDITABLE_STATUSES.includes(invoice.status) ? await loadLinesUnits(invoice.lines, getProductUnits) : {};
   const lists = { customers, branches, inventories: withoutDamaged(inventories), products, currencies, vanWarehouseIds };
-  return { lists, invoice, units, defaultTax };
+  return { lists, invoice, units };
 }
 
 function SalesInvoiceForm() {
@@ -156,7 +153,6 @@ function SalesInvoiceForm() {
           invoice={invoice}
           lists={scopeFormLists(user, data.lists)}
           initialUnits={data.units}
-          defaultTax={data.defaultTax}
           onRefreshLists={refresh}
         />
       </>

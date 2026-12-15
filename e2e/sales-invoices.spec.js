@@ -51,8 +51,9 @@ function fieldError(page, text) {
 }
 
 // The screen's table rows: a details page also holds the printed sheet's table (hidden on screen, prompt 55).
+// The visible tables' rows, without the taxes table under the totals (Week 9: one row per rate).
 function bodyRows(page) {
-  return page.locator("main table:visible tbody tr");
+  return page.locator('main table:visible:not([aria-label="الضريبة حسب النسبة"]) tbody tr');
 }
 
 // Chooses an option of a SearchSelect (combobox) by typing.
@@ -120,6 +121,7 @@ test.describe("with backend", () => {
       retailPrice: 20,
       wholesalePrice: 18,
       bulkWholesalePrice: 16,
+      taxPercent: 0, // Week 9: a known rate (the form fills each line's «الضريبة %» from it)
     });
     await createByApi(request, token, `/product-inventory/inventory/${warehouse.id}`, {
       productId: soap.id,
@@ -198,9 +200,9 @@ test.describe("with backend", () => {
       currencyId: defaultCurrency.id,
       discountPercent: 0,
       discountValue: 0,
-      taxPercent: 0,
     });
-    expect(body.lines).toEqual([{ productId: soap.id, itemUnitId: piece.id, quantity: 3, unitPrice: 18 }]);
+    expect(body).not.toHaveProperty("taxPercent");
+    expect(body.lines).toEqual([{ productId: soap.id, itemUnitId: piece.id, quantity: 3, unitPrice: 18, taxPercent: 0 }]);
 
     // Details (DRAFT): no cost card yet.
     await expect(page).toHaveURL(/\/sales-invoices\/[^/]+$/);
@@ -384,7 +386,8 @@ test.describe("with backend", () => {
       discountPercent: 0,
       discountValue: 0,
     });
-    expect(body.lines).toEqual([{ productId: soap.id, itemUnitId: piece.id, quantity: 5, unitPrice: 18 }]);
+    expect(body).not.toHaveProperty("taxPercent");
+    expect(body.lines).toEqual([{ productId: soap.id, itemUnitId: piece.id, quantity: 5, unitPrice: 18, taxPercent: 0 }]);
 
     // 5 × 18 = 90, paid 40 → 50 on the customer.
     await expect(page).toHaveURL(new RegExp(`/sales-invoices/${invoice.id}$`));

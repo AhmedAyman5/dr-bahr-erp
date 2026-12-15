@@ -8,15 +8,19 @@
 //   title, subtitle?, disclaimer? (bold, under the title: "عرض سعر — ليس فاتورة ضريبية"), code, date (an API day),
 //   extraInfo [{ label, value }], party { label: "العميل" | "المورد", name, code, phone?, address?, taxNumber? },
 //   lines (the server's lines), priceKey ("unitPrice" | "unitCost": the purchase price — without cost.view the
-//   server leaves unitCost out → no السعر column; checked here with canViewCost, like StockHint), totals { subTotal, discountValue, discountPercent, taxValue,
-//   taxPercent, netTotal }, discountLabel ("خصم الفاتورة"), extraTotals [{ label, value }] (paid / remaining,
+//   server leaves unitCost out → no السعر column; checked here with canViewCost, like StockHint), totals { subTotal,
+//   discountValue, discountPercent, taxValue, taxPercent, taxes, netTotal }, discountLabel ("خصم الفاتورة"), extraTotals [{ label, value }] (paid / remaining,
 //   refund), currency { name, symbol, code } (null → no symbol / unit), notes, footer (a fixed text),
 //   companyFooter (true → the settings' invoiceFooter), stamp ("مسودة — غير معتمدة" | "ملغاة" | null).
+// Week 9 (FRONTEND_WEEK9_READ_FIRST 0.15): a «الضريبة %» column per line (lines[].taxPercent, 0 → «معفي»), the row
+// «الضريبة (14%)» / «الضريبة (متعددة)» (a null header rate) and under the totals the table of `taxes` (one row per
+// rate: «النسبة» | «الخاضع للضريبة» | «قيمة الضريبة»). Never computed here: the answer's taxes / taxValue.
 import useCompanySettings from "../../hooks/useCompanySettings";
 import useSessionUser from "../../hooks/useSessionUser";
 import { amountInWords } from "../../utils/amountInWords";
 import { dayToText } from "../../utils/dates";
 import { formatMoney4, formatNumber, formatQuantity } from "../../utils/format";
+import { TAXES_HEADERS, headerRateText, lineRateText, taxesRowRate } from "../../utils/taxRates";
 import { canViewCost } from "../../utils/permissions";
 import CompanyPrintBlock from "./CompanyPrintBlock";
 import PrintCredit from "./PrintCredit";
@@ -78,6 +82,7 @@ function LinesTable({ lines, priceKey, hidePrice }) {
           <th className={`${CELL} text-center`}>الكمية</th>
           {!hidePrice && <th className={`${CELL} text-center`}>السعر</th>}
           <th className={`${CELL} text-center`}>الخصم</th>
+          <th className={`${CELL} text-center`}>الضريبة %</th>
           <th className={`${CELL} text-center`}>الإجمالي</th>
         </tr>
       </thead>
@@ -105,8 +110,43 @@ function LinesTable({ lines, priceKey, hidePrice }) {
             <td className={`${CELL} text-center`}>
               <bdi dir="ltr">{lineDiscount(line)}</bdi>
             </td>
+            <td className={`${CELL} text-center`}>
+              <bdi>{lineRateText(line.taxPercent)}</bdi>
+            </td>
             <td className={`${CELL} text-center font-medium`}>
               <bdi dir="ltr">{formatMoney4(line.lineTotal)}</bdi>
+            </td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  );
+}
+
+// The taxes table under the totals: the answer's rows (one per rate), never computed here.
+function TaxesTable({ taxes, symbol }) {
+  return (
+    <table className="mt-2 w-full border-collapse text-xs" aria-label="الضريبة حسب النسبة">
+      <thead className="bg-slate-100">
+        <tr>
+          {TAXES_HEADERS.map((header) => (
+            <th key={header} className={`${CELL} text-center`}>
+              {header}
+            </th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {taxes.map((row) => (
+          <tr key={row.taxPercent}>
+            <td className={`${CELL} text-center`}>
+              <bdi>{taxesRowRate(row.taxPercent)}</bdi>
+            </td>
+            <td className={`${CELL} text-center`}>
+              <PrintMoney value={row.taxableAmount} symbol={symbol} />
+            </td>
+            <td className={`${CELL} text-center`}>
+              <PrintMoney value={row.taxValue} symbol={symbol} />
             </td>
           </tr>
         ))}
@@ -188,20 +228,23 @@ function PrintDocument({
       <LinesTable lines={lines} priceKey={priceKey} hidePrice={hidePrice} />
 
       <div className="mt-4 flex break-inside-avoid justify-end">
-        <div className="w-72 rounded-lg border border-slate-300 py-1">
-          <TotalRow label="الإجمالي قبل الخصم" value={totals.subTotal} symbol={symbol} />
-          {Number(totals.discountValue) !== 0 && (
-            <TotalRow
-              label={Number(totals.discountPercent) > 0 ? `${discountLabel} (${percent(totals.discountPercent)})` : discountLabel}
-              value={totals.discountValue}
-              symbol={symbol}
-            />
-          )}
-          <TotalRow label={`الضريبة (${percent(totals.taxPercent)})`} value={totals.taxValue} symbol={symbol} />
-          <TotalRow label="الإجمالي النهائي" value={totals.netTotal} symbol={symbol} strong />
-          {extraTotals.map((row) => (
-            <TotalRow key={row.label} label={row.label} value={row.value} symbol={symbol} />
-          ))}
+        <div className="w-72">
+          <div className="rounded-lg border border-slate-300 py-1">
+            <TotalRow label="الإجمالي قبل الخصم" value={totals.subTotal} symbol={symbol} />
+            {Number(totals.discountValue) !== 0 && (
+              <TotalRow
+                label={Number(totals.discountPercent) > 0 ? `${discountLabel} (${percent(totals.discountPercent)})` : discountLabel}
+                value={totals.discountValue}
+                symbol={symbol}
+              />
+            )}
+            <TotalRow label={`الضريبة (${headerRateText(totals.taxPercent)})`} value={totals.taxValue} symbol={symbol} />
+            <TotalRow label="الإجمالي النهائي" value={totals.netTotal} symbol={symbol} strong />
+            {extraTotals.map((row) => (
+              <TotalRow key={row.label} label={row.label} value={row.value} symbol={symbol} />
+            ))}
+          </div>
+          {totals.taxes?.length > 0 && <TaxesTable taxes={totals.taxes} symbol={symbol} />}
         </div>
       </div>
 

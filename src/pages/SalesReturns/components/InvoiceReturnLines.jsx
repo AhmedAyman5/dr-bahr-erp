@@ -4,7 +4,8 @@
 // Columns (fit 1366×768 and 1280×720 at font متوسط; secondary info stacked in the cells):
 //   # · الصنف (name / code, "+ ملاحظة للبند"; no stock hint: the goods come IN) · الوحدة ("كرتونة" / "12 قطعة")
 //   · الكميات ("متاح للإرجاع 8" / "بيع 10 · مرتجع سابقًا 2") · كمية المرتجع (input + "الكل", "= 24 قطعة" under it)
-//   · سعر البيع (the invoice line's price after its line discount, read only) · الإجمالي (preview)
+//   · سعر البيع (the invoice line's price after its line discount, read only) · الضريبة % (the invoice line's
+//   rate, read only: Week 9) · الإجمالي (preview)
 // - An empty quantity = this line is not returned. "الكل" fills what is left (remainingQuantity).
 // - A line with nothing left is disabled: "تم إرجاعه بالكامل".
 // - Quantities are in the LINE's unit (cartons); stock is in pieces (the gray "= 24 قطعة").
@@ -12,9 +13,10 @@
 import { useEffect, useRef } from "react";
 import { formatMoney4, formatNumber, formatQuantity } from "../../../utils/format";
 import LineNotesInput from "../../../components/documents/LineNotesInput";
+import LineTaxText from "../../../components/documents/LineTaxText";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
-import { invoiceUnitCost } from "../../../utils/documentReturns";
+import { invoiceLineRate, invoiceUnitCost } from "../../../utils/documentReturns";
 
 const LINK_CLASSES =
   "rounded text-xs text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40";
@@ -190,6 +192,16 @@ function InvoiceReturnLines({
       render: (line) => (
         <span dir="ltr" className="block pt-2 text-end">
           {formatMoney4(invoiceUnitCost(line))}
+        </span>
+      ),
+    },
+    {
+      // Week 9: the invoice line's rate, read only (never sent: the server takes it from the invoice line).
+      key: "taxPercent",
+      label: "الضريبة %",
+      render: (line) => (
+        <span className="block pt-2 text-center" data-testid="return-line-rate">
+          <LineTaxText rate={invoiceLineRate(line, invoice)} />
         </span>
       ),
     },

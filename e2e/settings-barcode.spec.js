@@ -1,5 +1,6 @@
-// Week 5 (Prompt 46): the company settings screen (/settings), the default tax of NEW invoice / quotation forms, the
-// barcode scan box above the lines, the barcode 409 of the product form. All mocked (no backend): a fake session
+// Week 5 (Prompt 46): the company settings screen (/settings), the barcode scan box above the lines, the barcode 409
+// of the product form. Week 9 (Prompt 91): the documents no longer take a header tax from the settings: a line's
+// «الضريبة %» comes from its product (also when scanned), an old draft keeps its lines' rates. All mocked (no backend): a fake session
 // (setFakeSession mocks GET /auth/me) and EVERY other API call mocked (mockOtherApi: 404 unless a test mocks it).
 // The 413 text is a unit check in errors.spec.js.
 import { Buffer } from "node:buffer";
@@ -40,6 +41,7 @@ const SCAN_PRODUCT = {
   retailPrice: "15",
   wholesalePrice: "12",
   bulkWholesalePrice: "10",
+  taxPercent: "14",
   primaryItemUnit: { id: "unit1", name: "قطعة" },
 };
 const SCAN_PIECE = { product: SCAN_PRODUCT, unit: null, factor: "1" };
@@ -207,27 +209,59 @@ test.describe("company settings", () => {
   });
 });
 
-test.describe("default tax of a new form", () => {
-  test("settings 14 → a NEW sales invoice starts with 14 and has no unsaved changes", async ({ page }) => {
+test.describe("the line rate (Week 9: no header tax box)", () => {
+  test("a NEW sales invoice: no header tax box, no unsaved changes; a scan fills the line's rate from the product", async ({ page }) => {
+    await openMocked(page, "/sales-invoices/new", async () => {
+      await mockSalesFormLists(page);
+      await mockBarcodes(page);
+    });
+    await expect(page.getByLabel("الكمية — البند 1")).toBeVisible();
+    await expect(page.getByLabel("نسبة الضريبة %")).toHaveCount(0);
+    await expect(page.getByLabel("الضريبة % — البند 1")).toHaveValue("");
+
+    await scan(page, "111");
+    await expect(page.getByLabel("الضريبة % — البند 1")).toHaveValue("14");
+    await page.getByLabel("الضريبة % — البند 1").fill("0");
+    await expect(page.getByText("معفي", { exact: true })).toBeVisible();
+  });
+
+  test("leaving an untouched NEW form asks nothing", async ({ page }) => {
     await openMocked(page, "/sales-invoices/new", () => mockSalesFormLists(page));
-    await expect(page.getByLabel("نسبة الضريبة %")).toHaveValue("14");
+    await expect(page.getByLabel("الكمية — البند 1")).toBeVisible();
     await page.getByRole("link", { name: "فواتير البيع" }).first().click();
     await expect(page).toHaveURL(/\/sales-invoices$/);
     await expect(page.getByRole("button", { name: "تجاهل التغييرات" })).toHaveCount(0);
   });
 
-  test("editing an invoice keeps its own tax", async ({ page }) => {
+  test("editing an old draft keeps its lines' stored rates (not the product's)", async ({ page }) => {
+    const line = {
+      id: "l1",
+      productId: "p1",
+      product: { id: "p1", code: PRODUCT.code, name: PRODUCT.name, itemType: "STOCK" },
+      itemUnitId: "unit1",
+      itemUnit: { id: "unit1", name: "قطعة" },
+      unitFactor: "1",
+      quantity: "2",
+      baseQuantity: "2",
+      unitPrice: "50",
+      discountPercent: "0",
+      discountValue: "0",
+      lineTotal: "100",
+      taxPercent: "5",
+      notes: null,
+    };
     await openMocked(page, "/sales-invoices/si1/edit", async () => {
       await mockSalesFormLists(page);
-      await mockGet(page, "/sales-invoices/si1", { ...salesInvoice("DRAFT"), taxPercent: "5" });
+      await mockGet(page, "/products", [{ ...PRODUCT, taxPercent: "14" }]);
+      await mockGet(page, "/sales-invoices/si1", { ...salesInvoice("DRAFT"), taxPercent: "5", lines: [line] });
     });
     await expect(page.getByRole("heading", { name: /تعديل فاتورة البيع/ })).toBeVisible();
-    await expect(page.getByLabel("نسبة الضريبة %")).toHaveValue("5");
+    await expect(page.getByLabel("الضريبة % — البند 1")).toHaveValue("5");
+    await expect(page.getByLabel("نسبة الضريبة %")).toHaveCount(0);
   });
 
-  test("the settings can't be read (500) → a new form starts with 0", async ({ page }) => {
+  test("the settings can't be read (500) → the form opens all the same (documents don't read them)", async ({ page }) => {
     await openMocked(page, "/sales-invoices/new", () => mockSalesFormLists(page, 500));
-    await expect(page.getByLabel("نسبة الضريبة %")).toHaveValue("0");
     await expect(page.getByLabel("الكمية — البند 1")).toBeVisible();
   });
 });
@@ -284,9 +318,9 @@ test.describe("barcode scan box", () => {
       await mockGet(page, "/settings", SETTINGS);
       await mockBarcodes(page);
     });
-    await expect(page.getByLabel("نسبة الضريبة %")).toHaveValue("14");
     await scan(page, "111");
     await expect(page.getByText("اتضاف: صنف الاختبار — قطعة")).toBeVisible();
+    await expect(page.getByLabel("الضريبة % — البند 1")).toHaveValue("14");
     await expect(page.getByRole("combobox", { name: "الصنف — البند 1" })).toHaveValue(PRODUCT.name);
     await expect(page.getByLabel("الوحدة — البند 1", { exact: true })).toHaveValue("unit1");
     await expect(page.getByLabel("الكمية — البند 1")).toHaveValue("1");

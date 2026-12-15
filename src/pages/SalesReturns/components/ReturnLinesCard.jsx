@@ -7,6 +7,7 @@
 // Without cost.view (canViewCost) the server leaves stockUnitCost / lineCost out: no cost lines under the price.
 import ItemCardButton from "../../../components/ui/ItemCardButton";
 import SectionCard from "../../../components/documents/SectionCard";
+import LineTaxText from "../../../components/documents/LineTaxText";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
 import useSessionUser from "../../../hooks/useSessionUser";
@@ -101,6 +102,7 @@ function ReturnLinesCard({ ret, primaryUnits, defaultSymbol, errorLineIndex }) {
         );
       },
     },
+    { key: "taxPercent", label: "الضريبة %", render: (line) => <LineTaxText rate={line.taxPercent} /> },
     {
       key: "lineTotal",
       label: "الإجمالي",

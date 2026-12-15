@@ -1,6 +1,8 @@
 // The totals of the return form (a live preview) + "المبلغ المسترد نقدًا" (≥ 0, ≤ the preview net; empty = 0):
-// - linked: the invoice's discount SHARE and tax % (read only, "من الفاتورة"), amounts in the invoice's currency;
-// - not linked: the discount (نسبة % / مبلغ) and tax inputs, like an invoice.
+// - linked: the invoice's discount SHARE and the invoice lines' rates (read only, "من الفاتورة"), amounts in the
+//   invoice's currency;
+// - not linked: the discount input (نسبة % / مبلغ), like an invoice (the rates are on the lines).
+// Both: «الضريبة» = the preview's one rate or «متعددة» + its taxes table (Week 9).
 // onChange(changes) = ReturnEditor's changeHeader.
 import TotalsBox from "../../../components/documents/TotalsBox";
 
@@ -31,7 +33,8 @@ function ReturnTotals({ form, errors, preview, invoice, defaultCurrency, saving,
         discountValue={preview.discountValue}
         discountPercent={invoice?.discountPercent}
         taxValue={preview.taxValue}
-        taxPercent={invoice?.taxPercent}
+        taxPercent={preview.taxPercent}
+        taxes={preview.taxes}
         netTotal={preview.netTotal}
         preview
         ratesNote="من الفاتورة"
@@ -47,15 +50,15 @@ function ReturnTotals({ form, errors, preview, invoice, defaultCurrency, saving,
       discountValue={preview.discountValue}
       taxValue={preview.taxValue}
       netTotal={preview.netTotal}
+      taxPercent={preview.taxPercent}
+      taxes={preview.taxes}
       editor={{
         discountType: form.discountType,
         discount: form.discount,
-        tax: form.tax,
-        errors: { discount: errors.discount, tax: errors.tax },
+        errors: { discount: errors.discount },
         disabled: saving,
         onDiscountTypeChange: (discountType) => onChange({ discountType, discount: "0" }),
         onDiscountChange: (discount) => onChange({ discount }),
-        onTaxChange: (tax) => onChange({ tax }),
       }}
       extraRows={[refundRow]}
     />

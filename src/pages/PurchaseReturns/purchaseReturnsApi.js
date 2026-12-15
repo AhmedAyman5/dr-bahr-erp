@@ -6,7 +6,7 @@
 // Two kinds (fixed once the return is created):
 // - LINKED to a POSTED purchase invoice (purchaseInvoiceId): each line = an invoice line + a quantity. Product, unit,
 //   price, discount share and tax come from the invoice; supplier / branch / warehouse are the invoice's.
-// - NOT linked: supplier, branch, warehouse, product, unit, price, discount and tax are typed like an invoice.
+// - NOT linked: supplier, branch, warehouse, product, unit, price, discount and the line rates are typed like an invoice.
 import api from "../../services/api";
 import { optionalField } from "../../utils/body";
 import { filledLineIndexes } from "../../utils/documentLines";
@@ -36,14 +36,15 @@ export async function getPurchaseReturn(id) {
   return response.data.data;
 }
 
-// A not-linked line → its body: productId, itemUnitId, quantity, unitCost (+ notes when filled).
-// Returns have NO line discount. Never lineTotal / unitFactor / baseQuantity.
+// A not-linked line → its body: productId, itemUnitId, quantity, unitCost, taxPercent (Week 9: ALWAYS, the line's
+// rate, a number) (+ notes when filled). Returns have NO line discount. Never lineTotal / unitFactor / baseQuantity.
 function toFreeLineBody(line) {
   const body = {
     productId: line.productId,
     itemUnitId: line.itemUnitId,
     quantity: toMoneyNumber(line.quantity, DECIMALS_4),
     unitCost: toMoneyNumber(line.price, DECIMALS_4),
+    taxPercent: toMoneyNumber(line.taxPercent),
   };
   const notes = line.notes.trim();
   if (notes) body.notes = notes;
@@ -55,9 +56,11 @@ function toFreeLineBody(line) {
 // order, only the ones with a quantity — so the server's "lines.N" is the N-th row with a quantity.
 // - LINKED: returnDate, purchaseInvoiceId (again on edit: the server then takes the invoice's supplier / branch /
 //   warehouse again), reason / notes, refundAmount, lines [{ purchaseInvoiceLineId, quantity, notes? }].
-//   Never supplier / branch / warehouse / product / unit / unitCost / discounts / tax (the invoice's are used).
+//   Never supplier / branch / warehouse / product / unit / unitCost / discounts / a line taxPercent (the invoice
+//   line's rate is used, Week 9).
 // - NOT LINKED: returnDate, supplierId, branchId, warehouseId, reason / notes, BOTH header discount fields (same
-//   rule as the invoices: percent mode { X, 0 }, amount mode { 0, Y }), taxPercent, refundAmount, lines.
+//   rule as the invoices: percent mode { X, 0 }, amount mode { 0, Y }), refundAmount, lines (each with its
+//   taxPercent). Never the header taxPercent (Week 9).
 //   purchaseInvoiceId is never sent (on edit: not sent = the saved "no invoice" stays).
 // - reason / notes: optional → left out on create when empty, null on edit when emptied. refundAmount: 0 when empty.
 // - lines: ALWAYS the full list (PATCH "lines" REPLACES all the lines).
@@ -89,7 +92,6 @@ function toReturnBody(form, isEdit, invoiceLineIds) {
     warehouseId: form.warehouseId,
     discountPercent: form.discountType === "percent" ? discount : 0,
     discountValue: form.discountType === "amount" ? discount : 0,
-    taxPercent: toMoneyNumber(form.tax),
     lines: filledLineIndexes(form.lines).map((index) => toFreeLineBody(form.lines[index])),
   };
 }

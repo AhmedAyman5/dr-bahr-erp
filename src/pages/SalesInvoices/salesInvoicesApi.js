@@ -43,7 +43,7 @@ export async function getSalesInvoice(id) {
 }
 
 // One line of the form → the line body. Only the chosen line discount is sent, and only when filled
-// (both → 400). price → unitPrice. notes only when filled.
+// (both → 400). price → unitPrice. taxPercent ALWAYS (Week 9: the line's rate, a number). notes only when filled.
 // Never lineTotal / unitFactor / baseQuantity / stockUnitCost / lineCost / priceAuto (screen only).
 function toLineBody(line) {
   const body = {
@@ -51,6 +51,7 @@ function toLineBody(line) {
     itemUnitId: line.itemUnitId,
     quantity: toMoneyNumber(line.quantity, DECIMALS_4),
     unitPrice: toMoneyNumber(line.price, DECIMALS_4),
+    taxPercent: toMoneyNumber(line.taxPercent),
   };
   if (line.discount.trim() !== "") {
     if (line.discountType === "percent") body.discountPercent = toMoneyNumber(line.discount);
@@ -72,6 +73,7 @@ function toLineBody(line) {
 // - lines: ALWAYS the full list (on edit too: "lines" REPLACES all the lines). Empty rows are dropped.
 // - Never code, status, totals, remainingAmount, unitFactor, baseQuantity, lineTotal, the costs (stockUnitCost,
 //   lineCost, totalCost, grossProfit), user ids, the price level (فئة السعر) or priceAuto.
+// - Never the header taxPercent (Week 9): the rate is on every line (a null header from an answer → 400).
 function toInvoiceBody(form, isEdit, defaultCurrencyId) {
   const discount = toMoneyNumber(form.discount);
   const isCredit = form.paymentType === "CREDIT";
@@ -86,7 +88,6 @@ function toInvoiceBody(form, isEdit, defaultCurrencyId) {
     currencyId: form.currencyId,
     discountPercent: form.discountType === "percent" ? discount : 0,
     discountValue: form.discountType === "amount" ? discount : 0,
-    taxPercent: toMoneyNumber(form.tax),
     notes: optionalField(form.notes, isEdit),
     lines: filledLineIndexes(form.lines).map((index) => toLineBody(form.lines[index])),
   };

@@ -4,7 +4,7 @@
 //
 // form.quantities = { [invoiceLineId]: { quantity, notes, notesOpen } } (typed text). invoice = GET /<x>-invoices/:id.
 // The formulas are the server's (week2flow §9, week3flow §9 "Sales return"); the server computes the real totals.
-import { calcLineTotal, roundHalfUp, toNumber } from "./documentTotals";
+import { calcDocumentTotals, calcLineTotal, roundHalfUp, toNumber } from "./documentTotals";
 
 function isBlank(text) {
   return String(text ?? "").trim() === "";
@@ -55,11 +55,13 @@ export function discountShare(subTotal, invoice) {
   return roundHalfUp((subTotal * Number(invoice.discountValue)) / invoiceSubTotal, 2);
 }
 
-// The live preview of a linked return: the invoice's discount share + the invoice's tax %.
-// → { subTotal, discountValue, taxValue, netTotal, lineTotals: { [invoiceLineId]: total | null } }.
+// The live preview of a linked return: the invoice's discount share + every returned line at ITS invoice line's rate
+// (Week 9, decision 6: lines[].taxPercent of GET /<x>-invoices/:id; a line without one = the invoice's header rate,
+// what the migration gave every old line). → { subTotal, discountValue, taxValue, netTotal, taxPercent (one rate) |
+// null, taxes, lineTotals: { [invoiceLineId]: total | null } } (utils/documentTotals.js calcDocumentTotals).
 export function getLinkedPreview(form, invoice) {
   const lineTotals = {};
-  let sum = 0;
+  const rows = [];
   for (const line of invoice?.lines ?? []) {
     const quantity = rowQuantity(form, line.id);
     const total =
@@ -67,12 +69,15 @@ export function getLinkedPreview(form, invoice) {
         ? null
         : calcLineTotal({ quantity: String(quantity), price: String(invoiceUnitCost(line)), discount: "" });
     lineTotals[line.id] = total;
-    if (total !== null) sum += total;
+    if (total !== null) rows.push({ lineTotal: total, taxPercent: invoiceLineRate(line, invoice) });
   }
-  const subTotal = roundHalfUp(sum, 2);
-  if (!invoice) return { subTotal, discountValue: 0, taxValue: 0, netTotal: subTotal, lineTotals };
-  const discountValue = discountShare(subTotal, invoice);
-  const taxValue = roundHalfUp(((subTotal - discountValue) * Number(invoice.taxPercent)) / 100, 2);
-  const netTotal = roundHalfUp(subTotal - discountValue + taxValue, 2);
-  return { subTotal, discountValue, taxValue, netTotal, lineTotals };
+  // The share is taken from the return's own subTotal (the same exact sum calcDocumentTotals makes).
+  const { subTotal } = calcDocumentTotals(rows, { discountValue: 0 });
+  const discountValue = invoice ? discountShare(subTotal, invoice) : 0;
+  return { ...calcDocumentTotals(rows, { discountValue }), lineTotals };
+}
+
+// An invoice line's rate (the return line takes it): its own taxPercent, else the invoice's header rate.
+export function invoiceLineRate(invoiceLine, invoice) {
+  return invoiceLine.taxPercent ?? invoice?.taxPercent ?? 0;
 }

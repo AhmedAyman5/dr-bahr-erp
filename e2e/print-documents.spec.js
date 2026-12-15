@@ -358,7 +358,8 @@ test("a purchase invoice without cost.view prints no price column (the server hi
   }, user);
   await expect(page.getByRole("button", { name: "طباعة" })).toBeEnabled();
   await page.emulateMedia({ media: "print" });
-  await expect(sheet(page).locator("thead th")).toHaveText(["م", "الصنف", "الوحدة", "الكمية", "الخصم", "الإجمالي"]);
+  // Week 9: «الضريبة %» per line (no taxes table here: this answer has no "taxes").
+  await expect(sheet(page).locator("thead th")).toHaveText(["م", "الصنف", "الوحدة", "الكمية", "الخصم", "الضريبة %", "الإجمالي"]);
 });
 
 test("a stock report in print media still shows the company logo (PrintHeader → CompanyPrintBlock)", async ({ page }) => {

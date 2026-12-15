@@ -188,8 +188,35 @@ export async function setFakeSession(page, user = FAKE_USER) {
         headers: { "Access-Control-Allow-Origin": "*" },
       }),
   );
+  // The Sidebar reads GET /settings on every page load (the brand, Prompt 90): with the fake token the real API
+  // would answer 401 and log out. An empty company row (a test's own /settings mock, registered later, wins).
+  await page.route(
+    (url) => url.origin === API_URL && url.pathname === "/settings",
+    (route) =>
+      route.request().method() === "GET"
+        ? route.fulfill({ json: { message: "ok", data: FAKE_SETTINGS }, headers: { "Access-Control-Allow-Origin": "*" } })
+        : route.fallback(),
+  );
   await setSession(page, FAKE_TOKEN, user);
 }
+
+// The company settings of a fake session (a fresh database: no name, no logo, default tax "0").
+export const FAKE_SETTINGS = {
+  id: "company",
+  companyName: "",
+  companyNameEn: null,
+  logo: null,
+  phone: null,
+  email: null,
+  address: null,
+  taxNumber: null,
+  commercialRecord: null,
+  defaultTaxPercent: "0",
+  invoiceFooter: null,
+  etaActivityCode: null,
+  updatedAt: "2026-12-01T10:00:00.000Z",
+  updatedBy: null,
+};
 
 // ---- Real backend (local Docker) ----
 

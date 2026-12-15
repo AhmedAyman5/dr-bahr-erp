@@ -99,7 +99,8 @@ export function isFormDirty(form, initialForm) {
   return comparable(form) !== comparable(initialForm);
 }
 
-// The live preview of the totals: the invoice's discount share + its tax % (the server computes the real ones).
+// The live preview of the totals: the invoice's discount share + every line at its invoice line's rate (Week 9; the
+// server computes the real ones).
 export function getPreview(form, invoice) {
   return getLinkedPreview(form, invoice);
 }

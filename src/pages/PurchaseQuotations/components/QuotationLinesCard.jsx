@@ -1,6 +1,7 @@
 // The "البنود" card of a quotation's details: the saved lines (read only), the server's line totals.
 import LineDiscountText from "../../../components/documents/LineDiscountText";
 import SectionCard from "../../../components/documents/SectionCard";
+import LineTaxText from "../../../components/documents/LineTaxText";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
 import { formatMoney4, formatNumber, formatQuantity } from "../../../utils/format";
@@ -35,6 +36,7 @@ const LINE_COLUMNS = [
   { key: "quantity", label: "الكمية", render: (line) => <span dir="ltr">{formatQuantity(line.quantity)}</span> },
   { key: "unitPrice", label: "سعر الوحدة", render: (line) => <span dir="ltr">{formatMoney4(line.unitPrice)}</span> },
   { key: "discount", label: "الخصم", render: (line) => <LineDiscountText line={line} /> },
+  { key: "taxPercent", label: "الضريبة %", render: (line) => <LineTaxText rate={line.taxPercent} /> },
   {
     key: "lineTotal",
     label: "الإجمالي",

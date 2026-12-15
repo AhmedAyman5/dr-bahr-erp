@@ -57,8 +57,9 @@ function typedDay(offset = 0) {
 test.use({ timezoneId: "Africa/Cairo" });
 
 // The screen's table rows: a details page also holds the printed sheet's table (hidden on screen, prompt 55).
+// The visible tables' rows, without the taxes table under the totals (Week 9: one row per rate).
 function bodyRows(page) {
-  return page.locator("main table:visible tbody tr");
+  return page.locator('main table:visible:not([aria-label="الضريبة حسب النسبة"]) tbody tr');
 }
 
 // Chooses an option of a SearchSelect (combobox) by typing.
@@ -76,6 +77,7 @@ function lineFields(page, n) {
     price: page.getByLabel(`سعر شراء الوحدة — البند ${n}`),
     expiry: page.getByLabel(`تاريخ الصلاحية — البند ${n}`),
     batch: page.getByLabel(`رقم التشغيلة — البند ${n}`),
+    tax: page.getByLabel(`الضريبة % — البند ${n}`),
   };
 }
 
@@ -120,6 +122,7 @@ test.describe("with backend", () => {
       retailPrice: 20,
       wholesalePrice: 18,
       bulkWholesalePrice: 16,
+      taxPercent: 0, // Week 9: a known rate (the form fills each line's «الضريبة %» from it)
       ...body,
     });
   }
@@ -418,7 +421,10 @@ test.describe("with backend", () => {
     await expect(page.getByText(`= 120 قطعة ${tag}`)).toBeVisible();
     await line.price.fill("150");
     await page.getByLabel("نسبة الخصم %").fill("10");
-    await page.getByLabel("نسبة الضريبة %").fill("14");
+    // Week 9: no header tax box; the line's rate comes from the product (0 here) and is changed on the line.
+    await expect(page.getByLabel("نسبة الضريبة %")).toHaveCount(0);
+    await expect(line.tax).toHaveValue("0");
+    await line.tax.fill("14");
     await totals.getByLabel("المدفوع").fill("500");
 
     await expect(totals).toContainText("1,500.00");
@@ -443,10 +449,10 @@ test.describe("with backend", () => {
       currencyId: defaultCurrency.id,
       discountPercent: 10,
       discountValue: 0,
-      taxPercent: 14,
       paidAmount: 500,
     });
-    expect(body.lines).toEqual([{ productId: brush.id, itemUnitId: carton.id, quantity: 10, unitCost: 150 }]);
+    expect(body).not.toHaveProperty("taxPercent");
+    expect(body.lines).toEqual([{ productId: brush.id, itemUnitId: carton.id, quantity: 10, unitCost: 150, taxPercent: 14 }]);
 
     // Details: no unsaved-changes question, the server's values.
     await expect(page).toHaveURL(/\/purchase-invoices\/[^/]+$/);
@@ -641,9 +647,17 @@ test.describe("with backend", () => {
     await page.getByRole("button", { name: "حفظ" }).click();
     const body = (await sent).postDataJSON();
     expect(body.lines).toEqual([
-      { productId: teaProduct.id, itemUnitId: piece.id, quantity: 6, unitCost: 20, batchNumber: "B12", expiryDate: day(-10) },
-      { productId: brush.id, itemUnitId: piece.id, quantity: 1, unitCost: 10, batchNumber: "BR-1" },
-      { productId: serviceProduct.id, itemUnitId: piece.id, quantity: 1, unitCost: 5 },
+      {
+        productId: teaProduct.id,
+        itemUnitId: piece.id,
+        quantity: 6,
+        unitCost: 20,
+        taxPercent: 0,
+        batchNumber: "B12",
+        expiryDate: day(-10),
+      },
+      { productId: brush.id, itemUnitId: piece.id, quantity: 1, unitCost: 10, taxPercent: 0, batchNumber: "BR-1" },
+      { productId: serviceProduct.id, itemUnitId: piece.id, quantity: 1, unitCost: 5, taxPercent: 0 },
     ]);
 
     await expect(page).toHaveURL(/\/purchase-invoices\/[^/]+$/);
@@ -988,6 +1002,10 @@ test.describe("with backend", () => {
       await pickSearchOption(page, line2.product, serviceProduct.name, new RegExp(serviceProduct.name));
       await line2.quantity.fill("1");
       await line2.price.fill("50");
+      // The old line keeps its stored 14 (the API sent the header 14); the new one takes the product's 0 → typed 14.
+      await expect(lineFields(page, 1).tax).toHaveValue("14");
+      await expect(line2.tax).toHaveValue("0");
+      await line2.tax.fill("14");
       await page.getByRole("radiogroup", { name: "نوع الخصم" }).getByRole("radio", { name: "مبلغ" }).click();
       await page.getByLabel("قيمة الخصم").fill("30");
 
@@ -1000,14 +1018,14 @@ test.describe("with backend", () => {
         dueDate: null,
         discountPercent: 0,
         discountValue: 30,
-        taxPercent: 14,
         currencyId: defaultCurrency.id,
       });
       expect(body).not.toHaveProperty("paidAmount");
+      expect(body).not.toHaveProperty("taxPercent");
       expect(body.notes).toContain(tagText());
       expect(body.lines).toEqual([
-        { productId: brush.id, itemUnitId: carton.id, quantity: 2, unitCost: 150 },
-        { productId: serviceProduct.id, itemUnitId: piece.id, quantity: 1, unitCost: 50 },
+        { productId: brush.id, itemUnitId: carton.id, quantity: 2, unitCost: 150, taxPercent: 14 },
+        { productId: serviceProduct.id, itemUnitId: piece.id, quantity: 1, unitCost: 50, taxPercent: 14 },
       ]);
 
       // 300 + 50 = 350 − 30 = 320 + 14% (44.80) = 364.80, paid in full.
@@ -1139,8 +1157,8 @@ async function mockLists(page) {
   await page.route(`${API_URL}/inventory`, (route) => route.fulfill(ok([WAREHOUSE])));
   await page.route(`${API_URL}/currency`, (route) => route.fulfill(ok([EGP])));
   await page.route(`${API_URL}/products`, (route) => route.fulfill(ok(PRODUCTS)));
-  // A NEW form reads the company's default tax (GET /settings, Week 5). Unmocked it would reach the real server with
-  // the fake token → 401 → logout. "0" = a fresh database.
+  // GET /settings (the Sidebar's brand + the printed company block; the forms no longer read it, Week 9). Unmocked it
+  // would reach the real server with the fake token → 401 → logout. "0" = a fresh database.
   await page.route(`${API_URL}/settings`, (route) => route.fulfill(ok({ id: "company", defaultTaxPercent: "0" })));
 }
 

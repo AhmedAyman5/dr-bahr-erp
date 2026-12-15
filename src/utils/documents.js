@@ -1,5 +1,5 @@
 // Plain helpers shared by the document pages (quotations, invoices, returns): the header discount of a saved
-// document, the header discount / tax checks, the options of the header dropdowns (toPartyOptions: suppliers or
+// document, the header discount check, the options of the header dropdowns (toPartyOptions: suppliers or
 // customers), the default currency and the warehouses of a branch. No React, no API calls. The line helpers are in
 // utils/documentLines.js.
 import { validatePercent } from "./documentLines";
@@ -13,9 +13,10 @@ export function discountFromServer(saved) {
   return { discountType: "percent", discount: "0" };
 }
 
-// The header discount / tax checks of a form (TotalsBox's inputs). subTotal = the preview's subTotal: a discount
-// amount can't be bigger. → { discount?, tax? } (only the fields with an error)
-export function validateDiscountAndTax(form, subTotal) {
+// The header discount check of a form (TotalsBox's input). subTotal = the preview's subTotal: a discount amount can't
+// be bigger. → { discount? } (empty when valid). Week 9: there is no header tax any more (a rate per line:
+// utils/documentLines.js validateLines(lines, { requireTax: true })).
+export function validateDiscount(form, subTotal) {
   const errors = {};
   if (form.discountType === "percent") {
     const error = validatePercent(form.discount);
@@ -25,8 +26,6 @@ export function validateDiscountAndTax(form, subTotal) {
     if (error) errors.discount = error;
     else if (Number(form.discount || 0) > subTotal) errors.discount = "قيمة الخصم أكبر من الإجمالي";
   }
-  const taxError = validatePercent(form.tax);
-  if (taxError) errors.tax = taxError;
   return errors;
 }
 

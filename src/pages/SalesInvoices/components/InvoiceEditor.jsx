@@ -58,13 +58,13 @@ async function loadStock(warehouseId) {
   }
 }
 
-function InvoiceEditor({ invoice, lists, initialUnits, defaultTax, onRefreshLists }) {
+function InvoiceEditor({ invoice, lists, initialUnits, onRefreshLists }) {
   const navigate = useNavigate();
   const isEdit = Boolean(invoice);
   const defaultCurrency = getDefaultCurrency(lists.currencies);
   const productById = new Map(lists.products.map((product) => [product.id, product]));
 
-  const [initialForm] = useState(() => getInitialForm(invoice, lists, defaultTax));
+  const [initialForm] = useState(() => getInitialForm(invoice, lists));
   const [form, setForm] = useState(initialForm);
   const [invalidDates, setInvalidDates] = useState({ invoiceDate: false, dueDate: false });
   const [errors, setErrors] = useState({});
@@ -259,6 +259,7 @@ function InvoiceEditor({ invoice, lists, initialUnits, defaultTax, onRefreshList
           highlightIndex={highlightIndex}
           priceLabel="سعر البيع"
           showBaseQuantity
+          showTax
           renderLineDetails={renderLineDetails}
           barcodeLookup={getProductByBarcode}
           disabled={saving}
@@ -270,15 +271,15 @@ function InvoiceEditor({ invoice, lists, initialUnits, defaultTax, onRefreshList
         discountValue={preview.discountValue}
         taxValue={preview.taxValue}
         netTotal={preview.netTotal}
+        taxPercent={preview.taxPercent}
+        taxes={preview.taxes}
         editor={{
           discountType: form.discountType,
           discount: form.discount,
-          tax: form.tax,
-          errors: { discount: errors.discount, tax: errors.tax },
+          errors: { discount: errors.discount },
           disabled: saving,
           onDiscountTypeChange: (discountType) => changeHeader({ discountType, discount: "0" }),
           onDiscountChange: (discount) => changeHeader({ discount }),
-          onTaxChange: (tax) => changeHeader({ tax }),
         }}
         extraRows={getPaymentRows(form, preview, {
           error: errors.paidAmount,

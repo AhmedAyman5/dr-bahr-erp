@@ -7,6 +7,7 @@
 import ItemCardButton from "../../../components/ui/ItemCardButton";
 import LineDiscountText from "../../../components/documents/LineDiscountText";
 import SectionCard from "../../../components/documents/SectionCard";
+import LineTaxText from "../../../components/documents/LineTaxText";
 import DataTable from "../../../components/ui/DataTable";
 import StackedCell from "../../../components/ui/StackedCell";
 import useSessionUser from "../../../hooks/useSessionUser";
@@ -91,6 +92,7 @@ function InvoiceLinesCard({ invoice, primaryUnits, defaultSymbol, errorLineIndex
       },
     },
     { key: "discount", label: "الخصم", render: (line) => <LineDiscountText line={line} /> },
+    { key: "taxPercent", label: "الضريبة %", render: (line) => <LineTaxText rate={line.taxPercent} /> },
     {
       key: "lineTotal",
       label: "الإجمالي",

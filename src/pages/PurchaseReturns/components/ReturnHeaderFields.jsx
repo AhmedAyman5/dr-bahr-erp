@@ -18,6 +18,7 @@ import RadioCards from "../../../components/ui/RadioCards";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import Textarea from "../../../components/ui/Textarea";
 import { formatDay, formatMoney, formatNumber } from "../../../utils/format";
+import { headerRateText } from "../../../utils/taxRates";
 import { toPartyOptions } from "../../../utils/documents";
 import { NOTES_MAX, REASON_CHIPS, REASON_MAX } from "../returnForm";
 
@@ -94,7 +95,8 @@ function InvoiceBox({ invoice }) {
             </>
           )}
         </InfoItem>
-        <InfoItem label="الضريبة">{`${formatNumber(invoice.taxPercent)}%`}</InfoItem>
+        {/* Week 9: the invoice's one rate, or «متعددة» (its lines differ: each row shows its own rate). */}
+        <InfoItem label="الضريبة">{headerRateText(invoice.taxPercent)}</InfoItem>
       </dl>
     </div>
   );

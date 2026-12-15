@@ -1,6 +1,9 @@
 // The Arabic texts of utils/errors.js: one message per backend code, the field labels and the exact messages of a
-// code + field pair (header fields and document / journal lines). Only errors.js reads these maps; pages call
-// getErrorMessage. Add new codes / field labels here when new docs arrive.
+// code + field pair (header fields and document / journal lines). Only errors.js reads these maps (documentLines.js
+// also shows LINE_TAX_ERROR); pages call getErrorMessage. Add new codes / field labels here when new docs arrive.
+
+// Week 9: the error of a line's «الضريبة %» (also the browser's check: utils/documentLines.js validateLineTax).
+export const LINE_TAX_ERROR = "نسبة الضريبة في السطر لازم تكون من 0 لـ 100 (رقمين عشريين بالكتير)";
 
 export const ERROR_AR = {
   VALIDATION_FAILED: "البيانات المدخلة غير صحيحة، راجع حقل {field}",
@@ -299,6 +302,10 @@ export const LINE_CODE_FIELD_AR = {
   // Stock transfers: a SERVICE product on a line. Only the transfers send this pair on a LINE (sales lines allow
   // SERVICE; invoice / return posts skip SERVICE lines; product stock sends the header "productId" above).
   "BAD_REQUEST:productId": "لا يمكن تحويل صنف خدمي (ليس له مخزون)",
+  // Week 9 (FRONTEND_WEEK9_READ_FIRST PART 2 A): a line's rate < 0, > 100 or with 3 decimals (quotations, invoices,
+  // a not-linked purchase return). A sales return line answers the same pair when a rate IS sent ("should not
+  // exist"), but the sales return form never sends one: the text below is the only reachable case.
+  "VALIDATION_FAILED:taxPercent": LINE_TAX_ERROR,
   // Stock counts: a lineId that is not a line of this count (only counts send lineId; nothing is saved).
   "BAD_REQUEST:lineId": "هذا البند ليس من بنود هذا الجرد",
   // Stock counts: a negative count, more than 4 decimals or a missing value (only counts send countedQuantity).

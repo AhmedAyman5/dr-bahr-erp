@@ -33,8 +33,9 @@ const RETURN_DAY = addDays(TEST_DOC_DATE, 5);
 test.use({ timezoneId: "Africa/Cairo" });
 
 // The screen's table rows: a details page also holds the printed sheet's table (hidden on screen, prompt 55).
+// The visible tables' rows, without the taxes table under the totals (Week 9: one row per rate).
 function bodyRows(page) {
-  return page.locator("main table:visible tbody tr");
+  return page.locator('main table:visible:not([aria-label="الضريبة حسب النسبة"]) tbody tr');
 }
 
 // Chooses an option of a SearchSelect (combobox) by typing.
@@ -197,6 +198,10 @@ test.describe("with backend", () => {
 
     await page.getByLabel("كمية المرتجع — البند 1").fill("1");
     await expect(row).toContainText(`= 12 قطعة ${tag}`);
+
+    // Week 9: the line's rate = the invoice line's (14: the API sent the header 14), read only (no input).
+    await expect(row.getByTestId("return-line-rate")).toHaveText("14");
+    await expect(row.getByTestId("return-line-rate").locator("input")).toHaveCount(0);
 
     // Preview as the server computes it: 216; discount share 216 × 43.20 / 432 = 21.60; tax 14 % of 194.40 = 27.22.
     const totals = page.getByRole("group", { name: "الإجماليات" });

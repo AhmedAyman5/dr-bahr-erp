@@ -54,9 +54,10 @@ function toParty(label, summary, record) {
   };
 }
 
+// The server's totals as they are (Week 9: taxPercent may be null = «متعددة»; taxes = one row per rate).
 function totalsOf(doc) {
-  const { subTotal, discountValue, discountPercent, taxValue, taxPercent, netTotal } = doc;
-  return { subTotal, discountValue, discountPercent, taxValue, taxPercent, netTotal };
+  const { subTotal, discountValue, discountPercent, taxValue, taxPercent, taxes, netTotal } = doc;
+  return { subTotal, discountValue, discountPercent, taxValue, taxPercent, taxes: taxes ?? [], netTotal };
 }
 
 // Payment + due date + branch + the quotation it came from (sales and purchase invoices).

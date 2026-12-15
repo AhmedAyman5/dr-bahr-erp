@@ -6,12 +6,15 @@ import Select from "../ui/Select";
 import LineDiscountInput from "./LineDiscountInput";
 import LineNotesInput from "./LineNotesInput";
 import { calcLineTotal } from "../../utils/documentTotals";
-import { getBaseQuantityText, getUnitOptions, isEmptyLine } from "../../utils/documentLines";
+import { getBaseQuantityText, getUnitOptions, isEmptyLine, validateLineTax } from "../../utils/documentLines";
 import { formatMoney4 } from "../../utils/format";
 
 const DECIMAL_INPUT = { inputMode: "decimal", dir: "ltr", autoComplete: "off" };
 // The columns of a document with prices (hidden by showPrice={false}).
-const PRICE_COLUMN_KEYS = ["price", "discount", "total"];
+const PRICE_COLUMN_KEYS = ["price", "discount", "tax", "total"];
+// The «الضريبة %» input (Week 9): narrow, the look of components/ui/Input.
+const TAX_INPUT_CLASSES =
+  "block w-12 rounded-lg border bg-white px-1.5 py-2 text-center text-sm outline-none transition-colors focus:border-primary focus:ring-2 focus:ring-primary/20";
 const LINK_CLASSES =
   "rounded text-xs text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-primary/40";
 
@@ -61,6 +64,7 @@ export function getLinesTableColumns({
   showDiscount,
   showPrice,
   showBaseQuantity,
+  showTax,
   extraColumns,
   renderLineDetails,
   getLineLinks,
@@ -193,6 +197,41 @@ export function getLinesTableColumns({
                 onChange={(changes) => updateLine(index, changes)}
               />
             ),
+          },
+        ]
+      : []),
+    ...(showTax
+      ? [
+          {
+            key: "tax",
+            // Week 9: the line's own rate (filled from the product by LinesTable's chooseProduct / the scan).
+            // The header wraps over the narrow input ("الضريبة" / "%") instead of widening the table.
+            label: <span className="inline-block max-w-12 whitespace-normal">{requiredLabel("الضريبة %")}</span>,
+            render: (line, index) => {
+              const error = errors[index]?.taxPercent;
+              const exempt = !validateLineTax(line.taxPercent) && Number(line.taxPercent) === 0;
+              // A narrow input. Its (long) error is wider than the cell: it is drawn over the empty space under the line
+              // total (the row grows by pb-14 = 3 lines), so the table never gets wider than the screen at 1280×720.
+              return (
+                <div className={error ? "pb-14" : undefined}>
+                  <div className="relative">
+                    <input
+                      aria-label={`الضريبة % — البند ${index + 1}`}
+                      {...DECIMAL_INPUT}
+                      value={line.taxPercent}
+                      onChange={(event) => updateLine(index, { taxPercent: event.target.value })}
+                      aria-invalid={Boolean(error)}
+                      disabled={disabled}
+                      className={`${TAX_INPUT_CLASSES} ${error ? "border-red-600" : "border-slate-300"}`}
+                    />
+                    {error && (
+                      <p className="absolute start-0 top-full mt-1 w-32 whitespace-normal text-xs text-red-600">{error}</p>
+                    )}
+                  </div>
+                  {exempt && !error && <p className="mt-1 text-xs text-slate-500">معفي</p>}
+                </div>
+              );
+            },
           },
         ]
       : []),

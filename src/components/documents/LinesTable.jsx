@@ -10,12 +10,14 @@
 //     products={products}                 // GET /products (all of them: SERVICE is allowed on documents)
 //     unitsByProduct={unitsByProduct}     // { [productId]: { status: "loading" | "ready" | "missing" | "error", units } }
 //     onLoadUnits={loadUnits}             // (productId) → the page loads GET /products/:id/units (if not cached)
-//     errors={lineErrors}                 // per row: { productId, itemUnitId, quantity, price, discount, notes }
+//     errors={lineErrors}                 // per row: { productId, itemUnitId, quantity, price, discount, taxPercent, notes }
 //     highlightIndex={rowWithServerError} // red row + scrolled into view (a server "lines.N" error), or null
 //     priceLabel="سعر الوحدة"             // the price column (decided per document; a long one wraps)
 //     showDiscount                        // false → no line discount column (returns)
 //     showPrice                           // false → no price, line discount or الإجمالي column (stock transfers)
 //     showBaseQuantity                    // gray "= 120 قطعة" under the quantity (invoices: stock is in pieces)
+//     showTax                             // Week 9: a «الضريبة %» cell per line (quotations, invoices, a not-linked
+//                                         // purchase return): filled with the product's rate, editable
 //     extraColumns={[]}                   // more inputs before الإجمالي: { key, label, render(line, index, update) }
 //     renderLineDetails={(line, index, update) => <LineExpiryFields ... />} // more fields UNDER the product
 //     getLineLinks={(line, index, update) => [{ key, label: "+ رقم التشغيلة", onClick }]} // next to "+ ملاحظة للبند"
@@ -29,6 +31,9 @@
 // - الصنف: searchable (name, code, barcode). Choosing a product selects its primary unit; another product resets
 //   the unit (quantity / price stay). الوحدة is disabled until a product is chosen: "قطعة", "كرتونة (12 قطعة)".
 // - خصم البند: one input + a "%" / "مبلغ" toggle; empty = no discount.
+// - showTax (Week 9, doc/week9/tax-per-line.txt): «الضريبة %» = the line's own rate (0 – 100, 2 decimals; a small
+//   «معفي» under a 0). Choosing a product (or another one) or scanning it fills the cell with the product's
+//   taxPercent; the user may change it. Validate with validateLines(lines, { requireTax: true }).
 // - "+ ملاحظة للبند" opens a notes input under the product (max 250); a row with notes shows it open.
 //   getLineLinks adds more "+ ..." links in the same row (the page decides when each is shown).
 // - showBaseQuantity: only when the unit's factor ≠ 1 and the quantity is a number above 0 (10 كرتونة × 12).
@@ -49,6 +54,7 @@ import DataTable from "../ui/DataTable";
 import BarcodeScanInput from "./BarcodeScanInput";
 import { getLinesTableColumns } from "./linesTableColumns";
 import { addScannedLine, isEmptyLine, newLine } from "../../utils/documentLines";
+import { rateInputText } from "../../utils/taxRates";
 
 function LinesTable({
   lines,
@@ -62,6 +68,7 @@ function LinesTable({
   showDiscount = true,
   showPrice = true,
   showBaseQuantity = false,
+  showTax = false,
   extraColumns = [],
   renderLineDetails,
   getLineLinks,
@@ -90,13 +97,16 @@ function LinesTable({
   function chooseProduct(index, productId) {
     const product = productById.get(productId);
     // The primary unit is known from the product list right away; the other units come from onLoadUnits.
-    updateLine(index, {
+    const changes = {
       productId,
       itemUnitId: product?.primaryItemUnitId ?? "",
       savedProductName: "",
       savedProductCode: "",
       savedUnitName: "",
-    });
+    };
+    // Week 9: the product's rate (GET /products taxPercent "14"); another product refills it.
+    if (showTax) changes.taxPercent = rateInputText(product?.taxPercent);
+    updateLine(index, changes);
     onLoadUnits?.(productId);
   }
 
@@ -105,7 +115,9 @@ function LinesTable({
     const productId = data.product.id;
     if (!productById.has(productId)) return "unavailable";
     const itemUnitId = data.unit ? data.unit.itemUnitId : data.product.primaryItemUnit.id;
-    const result = addScannedLine(lines, productId, itemUnitId);
+    // Week 9: the scanned product's rate (the barcode answer's product, else the list's).
+    const extra = showTax ? { taxPercent: rateInputText(data.product.taxPercent ?? productById.get(productId).taxPercent) } : {};
+    const result = addScannedLine(lines, productId, itemUnitId, extra);
     onChange(result.lines, data);
     onLoadUnits?.(productId);
     return result.increased ? "increased" : "added";
@@ -138,6 +150,7 @@ function LinesTable({
     showDiscount,
     showPrice,
     showBaseQuantity,
+    showTax,
     extraColumns,
     renderLineDetails,
     getLineLinks,

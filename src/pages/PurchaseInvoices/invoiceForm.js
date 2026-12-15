@@ -6,11 +6,12 @@
 // The form object (every number is the typed text):
 //   { invoiceDate, supplierId, supplierInvoiceNumber, paymentType: "" | "CASH" | "CREDIT", dueDate,
 //     branchId, warehouseId, currencyId, exchangeRate, notes,
-//     discountType: "percent" | "amount", discount, tax, paidAmount, lines: [line objects, utils/documentLines.js] }
+//     discountType: "percent" | "amount", discount, paidAmount, lines: [line objects, utils/documentLines.js] }
+// Week 9: no header tax: every line has its own taxPercent (from the product, editable; doc/week9/tax-per-line.txt).
 import { toDay, todayDay } from "../../utils/dates";
 import { calcDocumentTotals, calcLineTotal, roundHalfUp } from "../../utils/documentTotals";
 import { filledLineIndexes, isEmptyLine, lineFromServer, newLine, validateLines } from "../../utils/documentLines";
-import { autoWarehouseId, discountFromServer, getDefaultCurrency, validateDiscountAndTax } from "../../utils/documents";
+import { autoWarehouseId, discountFromServer, getDefaultCurrency, validateDiscount } from "../../utils/documents";
 import { validateMoney } from "../../utils/money";
 
 export const NOTES_MAX = 500;
@@ -32,6 +33,7 @@ export const LINE_FIELDS = {
   discountValue: "discount",
   batchNumber: "batchNumber",
   expiryDate: "expiryDate",
+  taxPercent: "taxPercent",
   notes: "notes",
 };
 // a server header field → the form field that shows its error;
@@ -47,7 +49,6 @@ export const HEADER_FIELDS = {
   exchangeRate: "exchangeRate",
   discountPercent: "discount",
   discountValue: "discount",
-  taxPercent: "tax",
   paidAmount: "paidAmount",
   notes: "notes",
 };
@@ -60,10 +61,9 @@ export const CLEAR_ON_MISSING = {
 };
 
 // Starting values. invoice = the saved invoice (edit) or null (new). lists = { branches, inventories, currencies }.
-// defaultTax = the company's default tax text ("14", services/companySettings: a NEW form only).
 // New: today's date, no payment type (the user must choose), the only branch / warehouse chosen by itself,
-// the default currency, one empty line.
-export function getInitialForm(invoice, lists, defaultTax = "0") {
+// the default currency, one empty line. Edit: every line keeps its saved rate (an old draft: its document's rate).
+export function getInitialForm(invoice, lists) {
   const defaultCurrency = getDefaultCurrency(lists.currencies);
   if (!invoice) {
     const branchId = lists.branches.length === 1 ? lists.branches[0].id : "";
@@ -80,7 +80,6 @@ export function getInitialForm(invoice, lists, defaultTax = "0") {
       notes: "",
       discountType: "percent",
       discount: "0",
-      tax: defaultTax,
       paidAmount: "0",
       lines: [newLine()],
     };
@@ -98,7 +97,6 @@ export function getInitialForm(invoice, lists, defaultTax = "0") {
     exchangeRate: isDefaultCurrency ? "" : String(invoice.exchangeRate),
     notes: invoice.notes ?? "",
     ...discountFromServer(invoice),
-    tax: String(invoice.taxPercent ?? "0"),
     paidAmount: invoice.paymentType === "CREDIT" ? String(invoice.paidAmount) : "0",
     lines: invoice.lines.map((line) => lineFromServer(line, line.unitCost)),
   };
@@ -116,6 +114,7 @@ function comparable(form) {
       line.price,
       line.discountType,
       line.discount,
+      line.taxPercent,
       line.notes,
       line.batchNumber,
       line.expiryDate,
@@ -135,14 +134,14 @@ function paidNumber(text) {
   return /^\d+(\.\d+)?$/.test(value) ? Number(value) : null;
 }
 
-// The live preview: { subTotal, discountValue, taxValue, netTotal, paid, remaining } (numbers) + the total of
-// every row (null when it can't be computed). paid / remaining: null until a payment type is chosen (or an invalid
+// The live preview: { subTotal, discountValue, taxValue, netTotal, taxPercent, taxes, paid, remaining } (numbers,
+// every line at its own rate) + the total of every row (null when it can't be computed). paid / remaining: null until a payment type is chosen (or an invalid
 // paid amount). نقدي: paid = the net total. The server computes the real values when saving.
 export function getPreview(form) {
   const lineTotals = form.lines.map((line) => calcLineTotal(line));
   const totals = calcDocumentTotals(
-    lineTotals.filter((total) => total !== null),
-    { discountType: form.discountType, discount: form.discount, tax: form.tax },
+    form.lines.map((line, index) => ({ lineTotal: lineTotals[index], taxPercent: line.taxPercent })),
+    { discountType: form.discountType, discount: form.discount },
   );
   let paid = null;
   if (form.paymentType === "CASH") paid = totals.netTotal;
@@ -232,7 +231,7 @@ export function validateForm(form, invalidDates, productById, defaultCurrencyId)
   if (form.notes.trim().length > NOTES_MAX) errors.notes = `الحد الأقصى ${NOTES_MAX} حرف`;
 
   const preview = getPreview(form);
-  Object.assign(errors, validateDiscountAndTax(form, preview.subTotal));
+  Object.assign(errors, validateDiscount(form, preview.subTotal));
 
   if (isCredit) {
     const error = validateMoney(form.paidAmount, { min: 0 });
@@ -241,7 +240,7 @@ export function validateForm(form, invalidDates, productById, defaultCurrencyId)
   }
 
   // The lines: the shared checks + the invoice ones (expiry date, batch number).
-  const lines = validateLines(form.lines);
+  const lines = validateLines(form.lines, { requireTax: true });
   const lineErrors = lines.errors.map((lineError, index) => {
     const line = form.lines[index];
     if (isEmptyLine(line)) return lineError;

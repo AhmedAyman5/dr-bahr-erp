@@ -109,8 +109,9 @@ export async function mockOtherApi(page) {
         json: { statusCode: 404, message: "Not Found", error: "Not Found", code: "NOT_FOUND", field: null },
       }),
   );
-  // The company settings row always exists (GET /settings: any logged-in user). New invoice / quotation forms read
-  // it for the default tax (Week 5): "0" here, like a fresh database. A test may mock its own answer after this.
+  // The company settings row always exists (GET /settings: any logged-in user). A NEW product reads it for its
+  // starting tax rate (Week 9; documents no longer read it): "0" here, like a fresh database. A test may mock its own
+  // answer after this.
   await mockGet(page, "/settings", DEFAULT_SETTINGS);
   // The home page "/" is the Dashboard for dashboard.view (Week 6): a minimal VALID answer (zeros, no profit / money /
   // lowStock) and, for backup.manage, a status without the red warning, + its الفرع list (GET /branch: none). A test

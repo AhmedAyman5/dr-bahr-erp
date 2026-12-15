@@ -8,6 +8,8 @@
 //     quantity, price,        // price = unitPrice (quotation) / unitCost (invoice): the API file names it
 //     discountType,           // "percent" | "amount" (the small toggle of the row)
 //     discount,               // "" = no line discount
+//     taxPercent,             // Week 9: the line's tax rate «الضريبة %» ("14", "0" = معفي; filled from the product,
+//                             // editable: quotations, invoices, a not-linked purchase return; "" until a product)
 //     notes, notesOpen,       // line notes (max 250) + is the notes input shown
 //     batchNumber, batchOpen, // invoices: رقم التشغيلة (max 50) + is its input shown (quotations never send it)
 //     expiryDate,             // invoices: تاريخ الصلاحية "YYYY-MM-DD" or "" (quotations never send it)
@@ -20,14 +22,20 @@
 //   const { errors, filledCount, hasErrors } = validateLines(lines);
 //   const sentIndexes = filledLineIndexes(lines); // server "lines.N" → form row sentIndexes[N]
 //   const marks = clearChangedLineMarks(form.lines, lines, lineErrors, highlightIndex); // the user changed the lines
-//   const { lines, increased } = addScannedLine(form.lines, productId, itemUnitId); // a barcode scan (LinesTable)
+//   const { lines, increased } = addScannedLine(form.lines, productId, itemUnitId, { taxPercent: "14" }); // a scan
+//   validateLines(lines, { requireTax: true }); // Week 9: the documents with a «الضريبة %» column
 import { toDay } from "./dates";
 import { roundHalfUp } from "./documentTotals";
+import { LINE_TAX_ERROR } from "./errorTexts";
 import { formatNumber, formatQuantity } from "./format";
 import { validateMoney } from "./money";
+import { rateInputText } from "./taxRates";
 
 export const LINE_NOTES_MAX = 250;
 const PERCENT_RANGE_ERROR = "النسبة يجب أن تكون بين 0 و 100";
+// Week 9 (FRONTEND_WEEK9_READ_FIRST PART 2 A): a line's rate is 0 – 100 with at most 2 decimals: LINE_TAX_ERROR is
+// the text of the server's VALIDATION_FAILED lines.N.taxPercent too (utils/errorTexts.js): the browser checks first.
+const LINE_TAX_REQUIRED = "نسبة الضريبة مطلوبة";
 
 // Quantities, prices and line discount amounts: Decimal(18,4). Percents: max 2 decimals.
 const DECIMALS_4 = { maxDecimals: 4 };
@@ -48,6 +56,7 @@ export function newLine() {
     price: "",
     discountType: "percent",
     discount: "",
+    taxPercent: "",
     notes: "",
     notesOpen: false,
     batchNumber: "",
@@ -63,6 +72,8 @@ export function newLine() {
 // A saved line from the API → a form line. price = the line's price field (quotation: line.unitPrice,
 // invoice: line.unitCost). An API day "2027-06-30T00:00:00.000Z" → "2027-06-30" (never through a Date).
 // A price the server left out (a purchase unitCost for a user without cost.view) → an empty input, never prefilled.
+// Week 9: the line keeps the rate it was saved with (an old draft: its document's rate, given by the migration);
+// a line without a rate (a stock transfer) → "".
 export function lineFromServer(line, price) {
   const hasPercent = line.discountPercent !== null && line.discountPercent !== undefined;
   const hasAmount = line.discountValue !== null && line.discountValue !== undefined;
@@ -74,6 +85,7 @@ export function lineFromServer(line, price) {
     price: price === undefined || price === null ? "" : String(price),
     discountType: !hasPercent && hasAmount ? "amount" : "percent",
     discount: hasPercent ? String(line.discountPercent) : hasAmount ? String(line.discountValue) : "",
+    taxPercent: rateInputText(line.taxPercent),
     notes: line.notes ?? "",
     notesOpen: Boolean(line.notes),
     batchNumber: line.batchNumber ?? "",
@@ -97,6 +109,7 @@ export function isEmptyLine(line) {
     isBlank(line.quantity) &&
     isBlank(line.price) &&
     isBlank(line.discount) &&
+    isBlank(line.taxPercent) &&
     isBlank(line.notes) &&
     isBlank(line.batchNumber) &&
     !line.expiryDate &&
@@ -128,8 +141,9 @@ export function clearChangedLineMarks(oldLines, newLines, lineErrors, highlightI
 // - a row with the same product + unit already → its quantity + 1 (an unreadable quantity becomes 1);
 // - else the first completely empty row is filled, or a new row is added at the end.
 // The row is built like a manual pick (LinesTable's chooseProduct): the page's onChange then adds the price
-// suggestion (sales) and loads the units. → { lines, increased }
-export function addScannedLine(lines, productId, itemUnitId) {
+// suggestion (sales) and loads the units. extra = more fields of a NEW / filled row only (Week 9: { taxPercent }, the
+// product's rate); an increased row keeps its own. → { lines, increased }
+export function addScannedLine(lines, productId, itemUnitId, extra = {}) {
   const sameIndex = lines.findIndex((line) => line.productId === productId && line.itemUnitId === itemUnitId);
   if (sameIndex !== -1) {
     const current = lines[sameIndex].quantity;
@@ -139,7 +153,15 @@ export function addScannedLine(lines, productId, itemUnitId) {
     return { lines: next, increased: true };
   }
 
-  const scanned = { productId, itemUnitId, quantity: "1", savedProductName: "", savedProductCode: "", savedUnitName: "" };
+  const scanned = {
+    productId,
+    itemUnitId,
+    quantity: "1",
+    savedProductName: "",
+    savedProductCode: "",
+    savedUnitName: "",
+    ...extra,
+  };
   const emptyIndex = lines.findIndex((line) => isEmptyLine(line));
   if (emptyIndex !== -1) {
     const next = lines.map((line, index) => (index === emptyIndex ? { ...line, ...scanned } : line));
@@ -197,9 +219,18 @@ export function validatePercent(text) {
   return value < 0 || value > 100 ? PERCENT_RANGE_ERROR : "";
 }
 
-// The errors of one (non-empty) line: { productId?, itemUnitId?, quantity?, price?, discount?, notes? }.
+// A line's rate: required, 0 – 100, at most 2 decimals. "" when valid.
+export function validateLineTax(text) {
+  if (isBlank(text)) return LINE_TAX_REQUIRED;
+  if (validateMoney(text, { maxDecimals: 2 })) return LINE_TAX_ERROR;
+  const value = Number(text);
+  return value < 0 || value > 100 ? LINE_TAX_ERROR : "";
+}
+
+// The errors of one (non-empty) line: { productId?, itemUnitId?, quantity?, price?, discount?, taxPercent?, notes? }.
 // requirePrice false (a document without prices, e.g. a stock transfer): no price / discount checks.
-function validateLine(line, requirePrice) {
+// requireTax true (Week 9: quotations, invoices, a not-linked purchase return): the line's «الضريبة %».
+function validateLine(line, requirePrice, requireTax) {
   const errors = {};
   if (!line.productId) errors.productId = "اختر الصنف";
   if (!line.itemUnitId) errors.itemUnitId = "اختر الوحدة";
@@ -235,6 +266,11 @@ function validateLine(line, requirePrice) {
     }
   }
 
+  if (requireTax) {
+    const error = validateLineTax(line.taxPercent);
+    if (error) errors.taxPercent = error;
+  }
+
   if (String(line.notes ?? "").trim().length > LINE_NOTES_MAX) {
     errors.notes = `الحد الأقصى ${LINE_NOTES_MAX} حرفًا`;
   }
@@ -245,8 +281,9 @@ function validateLine(line, requirePrice) {
 // → { errors: [ {...} per row ({} for a valid or empty row) ], filledCount, hasErrors }
 // filledCount === 0 → the page shows "يجب إضافة بند واحد على الأقل".
 // { requirePrice: false } → a document without prices (stock transfer): price and discount are not checked.
-export function validateLines(lines, { requirePrice = true } = {}) {
-  const errors = lines.map((line) => (isEmptyLine(line) ? {} : validateLine(line, requirePrice)));
+// { requireTax: true } → the line's «الضريبة %» is checked too (Week 9: the documents that send a rate per line).
+export function validateLines(lines, { requirePrice = true, requireTax = false } = {}) {
+  const errors = lines.map((line) => (isEmptyLine(line) ? {} : validateLine(line, requirePrice, requireTax)));
   return {
     errors,
     filledCount: lines.filter((line) => !isEmptyLine(line)).length,

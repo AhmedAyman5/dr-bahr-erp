@@ -14,7 +14,6 @@ import LoadingState from "../../components/ui/LoadingState";
 import StatusBadge from "../../components/ui/StatusBadge";
 import useLoadData from "../../hooks/useLoadData";
 import useSessionUser from "../../hooks/useSessionUser";
-import { getDefaultTaxText } from "../../services/companySettings";
 import { loadLinesUnits } from "../../hooks/useProductUnits";
 import { scopeFormLists } from "../../utils/branchScope";
 import { isNotFoundError } from "../../utils/errors";
@@ -46,18 +45,16 @@ async function loadQuotation(id) {
 // Everything the form needs. Edit: also the units of every product already on the lines. The damaged-goods warehouse
 // is refused here (Week 8): never one of the options.
 async function loadFormData(id) {
-  const [suppliers, branches, inventories, products, quotation, defaultTax] = await Promise.all([
+  const [suppliers, branches, inventories, products, quotation] = await Promise.all([
     getSuppliers(),
     getBranches(),
     getInventories(),
     getProducts(),
     id ? loadQuotation(id) : null,
-    // A NEW form only: the company's default tax ("0" when the settings can't be read).
-    id ? null : getDefaultTaxText(),
   ]);
   const units = quotation && EDITABLE_STATUSES.includes(quotation.status) ? await loadLinesUnits(quotation.lines, getProductUnits) : {};
   const lists = { suppliers, branches, inventories: withoutDamaged(inventories), products };
-  return { lists, quotation, units, defaultTax };
+  return { lists, quotation, units };
 }
 
 function PurchaseQuotationForm() {
@@ -120,7 +117,6 @@ function PurchaseQuotationForm() {
           quotation={quotation}
           lists={scopeFormLists(user, data.lists)}
           initialUnits={data.units}
-          defaultTax={data.defaultTax}
           onRefreshLists={refresh}
         />
       </>

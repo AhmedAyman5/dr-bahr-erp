@@ -11,13 +11,15 @@
 //     filterSupplierId, purchaseInvoiceId,                     // linked: the picker's supplier filter + the invoice
 //     quantities: { [invoiceLineId]: { quantity, notes, notesOpen } },  // linked: what is returned per invoice line
 //     supplierId, branchId, warehouseId,                       // not linked
-//     discountType: "percent" | "amount", discount, tax,       // not linked (linked: the invoice's)
+//     discountType: "percent" | "amount", discount,            // not linked (linked: the invoice's share)
 //     lines: [line objects, utils/documentLines.js] }          // not linked
+// Week 9 (doc/week9/tax-per-line.txt): no header tax. Linked: every line at ITS invoice line's rate (read only, never
+// sent); not linked: a taxPercent per line like an invoice (from the product, editable, always sent).
 import { toDay, todayDay } from "../../utils/dates";
 import { calcDocumentTotals, calcLineTotal } from "../../utils/documentTotals";
 import { getLinkedPreview, quantitiesFromLines } from "../../utils/documentReturns";
 import { LINE_NOTES_MAX, filledLineIndexes, lineFromServer, newLine, validateLines } from "../../utils/documentLines";
-import { autoWarehouseId, discountFromServer, validateDiscountAndTax } from "../../utils/documents";
+import { autoWarehouseId, discountFromServer, validateDiscount } from "../../utils/documents";
 import { validateMoney } from "../../utils/money";
 
 export const REASON_MAX = 250;
@@ -42,6 +44,7 @@ export const FREE_LINE_FIELDS = {
   itemUnitId: "itemUnitId",
   quantity: "quantity",
   unitCost: "price",
+  taxPercent: "taxPercent",
   notes: "notes",
 };
 // a server line field → the field of a linked row (form.quantities[lineId]);
@@ -55,7 +58,6 @@ export const HEADER_FIELDS = {
   warehouseId: "warehouseId",
   discountPercent: "discount",
   discountValue: "discount",
-  taxPercent: "tax",
   refundAmount: "refundAmount",
   reason: "reason",
   notes: "notes",
@@ -91,7 +93,6 @@ export function getInitialForm(ret, lists, invoiceId = "") {
     warehouseId: autoWarehouseId(lists.inventories, branchId),
     discountType: "percent",
     discount: "0",
-    tax: "0",
     lines: [newLine()],
   };
   if (!ret) return empty;
@@ -119,7 +120,6 @@ export function getInitialForm(ret, lists, invoiceId = "") {
     branchId: ret.branchId,
     warehouseId: ret.warehouseId,
     ...discountFromServer(ret),
-    tax: String(ret.taxPercent ?? "0"),
     lines: ret.lines.map((line) => lineFromServer(line, line.unitCost)),
   };
 }
@@ -137,7 +137,7 @@ function comparable(form, kind) {
   }
   const lines = filledLineIndexes(form.lines).map((index) => {
     const line = form.lines[index];
-    return [line.productId, line.itemUnitId, line.quantity, line.price, line.notes];
+    return [line.productId, line.itemUnitId, line.quantity, line.price, line.taxPercent, line.notes];
   });
   return JSON.stringify([
     common,
@@ -146,7 +146,6 @@ function comparable(form, kind) {
     form.warehouseId,
     form.discountType,
     form.discount,
-    form.tax,
     lines,
   ]);
 }
@@ -158,13 +157,14 @@ export function isFormDirty(form, initialForm) {
 // ─── Both kinds ──────────────────────────────────────────────────────────────────────────────────────────────
 
 // The live preview of the totals (the server computes the real ones when saving).
-// Linked: the invoice's discount share + the invoice's tax %. Not linked: the typed discount / tax, like an invoice.
+// Linked: the invoice's discount share + every line at its invoice line's rate. Not linked: the typed discount + every
+// line at its own rate, like an invoice. → { subTotal, discountValue, taxValue, netTotal, taxPercent, taxes, lineTotals }
 export function getPreview(form, invoice) {
   if (form.kind === "linked") return getLinkedPreview(form, invoice);
   const lineTotals = form.lines.map((line) => calcLineTotal({ ...line, discount: "" }));
   const totals = calcDocumentTotals(
-    lineTotals.filter((total) => total !== null),
-    { discountType: form.discountType, discount: form.discount, tax: form.tax },
+    form.lines.map((line, index) => ({ lineTotal: lineTotals[index], taxPercent: line.taxPercent })),
+    { discountType: form.discountType, discount: form.discount },
   );
   return { ...totals, lineTotals };
 }
@@ -218,8 +218,8 @@ export function validateForm(form, invalidDates, linked = {}) {
     if (!form.supplierId) errors.supplierId = "اختر المورد";
     if (!form.branchId) errors.branchId = "اختر الفرع";
     if (!form.warehouseId) errors.warehouseId = "اختر المخزن";
-    Object.assign(errors, validateDiscountAndTax(form, preview.subTotal));
-    const lines = validateLines(form.lines);
+    Object.assign(errors, validateDiscount(form, preview.subTotal));
+    const lines = validateLines(form.lines, { requireTax: true });
     lineErrors = lines.errors;
     if (lines.filledCount === 0) linesError = "يجب إضافة بند واحد على الأقل";
   }

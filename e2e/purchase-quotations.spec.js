@@ -51,8 +51,9 @@ function arabicDigits(text) {
 test.use({ timezoneId: "Africa/Cairo" });
 
 // The screen's table rows: a details page also holds the printed sheet's table (hidden on screen, prompt 55).
+// The visible tables' rows, without the taxes table under the totals (Week 9: one row per rate).
 function bodyRows(page) {
-  return page.locator("main table:visible tbody tr");
+  return page.locator('main table:visible:not([aria-label="الضريبة حسب النسبة"]) tbody tr');
 }
 
 // Chooses an option of a SearchSelect (combobox) by typing.
@@ -76,6 +77,7 @@ function lineFields(page, n) {
     discountTypes: page.getByRole("radiogroup", { name: `نوع خصم البند ${n}` }),
     percent: page.getByLabel(`نسبة خصم البند ${n}`),
     amount: page.getByLabel(`قيمة خصم البند ${n}`),
+    tax: page.getByLabel(`الضريبة % — البند ${n}`),
     remove: page.getByRole("button", { name: `حذف البند رقم ${n}` }),
   };
 }
@@ -107,6 +109,7 @@ test.describe("with backend", () => {
       retailPrice: 20,
       wholesalePrice: 18,
       bulkWholesalePrice: 16,
+      taxPercent: 0, // Week 9: a known rate (the form fills each line's «الضريبة %» from it)
       ...body,
     });
   }
@@ -292,7 +295,9 @@ test.describe("with backend", () => {
     await line.quantity.fill("10");
     await line.price.fill("150");
     await page.getByLabel("نسبة الخصم %").fill("10");
-    await page.getByLabel("نسبة الضريبة %").fill("14");
+    // Week 9: no header tax box; the line's rate (filled from the product) is typed here to be sure.
+    await expect(page.getByLabel("نسبة الضريبة %")).toHaveCount(0);
+    await line.tax.fill("14");
 
     const totals = page.getByRole("group", { name: "الإجماليات" });
     await expect(totals).toContainText("1,500.00");
@@ -309,11 +314,13 @@ test.describe("with backend", () => {
     }
     expect(body.discountPercent).toBe(10);
     expect(body.discountValue).toBe(0);
-    expect(body.taxPercent).toBe(14);
+    expect(body).not.toHaveProperty("taxPercent");
     expect(body.quotationDate).toBe(day(0));
     expect(body.warehouseId).toBe(warehouseA1.id);
     expect(body).not.toHaveProperty("validUntil");
-    expect(body.lines).toEqual([{ productId: stockProduct.id, itemUnitId: carton.id, quantity: 10, unitPrice: 150 }]);
+    expect(body.lines).toEqual([
+      { productId: stockProduct.id, itemUnitId: carton.id, quantity: 10, unitPrice: 150, taxPercent: 14 },
+    ]);
 
     // Details: no unsaved-changes question, the server's code / status / totals.
     await expect(page).toHaveURL(/\/purchase-quotations\/[^/]+$/);
@@ -401,8 +408,8 @@ test.describe("with backend", () => {
     await page.getByRole("button", { name: "حفظ" }).click();
     const body = (await sent).postDataJSON();
     expect(body.lines).toEqual([
-      { productId: stockProduct.id, itemUnitId: carton.id, quantity: 2, unitPrice: 100, discountPercent: 10 },
-      { productId: serviceProduct.id, itemUnitId: piece.id, quantity: 1, unitPrice: 50, discountValue: 5 },
+      { productId: stockProduct.id, itemUnitId: carton.id, quantity: 2, unitPrice: 100, discountPercent: 10, taxPercent: 0 },
+      { productId: serviceProduct.id, itemUnitId: piece.id, quantity: 1, unitPrice: 50, discountValue: 5, taxPercent: 0 },
     ]);
 
     // Details: the lines in the same order, the discounts as typed.
@@ -448,7 +455,11 @@ test.describe("with backend", () => {
     expect(body.warehouseId).toBeNull();
     expect(body.discountPercent).toBe(0);
     expect(body.discountValue).toBe(100);
-    expect(body.lines).toEqual([{ productId: stockProduct.id, itemUnitId: carton.id, quantity: 12, unitPrice: 150 }]);
+    // Week 9: an old draft (header 14 sent by the API) keeps its line's stored rate; no header taxPercent.
+    expect(body).not.toHaveProperty("taxPercent");
+    expect(body.lines).toEqual([
+      { productId: stockProduct.id, itemUnitId: carton.id, quantity: 12, unitPrice: 150, taxPercent: 14 },
+    ]);
 
     // 12 × 150 = 1800 − 100 = 1700; tax 14% = 238 → 1938.
     await expect(page).toHaveURL(new RegExp(`/purchase-quotations/${quotation.id}$`));
@@ -480,11 +491,11 @@ test.describe("with backend", () => {
     await page.getByLabel("صالح حتى").fill(typedDay(-1));
     await line.discountTypes.getByRole("radio", { name: "مبلغ" }).click();
     await line.amount.fill("5");
-    await page.getByLabel("نسبة الضريبة %").fill("101");
+    await line.tax.fill("101");
     await page.getByRole("button", { name: "حفظ" }).click();
     await expect(page.getByText("الكمية يجب أن تكون أكبر من صفر")).toBeVisible();
     await expect(page.getByText("تاريخ الصلاحية لا يمكن أن يكون قبل تاريخ العرض")).toBeVisible();
-    await expect(page.getByText("النسبة يجب أن تكون بين 0 و 100")).toBeVisible();
+    await expect(page.getByText("نسبة الضريبة في السطر لازم تكون من 0 لـ 100 (رقمين عشريين بالكتير)")).toBeVisible();
 
     // quantity 1 × 10 = 10 < discount 15.
     await line.quantity.fill("1");
@@ -786,8 +797,8 @@ function page1(items, total = items.length, page = 1) {
 async function mockLists(page) {
   await page.route(`${API_URL}/supplier`, (route) => route.fulfill(ok([SUPPLIER])));
   await page.route(`${API_URL}/branch`, (route) => route.fulfill(ok([BRANCH])));
-  // A NEW form reads the company's default tax (GET /settings, Week 5). Unmocked it would reach the real server with
-  // the fake token → 401 → logout. "0" = a fresh database.
+  // GET /settings (the Sidebar's brand + the printed company block; the forms no longer read it, Week 9). Unmocked it
+  // would reach the real server with the fake token → 401 → logout. "0" = a fresh database.
   await page.route(`${API_URL}/settings`, (route) => route.fulfill(ok({ id: "company", defaultTaxPercent: "0" })));
   // The details' printed sheet (prompt 55) reads the default currency + the full supplier: unmocked they would reach
   // the real server with the fake token → 401 → logout.

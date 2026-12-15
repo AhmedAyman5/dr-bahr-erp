@@ -1,5 +1,6 @@
-// The totals of the sales return form (a live preview): the invoice's discount SHARE and tax % (read only, "من
-// الفاتورة"), amounts in the invoice's currency, + "المبلغ المردود للعميل" (≥ 0, ≤ the preview net; empty = 0).
+// The totals of the sales return form (a live preview): the invoice's discount SHARE and every line at its invoice
+// line's rate (Week 9: read only, "من الفاتورة"; «الضريبة» = one rate or «متعددة» + the taxes table), amounts in the
+// invoice's currency, + "المبلغ المردود للعميل" (≥ 0, ≤ the preview net; empty = 0).
 // onChange(changes) = ReturnEditor's changeHeader. Week 7 (0.12): the invoice's warehouse is a van's
 // (vanWarehouseIds) → an amber note: the refund comes out of the van's custody. Week 8 (0.8): a DAMAGED return's
 // refund always comes from the branch's cash box (also for a van's sale): its own note instead, when a refund is typed.
@@ -46,7 +47,8 @@ function ReturnTotals({ form, errors, preview, invoice, defaultCurrency, vanWare
         discountValue={preview.discountValue}
         discountPercent={invoice?.discountPercent}
         taxValue={preview.taxValue}
-        taxPercent={invoice?.taxPercent}
+        taxPercent={preview.taxPercent}
+        taxes={preview.taxes}
         netTotal={preview.netTotal}
         preview
         ratesNote="من الفاتورة"

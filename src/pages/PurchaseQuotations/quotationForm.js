@@ -5,11 +5,12 @@
 //
 // The form object (every number is the typed text):
 //   { quotationDate, validUntil, supplierId, branchId, warehouseId, notes,
-//     discountType: "percent" | "amount", discount, tax, lines: [line objects, utils/documentLines.js] }
+//     discountType: "percent" | "amount", discount, lines: [line objects, utils/documentLines.js] }
+// Week 9: no header tax: every line has its own taxPercent (from the product, editable; doc/week9/tax-per-line.txt).
 import { toDay, todayDay } from "../../utils/dates";
 import { calcDocumentTotals, calcLineTotal } from "../../utils/documentTotals";
 import { filledLineIndexes, lineFromServer, newLine, validateLines } from "../../utils/documentLines";
-import { discountFromServer, validateDiscountAndTax } from "../../utils/documents";
+import { discountFromServer, validateDiscount } from "../../utils/documents";
 
 export const NOTES_MAX = 500;
 // Quotations that can still be edited (week2flow §6.1).
@@ -24,6 +25,7 @@ export const LINE_FIELDS = {
   unitPrice: "price",
   discountPercent: "discount",
   discountValue: "discount",
+  taxPercent: "taxPercent",
   notes: "notes",
 };
 // a server header field → the form field that shows its error;
@@ -35,7 +37,6 @@ export const HEADER_FIELDS = {
   warehouseId: "warehouseId",
   discountPercent: "discount",
   discountValue: "discount",
-  taxPercent: "tax",
   notes: "notes",
 };
 // a dropdown choice that no longer exists (DOES_NOT_EXIST): what to clear.
@@ -51,9 +52,9 @@ export function showsExpired(quotation) {
 }
 
 // Starting values. quotation = the saved quotation (edit) or null (new).
-// New: today's date, the branch already chosen when there is only one, one empty line, the company's default tax
-// (defaultTax: "14", services/companySettings).
-export function getInitialForm(quotation, branches, defaultTax = "0") {
+// New: today's date, the branch already chosen when there is only one, one empty line. Edit: every line keeps its
+// saved rate (an old draft: its document's rate).
+export function getInitialForm(quotation, branches) {
   if (!quotation) {
     return {
       quotationDate: todayDay(),
@@ -64,7 +65,6 @@ export function getInitialForm(quotation, branches, defaultTax = "0") {
       notes: "",
       discountType: "percent",
       discount: "0",
-      tax: defaultTax,
       lines: [newLine()],
     };
   }
@@ -76,7 +76,6 @@ export function getInitialForm(quotation, branches, defaultTax = "0") {
     warehouseId: quotation.warehouseId ?? "",
     notes: quotation.notes ?? "",
     ...discountFromServer(quotation),
-    tax: String(quotation.taxPercent ?? "0"),
     lines: quotation.lines.map((line) => lineFromServer(line, line.unitPrice)),
   };
 }
@@ -86,7 +85,7 @@ export function getInitialForm(quotation, branches, defaultTax = "0") {
 function comparable(form) {
   const lines = filledLineIndexes(form.lines).map((index) => {
     const line = form.lines[index];
-    return [line.productId, line.itemUnitId, line.quantity, line.price, line.discountType, line.discount, line.notes];
+    return [line.productId, line.itemUnitId, line.quantity, line.price, line.discountType, line.discount, line.taxPercent, line.notes];
   });
   return JSON.stringify({ ...form, lines });
 }
@@ -95,13 +94,14 @@ export function isFormDirty(form, initialForm) {
   return comparable(form) !== comparable(initialForm);
 }
 
-// The live preview: { subTotal, discountValue, taxValue, netTotal } (numbers) + the total of every row
+// The live preview: { subTotal, discountValue, taxValue, netTotal, taxPercent, taxes } (numbers, every line at its
+// own rate) + the total of every row
 // (null when it can't be computed). The server computes the real totals when saving.
 export function getPreview(form) {
   const lineTotals = form.lines.map((line) => calcLineTotal(line));
   const totals = calcDocumentTotals(
-    lineTotals.filter((total) => total !== null),
-    { discountType: form.discountType, discount: form.discount, tax: form.tax },
+    form.lines.map((line, index) => ({ lineTotal: lineTotals[index], taxPercent: line.taxPercent })),
+    { discountType: form.discountType, discount: form.discount },
   );
   return { ...totals, lineTotals };
 }
@@ -123,9 +123,9 @@ export function validateForm(form, invalidDates) {
   if (!form.branchId) errors.branchId = "اختر الفرع";
   if (form.notes.trim().length > NOTES_MAX) errors.notes = `الحد الأقصى ${NOTES_MAX} حرف`;
 
-  Object.assign(errors, validateDiscountAndTax(form, getPreview(form).subTotal));
+  Object.assign(errors, validateDiscount(form, getPreview(form).subTotal));
 
-  const lines = validateLines(form.lines);
+  const lines = validateLines(form.lines, { requireTax: true });
   const linesError = lines.filledCount === 0 ? "يجب إضافة بند واحد على الأقل" : "";
 
   return {

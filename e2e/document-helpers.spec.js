@@ -11,7 +11,7 @@ import {
   getBranchWarehouses,
   getDefaultCurrency,
   toPartyOptions,
-  validateDiscountAndTax,
+  validateDiscount,
   withMissing,
 } from "../src/utils/documents.js";
 import { isNotFoundError } from "../src/utils/errors.js";
@@ -74,27 +74,29 @@ test.describe("discountFromServer", () => {
   });
 });
 
-test.describe("validateDiscountAndTax", () => {
-  const form = (discountType, discount, tax = "14") => ({ discountType, discount, tax });
+test.describe("validateDiscount", () => {
+  // Week 9: no header tax any more (a rate per line): only the discount is checked here.
+  const form = (discountType, discount) => ({ discountType, discount });
 
   test("valid values → no errors", () => {
-    expect(validateDiscountAndTax(form("percent", "10"), 1500)).toEqual({});
-    expect(validateDiscountAndTax(form("amount", "1500", "0"), 1500)).toEqual({});
+    expect(validateDiscount(form("percent", "10"), 1500)).toEqual({});
+    expect(validateDiscount(form("amount", "1500"), 1500)).toEqual({});
   });
 
-  test("a percent above 100 and a tax above 100", () => {
-    expect(validateDiscountAndTax(form("percent", "101", "120"), 1500)).toEqual({
-      discount: "النسبة يجب أن تكون بين 0 و 100",
-      tax: "النسبة يجب أن تكون بين 0 و 100",
-    });
+  test("a percent above 100", () => {
+    expect(validateDiscount(form("percent", "101"), 1500)).toEqual({ discount: "النسبة يجب أن تكون بين 0 و 100" });
+  });
+
+  test("an old header tax is ignored (no tax error)", () => {
+    expect(validateDiscount({ ...form("percent", "10"), tax: "120" }, 1500)).toEqual({});
   });
 
   test("an amount bigger than the subtotal", () => {
-    expect(validateDiscountAndTax(form("amount", "1500.01"), 1500)).toEqual({ discount: "قيمة الخصم أكبر من الإجمالي" });
+    expect(validateDiscount(form("amount", "1500.01"), 1500)).toEqual({ discount: "قيمة الخصم أكبر من الإجمالي" });
   });
 
   test("a negative amount is refused by the money check (not compared with the subtotal)", () => {
-    const errors = validateDiscountAndTax(form("amount", "-5"), 1500);
+    const errors = validateDiscount(form("amount", "-5"), 1500);
     expect(errors.discount).toBeTruthy();
     expect(errors.discount).not.toBe("قيمة الخصم أكبر من الإجمالي");
   });

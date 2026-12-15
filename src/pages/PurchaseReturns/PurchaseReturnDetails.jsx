@@ -222,6 +222,7 @@ function PurchaseReturnDetails() {
           discountPercent={ret.discountPercent}
           taxValue={ret.taxValue}
           taxPercent={ret.taxPercent}
+          taxes={ret.taxes}
           netTotal={ret.netTotal}
           extraRows={[{ key: "refund", label: "المبلغ المسترد", value: ret.refundAmount }]}
           currencyCaption={
