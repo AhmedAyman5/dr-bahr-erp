@@ -2,8 +2,15 @@
 // tax, the print / Excel lines and the Excel sections. Every number is the server's string: nothing is summed here.
 import { dayToText, monthStartDay, todayDay } from "../../utils/dates";
 import { formatDay } from "../../utils/format";
+import { taxesRowRate } from "../../utils/taxRates";
 
 export const TITLE = "تقرير الضريبة";
+// Under the documents table: an all-exempt document has taxValue 0, so the server leaves it out of documents[].
+export const EXEMPT_NOTE = "المستندات اللي كل أصنافها معفية مش بتظهر هنا، بس قيمتها محسوبة في «المعفاة»";
+
+// The «النسبة» cell of «حسب نسبة الضريبة»: the same text as the documents' taxes table (one spelling for 0%):
+// "0" → «معفي (0%)», "14" → "14%", "12.50" → "12.5%".
+export const rateLabel = taxesRowRate;
 
 // The CURRENT month (its 1st → today).
 export function defaultPeriod() {
@@ -37,7 +44,7 @@ export function periodLine({ dateFrom, dateTo }) {
   return "الفترة: كل الفترات";
 }
 
-// ---------- Excel: the summary, then the documents ----------
+// ---------- Excel: the summary, the rates, then the documents ----------
 
 const SUMMARY_COLUMNS = [
   { header: "البند", type: "text", width: 30, value: (row) => row.label },
@@ -49,8 +56,17 @@ const DOCUMENT_COLUMNS = [
   { header: "النوع", type: "text", width: 30, value: (row) => documentTypeLabel(row.type) },
   { header: "الرقم", type: "text", width: 18, value: (row) => row.code },
   { header: "التاريخ", type: "text", width: 26, value: (row) => formatDay(row.date) },
-  { header: "المبلغ الخاضع", type: "money", width: 16, value: (row) => row.taxableAmount },
+  { header: "الخاضع للضريبة", type: "money", width: 16, value: (row) => row.taxableAmount },
+  { header: "معفي", type: "money", width: 14, value: (row) => row.exemptAmount },
   { header: "الضريبة", type: "money", width: 14, value: (row) => row.taxValue },
+];
+
+const RATE_COLUMNS = [
+  { header: "النسبة", type: "text", width: 30, value: (row) => rateLabel(row.taxPercent) },
+  { header: "المبيعات الخاضعة", type: "money", width: 18, value: (row) => row.taxableSales },
+  { header: "ضريبة المبيعات", type: "money", width: 26, value: (row) => row.salesTax },
+  { header: "المشتريات الخاضعة", type: "money", width: 16, value: (row) => row.taxablePurchases },
+  { header: "ضريبة المشتريات", type: "money", width: 14, value: (row) => row.purchasesTax },
 ];
 
 export function excelSections(data) {
@@ -59,11 +75,14 @@ export function excelSections(data) {
     { label: "ضريبة المشتريات (مدخلات)", amount: data.inputTax },
     { label: "صافي الضريبة", amount: data.netVat, note: netVatMeaning(data.netVat), style: "total" },
     { label: "المبيعات الخاضعة", amount: data.taxableSales, note: "قبل الضريبة" },
+    { label: "المبيعات المعفاة", amount: data.exemptSales, note: "نسبتها 0%" },
     { label: "المشتريات الخاضعة", amount: data.taxablePurchases, note: "قبل الضريبة" },
+    { label: "المشتريات المعفاة", amount: data.exemptPurchases, note: "نسبتها 0%" },
     { label: "مطابق للقيود", note: data.matchesLedger ? "نعم" : "لا" },
   ];
   return [
     { title: "الملخص", columns: SUMMARY_COLUMNS, rows: summary },
+    { title: "حسب نسبة الضريبة", columns: RATE_COLUMNS, rows: data.byRate },
     { title: "المستندات", columns: DOCUMENT_COLUMNS, rows: data.documents },
   ];
 }

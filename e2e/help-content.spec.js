@@ -93,6 +93,9 @@ const BANNED_SYNONYMS = [
   "قاعدة البيانات", // → بيانات البرنامج
   "مجموعة أصناف", // → تصنيف
   "أبلغ مدير النظام", // → بلّغ الدعم الفني
+  // Prompt 92 (Week 9 closing).
+  "المبلغ الخاضع", // → الخاضع للضريبة
+  "0% معفي", // → معفي (0%)
 ];
 
 // Formal / written-Arabic words (STYLE_GUIDE.md §3 rule 1: Egyptian Arabic, "اضغط" not "يرجى الضغط"), searched as

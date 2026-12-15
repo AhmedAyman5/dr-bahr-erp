@@ -2,8 +2,8 @@
 // components/reports/ReportFrame ReportBody + TrialBalance): who made the program and how to reach them. Print only
 // (hidden on screen); gray, small, centered; the phone number left to right.
 // Usage: <PrintCredit />
-export const PRINT_CREDIT_TEXT = "تم إنشاء هذا المستند ببرنامج AXON لإدارة الموارد";
-export const PRINT_CREDIT_PHONE = "+20 155 203 1617";
+const PRINT_CREDIT_TEXT = "تم إنشاء هذا المستند ببرنامج AXON لإدارة الموارد";
+const PRINT_CREDIT_PHONE = "+20 155 203 1617";
 
 function PrintCredit() {
   return (

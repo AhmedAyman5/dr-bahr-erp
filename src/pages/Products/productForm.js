@@ -8,13 +8,13 @@ export const PRODUCT_ETA_KEYS = ["etaCodeType", "etaItemCode"];
 
 // Week 8 (FRONTEND_WEEK8_READ_FIRST 0.4): «مدة الضمان (شهور)», optional, a whole number 0 – 120 (empty = no warranty;
 // counted by the server from the sales invoice's date).
-export const WARRANTY_MAX = 120;
-export const WARRANTY_ERROR = "مدة الضمان لازم تكون من 0 لـ 120 شهر";
+const WARRANTY_MAX = 120;
+const WARRANTY_ERROR = "مدة الضمان لازم تكون من 0 لـ 120 شهر";
 
 // Week 9 (FRONTEND_WEEK9_READ_FIRST 0.1 + PART 1): «نسبة الضريبة %» = taxPercent, required, 0 – 100, at most 2
 // decimals ("0" = معفي). The server's VALIDATION_FAILED taxPercent has the same rules: the client checks first.
-export const TAX_RANGE_ERROR = "النسبة لازم تكون من 0 لـ 100";
-export const TAX_DECIMALS_ERROR = "رقمين عشريين بالكتير";
+const TAX_RANGE_ERROR = "النسبة لازم تكون من 0 لـ 100";
+const TAX_DECIMALS_ERROR = "رقمين عشريين بالكتير";
 const TAX_REQUIRED = "نسبة الضريبة مطلوبة";
 const NUMBER_PATTERN = /^-?\d+(\.\d+)?$/;
 
@@ -34,7 +34,7 @@ export function taxServerError(sentText) {
 }
 
 // A saved rate as the text of the input: "14" stays "14", "12.50" → "12.5"; missing → "0".
-export function taxText(value) {
+function taxText(value) {
   const number = Number(value);
   return value !== null && value !== undefined && value !== "" && Number.isFinite(number) ? String(number) : "0";
 }

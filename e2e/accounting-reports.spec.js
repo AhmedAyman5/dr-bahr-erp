@@ -58,18 +58,22 @@ const BALANCE = {
   balanced: true,
 };
 
-// W6-14 (November); dates echoed.
+// W6-14 (November) with the Week 9 keys (accounting-reports.txt 3): one-rate documents, nothing exempt); dates echoed.
+// The W9-10 answer (exempt parts, «حسب نسبة الضريبة») is tested in vat-report.spec.js.
 const VAT = {
   outputTax: "191.52",
   inputTax: "189.00",
   netVat: "2.52",
   taxableSales: "1368.00",
   taxablePurchases: "1350.00",
+  exemptSales: "0.00",
+  exemptPurchases: "0.00",
+  byRate: [{ taxPercent: "14", taxableSales: "1368.00", salesTax: "191.52", taxablePurchases: "1350.00", purchasesTax: "189.00" }],
   documents: [
-    { type: "PI", id: "pi1", code: "PI-2026-000001", date: "2026-11-24", taxableAmount: "1350.00", taxValue: "189.00" },
-    { type: "SI", id: "si1", code: "SI-2026-000001", date: "2026-11-27", taxableAmount: "855.00", taxValue: "119.70" },
-    { type: "SR", id: "sr1", code: "SR-2026-000001", date: "2026-11-27", taxableAmount: "-171.00", taxValue: "-23.94" },
-    { type: "SI", id: "si3", code: "SI-2026-000003", date: "2026-11-30", taxableAmount: "684.00", taxValue: "95.76" },
+    { type: "PI", id: "pi1", code: "PI-2026-000001", date: "2026-11-24", taxableAmount: "1350.00", exemptAmount: "0.00", taxValue: "189.00" },
+    { type: "SI", id: "si1", code: "SI-2026-000001", date: "2026-11-27", taxableAmount: "855.00", exemptAmount: "0.00", taxValue: "119.70" },
+    { type: "SR", id: "sr1", code: "SR-2026-000001", date: "2026-11-27", taxableAmount: "-171.00", exemptAmount: "0.00", taxValue: "-23.94" },
+    { type: "SI", id: "si3", code: "SI-2026-000003", date: "2026-11-30", taxableAmount: "684.00", exemptAmount: "0.00", taxValue: "95.76" },
   ],
   matchesLedger: true,
 };

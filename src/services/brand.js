@@ -15,7 +15,7 @@
 // PrintHeader, e.g. "فاتورة بيع SI-2026-000005"): the browser offers it as the PDF file name. Restored after.
 import axonMark from "../assets/axon-mark.png";
 
-export const APP_NAME = "AXON";
+const APP_NAME = "AXON";
 export const APP_TAGLINE = "برنامج إدارة الموارد";
 const STORAGE_KEY = "brand";
 

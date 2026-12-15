@@ -2,9 +2,10 @@
 // ../backend/doc/week6/accounting-reports.txt section 3), FRONTEND_WEEK6_READ_FIRST PART 5.3, week6flow 7.1 + 11.8.
 //
 // NOT branch-scoped (decision 7). Filters: من / إلى (start: the CURRENT month) + PeriodPresets; the report loads at
-// once on every change and stays dimmed while the next answer loads. 5 cards (the tax from the entries, the taxable
-// amounts from the documents) + the documents table (a return is negative: its minus is kept). No totals row: the
-// cards ARE the totals (nothing is summed here). matchesLedger false → an amber alert.
+// once on every change and stays dimmed while the next answer loads. 7 cards (the tax from the entries, the taxable /
+// exempt amounts from the documents) + «حسب نسبة الضريبة» (byRate, Week 9) + the documents table with «معفي» (a
+// return is negative: its minus is kept). No totals row: the cards ARE the totals (nothing is summed here).
+// matchesLedger false → an amber alert. A document with no tax at all is not in documents[] (server rule).
 import { useState } from "react";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
@@ -23,7 +24,16 @@ import useReportExport from "../../hooks/useReportExport";
 import { formatCount, formatDay, formatMoney } from "../../utils/format";
 import { hasReport, isReportReady } from "../../utils/reports";
 import { getVatReport } from "./vatReportApi";
-import { TITLE, defaultPeriod, documentTypeLabel, excelSections, netVatMeaning, periodLine } from "./vatReportRows";
+import {
+  EXEMPT_NOTE,
+  TITLE,
+  defaultPeriod,
+  documentTypeLabel,
+  excelSections,
+  netVatMeaning,
+  periodLine,
+  rateLabel,
+} from "./vatReportRows";
 
 const SUBTITLE = "ضريبة القيمة المضافة في فترة: من القيود، ومستنداتها المُرحّلة، بالعملة الأساسية";
 const MISMATCH_TEXT =
@@ -37,8 +47,18 @@ const COLUMNS = [
     render: (row) => <SourceDocumentLink movement={{ sourceType: row.type, sourceId: row.id, sourceCode: row.code }} />,
   },
   { key: "date", label: "التاريخ", render: (row) => formatDay(row.date) },
-  { key: "taxableAmount", label: "المبلغ الخاضع", render: (row) => <AmountCell value={row.taxableAmount} /> },
+  { key: "taxableAmount", label: "الخاضع للضريبة", render: (row) => <AmountCell value={row.taxableAmount} /> },
+  { key: "exemptAmount", label: "معفي", render: (row) => <AmountCell value={row.exemptAmount} /> },
   { key: "taxValue", label: "الضريبة", render: (row) => <AmountCell value={row.taxValue} /> },
+];
+
+// «حسب نسبة الضريبة»: one row per rate, in the server's order (ascending, 0% included).
+const RATE_COLUMNS = [
+  { key: "taxPercent", label: "النسبة", render: (row) => <span dir="ltr">{rateLabel(row.taxPercent)}</span> },
+  { key: "taxableSales", label: "المبيعات الخاضعة", render: (row) => <AmountCell value={row.taxableSales} /> },
+  { key: "salesTax", label: "ضريبة المبيعات", render: (row) => <AmountCell value={row.salesTax} /> },
+  { key: "taxablePurchases", label: "المشتريات الخاضعة", render: (row) => <AmountCell value={row.taxablePurchases} /> },
+  { key: "purchasesTax", label: "ضريبة المشتريات", render: (row) => <AmountCell value={row.purchasesTax} /> },
 ];
 
 // One summary card (a region named by its title). emphasized = صافي الضريبة.
@@ -108,15 +128,24 @@ function VatReport() {
             {MISMATCH_TEXT}
           </Alert>
         )}
-        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <VatCard title="ضريبة المبيعات (مخرجات)" value={data.outputTax} note="حساب 2102" />
           <VatCard title="ضريبة المشتريات (مدخلات)" value={data.inputTax} note="حساب 1105" />
           <VatCard title="صافي الضريبة" value={data.netVat} note={netVatMeaning(data.netVat)} emphasized />
+        </div>
+        <div className="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <VatCard title="المبيعات الخاضعة" value={data.taxableSales} note="قبل الضريبة، بعد المرتجعات" />
+          <VatCard title="المبيعات المعفاة" value={data.exemptSales} note="نسبتها 0%، بعد المرتجعات" />
           <VatCard title="المشتريات الخاضعة" value={data.taxablePurchases} note="قبل الضريبة، بعد المرتجعات" />
+          <VatCard title="المشتريات المعفاة" value={data.exemptPurchases} note="نسبتها 0%، بعد المرتجعات" />
+        </div>
+        <h2 className="mb-3 text-base font-semibold text-slate-900">حسب نسبة الضريبة</h2>
+        <div className="mb-6">
+          <DataTable columns={RATE_COLUMNS} rows={data.byRate} rowKey="taxPercent" />
         </div>
         <h2 className="mb-3 text-base font-semibold text-slate-900">المستندات</h2>
         {renderDocuments(data.documents)}
+        <p className="mt-2 text-xs text-slate-500">{EXEMPT_NOTE}</p>
       </>
     );
   }

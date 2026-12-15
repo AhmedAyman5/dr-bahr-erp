@@ -4,10 +4,10 @@ import { getErrorMessage } from "../../utils/errors";
 import { formatCount, formatNumber } from "../../utils/format";
 import { taxServerError, validateTaxPercent } from "./productForm";
 
-export const MAX_PRODUCTS = 500;
+const MAX_PRODUCTS = 500;
 export const ALL_OR_NOTHING =
   "التعديل بيحصل على كل الأصناف مرة واحدة: لو فيه غلطة في أي صنف، مفيش ولا صنف بيتغير. والمستندات القديمة بتفضل بنسبها.";
-export const CATEGORY_HINT = "الأصناف النشطة في التصنيف ده بس";
+const CATEGORY_HINT = "الأصناف النشطة في التصنيف ده بس";
 
 export const MODES = [
   { value: "products", label: "أصناف مختارة", hint: `اختار من 1 لـ ${MAX_PRODUCTS} صنف من القائمة` },

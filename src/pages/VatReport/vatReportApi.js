@@ -4,9 +4,10 @@
 import api from "../../services/api";
 
 // GET /reports/vat?dateFrom&dateTo
-// → { dateFrom, dateTo, outputTax, inputTax, netVat, taxableSales, taxablePurchases,
-//     documents: [{ type: SI | SR | PI | PR, id, code, date, taxableAmount, taxValue }] (a return is negative),
-//     matchesLedger }  (every amount a 2-decimal string)
+// → { dateFrom, dateTo, outputTax, inputTax, netVat, taxableSales, taxablePurchases, exemptSales, exemptPurchases,
+//     byRate: [{ taxPercent, taxableSales, salesTax, taxablePurchases, purchasesTax }] (ascending, 0% included),
+//     documents: [{ type: SI | SR | PI | PR, id, code, date, taxableAmount, exemptAmount, taxValue }] (a return is
+//     negative; only the documents WITH a tax), matchesLedger }  (every amount a 2-decimal string; Week 9 0.13)
 export async function getVatReport({ dateFrom, dateTo }) {
   const params = {};
   if (dateFrom) params.dateFrom = dateFrom;

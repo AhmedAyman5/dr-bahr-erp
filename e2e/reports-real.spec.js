@@ -163,6 +163,8 @@ test.describe("with backend: the reports agree, the screens show the server's nu
       "صافي الضريبة": vat.netVat,
       "المبيعات الخاضعة": vat.taxableSales,
       "المشتريات الخاضعة": vat.taxablePurchases,
+      "المبيعات المعفاة": vat.exemptSales,
+      "المشتريات المعفاة": vat.exemptPurchases,
     };
     for (const [name, value] of Object.entries(cards)) {
       await expect(page.getByRole("region", { name }), name).toContainText(formatMoney(value));
