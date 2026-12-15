@@ -1,15 +1,22 @@
 // Small pieces shared by the printed sheets (PrintDocument, PrintVoucher):
-//   <PrintSheet label="فاتورة بيع">…</PrintSheet>  the sheet: hidden on screen, shown only in print (the details page's
-//                                                  screen content is print:hidden)
+//   <PrintSheet label="فاتورة بيع" printTitle="فاتورة بيع SI-2026-000005">…</PrintSheet>
+//                                                  the sheet: hidden on screen, shown only in print (the details page's
+//                                                  screen content is print:hidden); printTitle = the PDF file name the
+//                                                  browser offers (services/brand.js reads data-print-title)
 //   <PrintStamp text="مسودة — غير معتمدة" />      a red bordered rotated label at the top (nothing when text is empty)
 //   <PrintMoney value="974.7" symbol="ج.م" />      "974.70 ج.م" (the number ltr, the symbol after it)
 //   <PrintedBy />                                   "طُبع في <now> بواسطة <username>" small gray at the bottom
 import useSessionUser from "../../hooks/useSessionUser";
 import { formatDateTime, formatMoney } from "../../utils/format";
 
-export function PrintSheet({ label, children }) {
+export function PrintSheet({ label, printTitle, children }) {
   return (
-    <article aria-label={label} className="relative hidden text-slate-900 print:block" data-print-sheet>
+    <article
+      aria-label={label}
+      className="relative hidden text-slate-900 print:block"
+      data-print-sheet
+      data-print-title={printTitle || label}
+    >
       {children}
     </article>
   );

@@ -24,7 +24,8 @@ import LogoField from "./LogoField";
 const FORM_ID = "company-settings-form";
 const CHECK_FIELDS = "راجع الحقول المحددة باللون الأحمر";
 const GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2";
-const TAX_HINT = "اقتراح بس: بتتحط في خانة الضريبة لما تعمل فاتورة أو عرض سعر جديد، وتقدر تغيّرها";
+// Week 9 (FRONTEND_WEEK9_READ_FIRST 0.4): the default rate of a NEW product (the server never reads it).
+const TAX_HINT = "بتتحط تلقائي في الصنف الجديد، وكل صنف له نسبته";
 
 function SettingsEditor({ settings: loadedSettings, lastChangedBy = "", savedBy = "" }) {
   const [settings, setSettings] = useState(loadedSettings); // the saved row
@@ -148,7 +149,7 @@ function SettingsEditor({ settings: loadedSettings, lastChangedBy = "", savedBy 
           <Input label="الرقم الضريبي" dir="ltr" {...fieldProps("taxNumber")} />
           <Input label="السجل التجاري" dir="ltr" {...fieldProps("commercialRecord")} />
           <div>
-            <Input label="الضريبة الافتراضية %" required dir="ltr" inputMode="decimal" {...fieldProps("defaultTaxPercent")} />
+            <Input label="الضريبة الافتراضية للصنف الجديد %" required dir="ltr" inputMode="decimal" {...fieldProps("defaultTaxPercent")} />
             {!errors.defaultTaxPercent && <p className="mt-1 text-xs text-slate-500">{TAX_HINT}</p>}
           </div>
           <Input label="كود النشاط (المصلحة)" dir="ltr" {...fieldProps("etaActivityCode")} />

@@ -42,6 +42,7 @@ export const FIELD_AR = {
   address: "العنوان",
   barcode: "الباركود",
   categoryId: "التصنيف",
+  productIds: "الأصناف", // Week 9: «تعديل الضريبة» (PATCH /products/tax-percent)
   primaryItemUnitId: "الوحدة الأساسية",
   productId: "الصنف",
   itemType: "نوع الصنف",
@@ -127,7 +128,7 @@ export const FIELD_AR = {
   companyNameEn: "الاسم بالإنجليزي",
   invoiceFooter: "تذييل الفاتورة",
   etaActivityCode: "كود النشاط",
-  defaultTaxPercent: "الضريبة الافتراضية %",
+  defaultTaxPercent: "الضريبة الافتراضية للصنف الجديد %",
   logo: "الشعار",
   // Week 5 ETA fields (FRONTEND_WEEK5_READ_FIRST 0.14; nationalId is above).
   etaBranchCode: "كود الفرع عند المصلحة",

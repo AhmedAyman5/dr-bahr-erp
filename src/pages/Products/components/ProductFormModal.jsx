@@ -1,7 +1,7 @@
 // Add + edit form for a product, in one modal.
 // Usage (render it only while open, so the form starts fresh every time):
 //   {formOpen && (
-//     <ProductFormModal product={productToEdit} categories={categories} units={units}
+//     <ProductFormModal product={productToEdit} categories={categories} units={units} defaultTax="14"
 //       onClose={closeForm} onSaved={handleSaved} onRefreshLists={refresh} onImageChanged={refresh} />
 //   )}
 //   product = null → add mode, product = object → edit mode.
@@ -11,6 +11,8 @@
 // Edit mode loads GET /products/:id: when its "units" list is not empty, the primary unit is shown
 // read-only. Stock movements can't be known in advance: then the backend's error explains it on save.
 // Week 5: the optional ETA fields (components/ProductEtaFields), open when one has a value.
+// Week 9: «نسبة الضريبة %» (components/ProductTaxField, required 0 – 100): a NEW product starts with the settings'
+// default rate (defaultTax, loaded by the page), an edit with the product's own rate.
 // Week 8: the optional «مدة الضمان (شهور)» (0 – 120, empty = none); the image has its own endpoints (never sent here):
 // edit mode shows «صورة الصنف» on top (components/ProductImageField, saved at once by its own buttons). After an image
 // change the product is read again (its image.updatedAt) and onImageChanged() refreshes the list's thumbnail.
@@ -22,13 +24,13 @@ import Modal from "../../../components/ui/Modal";
 import Select from "../../../components/ui/Select";
 import useLoadData from "../../../hooks/useLoadData";
 import { getErrorMessage } from "../../../utils/errors";
-import { getEtaFieldError } from "../../../utils/eta";
 import { ITEM_TYPES } from "../../../utils/labels";
-import { WARRANTY_ERROR, getInitialForm, hasUnusualPriceOrder, validateProductForm } from "../productForm";
+import { getFieldServerError, getInitialForm, hasUnusualPriceOrder, validateProductForm } from "../productForm";
 import { createProduct, getProduct, updateProduct } from "../productsApi";
 import { BARCODE_USED_TEXT, getBarcodeConflictPlace } from "../productUnits";
 import ProductEtaFields from "./ProductEtaFields";
 import ProductImageField from "./ProductImageField";
+import ProductTaxField from "./ProductTaxField";
 
 const FORM_ID = "product-form";
 const PRIMARY_UNIT_LOCKED = "لا يمكن تغيير الوحدة الأساسية بعد استخدام الصنف (له حركات مخزن أو وحدات)";
@@ -44,9 +46,9 @@ function FormSection({ title, children }) {
   );
 }
 
-function ProductFormModal({ product, categories, units, onClose, onSaved, onRefreshLists, onImageChanged }) {
+function ProductFormModal({ product, categories, units, defaultTax, onClose, onSaved, onRefreshLists, onImageChanged }) {
   const isEdit = Boolean(product);
-  const initialForm = getInitialForm(product);
+  const initialForm = getInitialForm(product, defaultTax);
 
   const [form, setForm] = useState(initialForm);
   const [fieldErrors, setFieldErrors] = useState({});
@@ -113,15 +115,10 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
         setSaving(false);
         return;
       }
-      // Week 8: the warranty months out of 0 – 120 (VALIDATION_FAILED warrantyMonths): under the field.
-      if (err.response?.data?.field === "warrantyMonths") {
-        setFieldErrors({ ...fieldErrors, warrantyMonths: WARRANTY_ERROR });
-        setSaving(false);
-        return;
-      }
-      const etaError = getEtaFieldError(err);
-      if (etaError) {
-        setFieldErrors({ ...fieldErrors, [etaError.field]: etaError.message });
+      // The warranty, the tax rate or an ETA field: under the field.
+      const fieldError = getFieldServerError(err, form);
+      if (fieldError) {
+        setFieldErrors({ ...fieldErrors, [fieldError.field]: fieldError.message });
         setSaving(false);
         return;
       }
@@ -238,7 +235,7 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
           <Input label="طريقة حساب التكلفة" value="متوسط التكلفة المرجح" readOnly />
         </FormSection>
 
-        <FormSection title="الأسعار">
+        <FormSection title="الأسعار والضريبة">
           <Input label="سعر التجزئة" required {...numberInputProps("retailPrice")} />
           <Input label="سعر الجملة" required {...numberInputProps("wholesalePrice")} />
           <Input label="سعر جملة الجملة" required {...numberInputProps("bulkWholesalePrice")} />
@@ -247,6 +244,7 @@ function ProductFormModal({ product, categories, units, onClose, onSaved, onRefr
               تنبيه: المعتاد أن يكون سعر التجزئة ≥ سعر الجملة ≥ سعر جملة الجملة. راجع الأسعار قبل الحفظ.
             </Alert>
           )}
+          <ProductTaxField value={form.taxPercent} onChange={handleChange} error={fieldErrors.taxPercent} />
         </FormSection>
 
         <FormSection title="المخزون">

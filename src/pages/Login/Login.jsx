@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { LogIn } from "lucide-react";
-import logo from "../../assets/logo.png";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
 import Input from "../../components/ui/Input";
+import useBrand from "../../hooks/useBrand";
+import { APP_TAGLINE } from "../../services/brand";
 import { saveSession, takeSessionExpired } from "../../services/session";
 import { getErrorMessage } from "../../utils/errors";
 import { login } from "./loginApi";
@@ -13,6 +14,8 @@ const EMPTY_FORM = { username: "", password: "" };
 
 function Login() {
   const navigate = useNavigate();
+  // No session yet: the last brand this browser saw (services/brand.js), else AXON.
+  const brand = useBrand();
   const [form, setForm] = useState(EMPTY_FORM);
   const [fieldErrors, setFieldErrors] = useState({});
   const [error, setError] = useState("");
@@ -55,9 +58,12 @@ function Login() {
     <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
       <div className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
         <div className="mb-6 flex flex-col items-center gap-2 text-center">
-          <img src={logo} alt="د. بحر" className="h-16 w-16 object-contain" />
-          <h1 className="text-xl font-bold text-slate-900">تسجيل الدخول</h1>
-          <p className="text-sm text-slate-500">برنامج د. بحر لإدارة الموارد</p>
+          <img src={brand.logo} alt={brand.name} className="h-16 max-w-full object-contain" />
+          <p className="max-w-full text-lg font-bold break-words text-slate-900" data-brand-name>
+            {brand.name}
+          </p>
+          <p className="text-sm text-slate-500">{APP_TAGLINE}</p>
+          <h1 className="mt-3 text-xl font-bold text-slate-900">تسجيل الدخول</h1>
         </div>
 
         {sessionExpired && (

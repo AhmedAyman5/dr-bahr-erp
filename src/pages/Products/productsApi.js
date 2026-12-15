@@ -35,6 +35,8 @@ function toProductBody(form, isEdit) {
     hasExpiryDate: form.itemType === "SERVICE" ? false : Boolean(form.hasExpiryDate),
     // Week 8 (FRONTEND_WEEK8_READ_FIRST 0.4): «مدة الضمان (شهور)».
     warrantyMonths: warrantyField(form.warrantyMonths, isEdit),
+    // Week 9 (FRONTEND_WEEK9_READ_FIRST 0.1): «نسبة الضريبة %», required by the form: always a number (never null).
+    taxPercent: Number(form.taxPercent.trim()),
     // Week 5: the optional ETA fields (FRONTEND_WEEK5_READ_FIRST 0.14), like the barcode above.
     etaCodeType: optionalField(form.etaCodeType, isEdit),
     etaItemCode: optionalField(form.etaItemCode, isEdit),
@@ -75,6 +77,17 @@ export async function updateProduct(id, form) {
 
 export async function deleteProduct(id) {
   await api.delete(`/products/${id}`);
+}
+
+// ---- «تعديل الضريبة» (Week 9, products.txt 7): ONE rate for many products, all or nothing (products.manage) ----
+// Exactly ONE of the two keys is sent: { productIds: [...], taxPercent } (1 – 500 ids) or { categoryId, taxPercent }
+// (the category's ACTIVE products only, not its sub-categories). → { updated: N } = how many really changed (0 is
+// possible: the ones that already had the rate are not counted).
+export async function updateProductsTax({ mode, productIds, categoryId, taxPercent }) {
+  const rate = Number(String(taxPercent).trim());
+  const body = mode === "category" ? { categoryId, taxPercent: rate } : { productIds, taxPercent: rate };
+  const response = await api.patch("/products/tax-percent", body);
+  return response.data.data;
 }
 
 // ---- Product image (صورة الصنف, Week 8): ../backend/doc/week8/product-image.txt ----

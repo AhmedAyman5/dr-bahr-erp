@@ -35,16 +35,23 @@
   }
 }
 
-/* Printing a report (Week 6: window.print()): A4, a white page, the soft colors kept, rows never cut in two.
-   What prints is chosen with Tailwind's print: variants (Sidebar / Header / filters / buttons are print:hidden). */
+/* Printing (documents, vouchers, reports: window.print()): A4, a white page, the soft colors kept, rows never cut in
+   two. What prints is chosen with Tailwind's print: variants (Sidebar / Header / filters / buttons are print:hidden).
+   The page margin is 0: the browser then has no room for its OWN header / footer (title, date, "localhost…" URL, page
+   number), even when "Headers and footers" is ticked. The 12mm white margin is the body's padding instead, and
+   box-decoration-break: clone repeats that padding on EVERY page (the top and the bottom of the middle pages of a long
+   report too), not only at the very top and bottom. */
 @media print {
   @page {
     size: A4;
-    margin: 12mm;
+    margin: 0;
   }
 
   body {
     background: white;
+    padding: 12mm;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 
   * {

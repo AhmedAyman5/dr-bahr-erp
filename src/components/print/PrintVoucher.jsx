@@ -9,6 +9,7 @@
 import { amountInWords } from "../../utils/amountInWords";
 import { dayToText } from "../../utils/dates";
 import CompanyPrintBlock from "./CompanyPrintBlock";
+import PrintCredit from "./PrintCredit";
 import { PrintMoney, PrintSheet, PrintStamp, PrintedBy } from "./PrintParts";
 
 function Line({ label, children }) {
@@ -41,7 +42,7 @@ function PrintVoucher({
   const words = amountInWords(amount, currency);
 
   return (
-    <PrintSheet label={title}>
+    <PrintSheet label={title} printTitle={`${title} ${code}`}>
       <CompanyPrintBlock />
       <PrintStamp text={stamp} />
       <hr className="border-slate-400" />
@@ -97,6 +98,7 @@ function PrintVoucher({
         ))}
       </div>
       <PrintedBy />
+      <PrintCredit />
     </PrintSheet>
   );
 }

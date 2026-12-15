@@ -12,6 +12,7 @@ import ErrorState from "../../components/ui/ErrorState";
 import FiltersStatusRow from "../../components/ui/FiltersStatusRow";
 import LoadingState from "../../components/ui/LoadingState";
 import PageLink from "../../components/ui/PageLink";
+import PrintCredit from "../../components/print/PrintCredit";
 import PrintHeader from "../../components/reports/PrintHeader";
 import { ReportBar } from "../../components/reports/ReportFrame";
 import useLoadData from "../../hooks/useLoadData";
@@ -140,6 +141,7 @@ function TrialBalance() {
       <PrintHeader title={TITLE} lines={lines} />
       <ReportBar ready={!loading && !error} exporter={exporter} onExport={exportExcel} />
       <div className={loading ? "opacity-60" : ""}>{renderContent()}</div>
+      {data && <PrintCredit />}
     </div>
   );
 }

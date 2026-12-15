@@ -3,7 +3,8 @@
 //   ReportBar    — the line above the report: a summary on the start side, طباعة / تصدير Excel on the end side, and
 //                  the export error under it.
 //   ReportBody   — the report itself: the first load → LoadingState; an error → ErrorState (retry); a scoped user
-//                  without a branch → nothing (the filters say it); else the answer, dimmed while a filter loads.
+//                  without a branch → nothing (the filters say it); else the answer, dimmed while a filter loads,
+//                  + the print-only last line (components/print/PrintCredit).
 // Usage (report = hooks/useReport, exporter = hooks/useReportExport):
 //   <FiltersCard filtersSet={filtersSet} onClear={clear} loading={report.loading}>…grid items…</FiltersCard>
 //   <PrintHeader title={TITLE} lines={lines} />
@@ -11,6 +12,7 @@
 //     exporter={exporter} onExport={exportExcel} />
 //   <ReportBody report={report} noBranch={noBranch} loadingText="جارٍ التحميل...">{(data) => <Table data={data} />}</ReportBody>
 import Alert from "../ui/Alert";
+import PrintCredit from "../print/PrintCredit";
 import ErrorState from "../ui/ErrorState";
 import FiltersStatusRow from "../ui/FiltersStatusRow";
 import LoadingState from "../ui/LoadingState";
@@ -47,5 +49,10 @@ export function ReportBody({ report, noBranch, loadingText, children }) {
   if (noBranch) return null;
   if (report.error) return <ErrorState message={report.error} onRetry={report.reload} />;
   if (!report.data) return <LoadingState message={loadingText} />;
-  return <div className={report.loading ? "opacity-60" : ""}>{children(report.data)}</div>;
+  return (
+    <div className={report.loading ? "opacity-60" : ""}>
+      {children(report.data)}
+      <PrintCredit />
+    </div>
+  );
 }

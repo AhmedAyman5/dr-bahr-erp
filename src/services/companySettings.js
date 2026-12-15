@@ -3,13 +3,16 @@
 // Docs: ../backend/doc/week5/settings.txt, FRONTEND_WEEK5_READ_FIRST PART 7.
 //
 // Usage:
-//   const tax = await getDefaultTaxText();         // "14" for the tax box of a NEW invoice / quotation, "0" on a failure
+//   const tax = await getDefaultTaxText();         // "14": the rate of a NEW product (Week 9) / the tax box of a new
+//                                                  // invoice / quotation (until Prompt 91); "0" on a failure
 //   const settings = await getCompanySettings();   // the whole row (the report PrintHeader); a failure THROWS
 //   setCompanySettingsCache(saved);                // pages/CompanySettings after a save (or a fresh GET)
 //
 // The cache belongs to the session's token: after a logout / another login (clearSession, a new token) the next
 // call asks the server again. A failed request is not kept: the next caller tries again.
+// Every loaded / saved row also sets the brand (services/brand.js: the Sidebar's name + logo, the tab title).
 import api from "./api";
+import { setBrandFromSettings } from "./brand";
 import { getToken } from "./session";
 
 let cached = null; // { token, promise }
@@ -19,7 +22,10 @@ export function getCompanySettings() {
   const token = getToken();
   if (cached && cached.token === token) return cached.promise;
 
-  const promise = api.get("/settings").then((response) => response.data.data);
+  const promise = api.get("/settings").then((response) => {
+    setBrandFromSettings(response.data.data);
+    return response.data.data;
+  });
   cached = { token, promise };
   promise.catch(() => {
     if (cached?.promise === promise) cached = null;
@@ -29,6 +35,7 @@ export function getCompanySettings() {
 
 export function setCompanySettingsCache(settings) {
   cached = { token: getToken(), promise: Promise.resolve(settings) };
+  setBrandFromSettings(settings);
 }
 
 // The default tax as the text of a tax input: "14" (never "14.00"). Never throws: the settings can't be read →

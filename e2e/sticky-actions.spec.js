@@ -219,7 +219,13 @@ test.describe("mocked API", () => {
 
   test("a table that fits (medium, 1366x768): no line, no fade, same background as the row", async ({ page }) => {
     await page.setViewportSize({ width: 1366, height: 768 });
-    const lists = { "/products": [PRODUCT], "/categories": [CATEGORY], "/item-unit": [UNIT] };
+    // Week 9: the page also reads GET /settings (the default rate of a NEW product).
+    const lists = {
+      "/products": [PRODUCT],
+      "/categories": [CATEGORY],
+      "/item-unit": [UNIT],
+      "/settings": { id: "company", companyName: "", logo: null, defaultTaxPercent: "0" },
+    };
     await page.route(
       (url) => url.origin === API_URL && lists[url.pathname] !== undefined,
       (route) => route.fulfill({ headers: CORS, json: { message: "ok", data: lists[new URL(route.request().url()).pathname] } }),

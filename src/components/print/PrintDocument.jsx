@@ -19,6 +19,7 @@ import { dayToText } from "../../utils/dates";
 import { formatMoney4, formatNumber, formatQuantity } from "../../utils/format";
 import { canViewCost } from "../../utils/permissions";
 import CompanyPrintBlock from "./CompanyPrintBlock";
+import PrintCredit from "./PrintCredit";
 import { PrintMoney, PrintSheet, PrintStamp, PrintedBy } from "./PrintParts";
 
 const CELL = "border border-slate-300 px-2 py-1.5";
@@ -155,7 +156,7 @@ function PrintDocument({
   const percent = (value) => `${formatNumber(value ?? 0)}%`;
 
   return (
-    <PrintSheet label={title}>
+    <PrintSheet label={title} printTitle={`${title} ${code}`}>
       <CompanyPrintBlock />
       <PrintStamp text={stamp} />
       <hr className="border-slate-400" />
@@ -222,6 +223,7 @@ function PrintDocument({
         </p>
       )}
       <PrintedBy />
+      <PrintCredit />
     </PrintSheet>
   );
 }

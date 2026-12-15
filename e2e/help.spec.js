@@ -30,10 +30,10 @@ const SECTION_TITLES = [
 ];
 
 // The requests of the sales help text (in dev every module is its own file).
-function recordHelpTextRequests(page) {
+function recordHelpTextRequests(page, group = "sales") {
   const requests = [];
   page.on("request", (request) => {
-    if (request.url().includes("/src/help/content/sales.js")) requests.push(request.url());
+    if (request.url().includes(`/src/help/content/${group}.js`)) requests.push(request.url());
   });
   return requests;
 }
@@ -124,7 +124,7 @@ test("إعدادات الشركة: the «?» opens its own help (الإدارة 
   await expect(dialog).toBeVisible();
   await expect(dialog.getByText(ADMIN_HELP.settings.oneLine)).toBeVisible();
   for (const title of SECTION_TITLES) await expect(dialog.getByRole("heading", { name: title })).toBeVisible();
-  await expect(dialog.locator("strong", { hasText: "«الضريبة الافتراضية %»" }).first()).toBeVisible();
+  await expect(dialog.locator("strong", { hasText: "«الضريبة الافتراضية للصنف الجديد %»" }).first()).toBeVisible();
   await expect(dialog.getByRole("term").filter({ hasText: "تذييل الفاتورة" })).toBeVisible();
   await expect(dialog.getByRole("link", { name: "فواتير البيع" })).toHaveAttribute("href", "/sales-invoices");
   await page.keyboard.press("Escape");
@@ -231,7 +231,7 @@ test("دليل الاستخدام: the 3 entries under المبيعات, the sea
   await expect(main.getByRole("heading", { level: 1, name: "دليل الاستخدام" })).toBeVisible();
   await expect(main.getByText("شرح كل صفحة في البرنامج ببساطة، مع أمثلة")).toBeVisible();
   const sales = main.getByRole("region", { name: "المبيعات" });
-  await expect(sales.getByRole("heading", { level: 3 })).toHaveText(["فواتير البيع", "عروض أسعار البيع", "مرتجعات البيع"]);
+  await expect(sales.getByRole("heading", { level: 3 })).toHaveText(["فواتير البيع", "عروض أسعار البيع", "مرتجعات البيع", "أوامر الصيانة"]);
   // No "?" on /help itself.
   await expect(main.getByRole("button", HELP_BUTTON)).toHaveCount(0);
 
@@ -263,6 +263,7 @@ test("دليل الاستخدام follows the permissions: a بياع sees only 
     "الرئيسية",
     "فواتير البيع",
     "عروض أسعار البيع",
+    "أوامر الصيانة", // maintenance.view (Week 8 default role)
     "العملاء",
     "أرصدة المخزون",
     "كارت الصنف",
@@ -273,12 +274,15 @@ test("دليل الاستخدام follows the permissions: a بياع sees only 
     "صفحة العربية",
   ]);
 
-  // The sales text is never downloaded for a user without a sales page.
-  const helpRequests = recordHelpTextRequests(page);
+  // A group's text is never downloaded for a user without a page in it (since Week 8 the أمين مخزن has
+  // «أوامر الصيانة» in المبيعات, so the check uses الحسابات).
+  const helpRequests = recordHelpTextRequests(page, "accounting");
   await openMocked(page, "/help", async () => {}, STOREKEEPER_USER);
   await expect(page.getByRole("banner")).toContainText(STOREKEEPER_USER.username);
   await expect(page.getByRole("main").getByRole("heading", { level: 3 })).toHaveText([
     "الرئيسية",
+    // maintenance.view (Week 8 default role)
+    "أوامر الصيانة",
     "أرصدة المخزون",
     "كارت الصنف",
     "الأصناف",
@@ -295,7 +299,7 @@ test("دليل الاستخدام follows the permissions: a بياع sees only 
     // reports.stock (Week 6 default role)
     "تقارير المخزن",
   ]);
-  expect(helpRequests, "no sales page: the sales help text is not downloaded").toEqual([]);
+  expect(helpRequests, "no accounting page: the accounting help text is not downloaded").toEqual([]);
 });
 
 test("فواتير الشراء and الرئيسية: the «?» opens their own help", async ({ page }) => {
@@ -363,6 +367,7 @@ test("دليل الاستخدام as the system administrator: the groups in the
     "تقرير المبيعات",
     "تقرير المشتريات",
     "تقارير المخزن",
+    "تقارير الهالك والصيانة",
     "أعمار الديون",
   ]);
   await expect(main.getByRole("region", { name: "البيانات الأساسية" }).getByRole("heading", { level: 3 })).toHaveText([

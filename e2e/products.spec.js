@@ -34,9 +34,17 @@ const COL = {
   name: 1,
   unit: 2,
   retailPrice: 3,
-  wholesalePrice: 4,
-  bulkWholesalePrice: 5,
+  wholesalePrice: 4, // Week 9: «سعر الجملة» on top, «جملة الجملة …» under it (one column)
+  taxPercent: 5,
 };
+
+// The wholesale cell's two lines (StackedCell): the wholesale price, then "جملة الجملة <bulk price>".
+function wholesaleLine(cells) {
+  return cells.nth(COL.wholesalePrice).locator(":scope > div > div").first();
+}
+function bulkWholesaleLine(cells) {
+  return cells.nth(COL.wholesalePrice).locator(":scope > div > div").nth(1);
+}
 
 // The name cell (Week 8): the image thumbnail + the StackedCell (name / category) side by side in one <span>.
 function nameCell(cells) {
@@ -197,7 +205,10 @@ test.describe("with backend", () => {
     await expect(page.getByText("لإضافة صنف يجب إضافة تصنيف ووحدة أولاً")).toHaveCount(0);
   });
 
-  test("add: defaults, numbers in the body, no code / costingMethod / empty barcode → row", async ({ page }) => {
+  test("add: defaults, numbers in the body, no code / costingMethod / empty barcode → row", async ({ page, request }) => {
+    // Week 9: a NEW product's «نسبة الضريبة %» starts with the settings' default (the real database's value).
+    const settingsAnswer = await request.get(`${API_URL}/settings`, { headers: { Authorization: `Bearer ${token}` } });
+    const defaultTax = Number((await settingsAnswer.json()).data.defaultTaxPercent);
     const name = `صنف اختبار ${tag}`;
     await page.goto("/products");
 
@@ -250,6 +261,7 @@ test.describe("with backend", () => {
       bulkWholesalePrice: 10,
       reorderLimit: 50,
       hasExpiryDate: true,
+      taxPercent: defaultTax,
     });
     expect(body).not.toHaveProperty("barcode");
     expect(body).not.toHaveProperty("code");
@@ -267,8 +279,8 @@ test.describe("with backend", () => {
     await expectStackedCell(nameCell(cells), name, category.name);
     await expectStackedCell(cells.nth(COL.unit), unit.name, "مخزني");
     await expect(cells.nth(COL.retailPrice)).toHaveText("15.00");
-    await expect(cells.nth(COL.wholesalePrice)).toHaveText("12.50");
-    await expect(cells.nth(COL.bulkWholesalePrice)).toHaveText("10.00");
+    await expect(wholesaleLine(cells)).toHaveText("12.50");
+    await expect(bulkWholesaleLine(cells)).toHaveText("جملة الجملة 10.00");
 
     // The success message hides by itself after ~4 seconds.
     await expect(success).toBeHidden({ timeout: 7000 });
@@ -334,8 +346,8 @@ test.describe("with backend", () => {
     await expect(page.getByRole("alert").filter({ hasText: "تمت إضافة الصنف بنجاح" })).toBeVisible();
     const cells = rowWith(page, name).getByRole("cell");
     await expect(cells.nth(COL.retailPrice)).toHaveText("12.3456");
-    await expect(cells.nth(COL.wholesalePrice)).toHaveText("10.50");
-    await expect(cells.nth(COL.bulkWholesalePrice)).toHaveText("9.0001");
+    await expect(wholesaleLine(cells)).toHaveText("10.50");
+    await expect(bulkWholesaleLine(cells)).toHaveText("جملة الجملة 9.0001");
   });
 
   test("price order: a warning (not an error) when retail < wholesale — the product still saves", async ({
@@ -367,7 +379,7 @@ test.describe("with backend", () => {
     await expect(page.getByRole("alert").filter({ hasText: "تمت إضافة الصنف بنجاح" })).toBeVisible();
     const cells = rowWith(page, name).getByRole("cell");
     await expect(cells.nth(COL.retailPrice)).toHaveText("10.00");
-    await expect(cells.nth(COL.wholesalePrice)).toHaveText("12.00");
+    await expect(wholesaleLine(cells)).toHaveText("12.00");
   });
 
   test('SERVICE type: sends itemType "SERVICE" and shows the خدمي badge', async ({ page }) => {
@@ -562,6 +574,8 @@ test.describe("with backend", () => {
       etaItemCode: null,
       // Week 8: an empty «مدة الضمان (شهور)» is sent as null on edit.
       warrantyMonths: null,
+      // Week 9: the product's own rate (created without one → "0"), always a number.
+      taxPercent: 0,
     });
 
     await expect(dialog).toBeHidden();
@@ -570,7 +584,7 @@ test.describe("with backend", () => {
     await expectStackedCell(cells.nth(COL.code), product.code);
     await expectStackedCell(cells.nth(COL.unit), otherUnit.name, "مخزني");
     await expect(cells.nth(COL.retailPrice)).toHaveText("22.75");
-    await expect(cells.nth(COL.bulkWholesalePrice)).toHaveText("15.1234");
+    await expect(bulkWholesaleLine(cells)).toHaveText("جملة الجملة 15.1234");
     await expect(rowWith(page, product.name)).toHaveCount(0);
   });
 
@@ -888,6 +902,12 @@ test.describe("mocked API", () => {
     return mockGet(page, path, 200, { message: "fetched successfully", data });
   }
 
+  // Week 9: the page also reads GET /settings (the default rate of a NEW product): "0" here. Registered before each
+  // test's own mocks, so a fake session never reaches the real API (its 401 would log out).
+  test.beforeEach(async ({ page }) => {
+    await mockList(page, "/settings", { id: "company", companyName: "", logo: null, defaultTaxPercent: "0" });
+  });
+
   test.describe("category deleted while the form is open", () => {
     // The browser logs the 400 answer itself; that is expected here.
     test.use({ allowedConsoleErrors: [/status of 400/] });
@@ -981,8 +1001,8 @@ test.describe("mocked API", () => {
       await expectStackedCell(cells.nth(COL.unit), "وحدة وهمية", "مخزني");
       await expect(cells.nth(COL.unit).getByText("مخزني")).toHaveClass(/bg-primary-soft/);
       await expect(cells.nth(COL.retailPrice)).toHaveText("1,500.00");
-      await expect(cells.nth(COL.wholesalePrice)).toHaveText("12.3456");
-      await expect(cells.nth(COL.bulkWholesalePrice)).toHaveText("10.50");
+      await expect(wholesaleLine(cells)).toHaveText("12.3456");
+      await expect(bulkWholesaleLine(cells)).toHaveText("جملة الجملة 10.50");
       await expect(cells.nth(COL.retailPrice).locator("span")).toHaveAttribute("dir", "ltr");
       await expect(page.getByText("عدد الأصناف: 1")).toBeVisible();
     });

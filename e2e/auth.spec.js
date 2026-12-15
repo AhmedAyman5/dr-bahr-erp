@@ -2,7 +2,8 @@
 import { test, expect, setFakeSession, getStoredToken, FAKE_USER } from "./helpers";
 import { mockOtherApi } from "./permission-fixtures";
 
-const APP_TITLE = "د. بحر - برنامج إدارة الموارد";
+// No brand saved in this browser yet (services/brand.js) → the program's own name.
+const APP_TITLE = "AXON - برنامج إدارة الموارد";
 
 // Opens the logout dialog from the Header and confirms it.
 async function logoutWithConfirm(page) {

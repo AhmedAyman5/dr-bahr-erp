@@ -2,12 +2,15 @@
 // Every product needs a category and a unit, so those lists are loaded together with the products
 // (for the category filter, the form Selects and the "add these first" hint).
 // Row action "الوحدات" opens ProductUnitsModal (وحدات الصنف, Week 2): not for SERVICE products.
-// The table (columns + row actions) is components/ProductsTable, the filters productFilters.js.
+// The table (columns + row actions) is components/ProductsTable, the filters bar components/ProductsFilters (the
+// matching: productFilters.js), the "add a category / unit first" hint components/AddFirstHint.
 // Week 5: everyone with products.view sees the list and the units; add / edit / delete need products.manage.
 // Week 8: a small image per row (components/ui/ProductImage, loaded when the row comes on screen); the edit modal shows
 // it big with its buttons (products.manage); a change refreshes the list silently (the thumbnail follows).
+// Week 9: «نسبة الضريبة %» per product (a NEW product starts with the settings' default: loaded with the lists) and
+// «تعديل الضريبة» in the header (products.manage, components/BulkTaxModal): one rate for many products at once.
 import { useState } from "react";
-import { Plus } from "lucide-react";
+import { Percent, Plus } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import Button from "../../components/ui/Button";
@@ -15,18 +18,18 @@ import ConfirmDialog from "../../components/ui/ConfirmDialog";
 import EmptyState from "../../components/ui/EmptyState";
 import ErrorState from "../../components/ui/ErrorState";
 import LoadingState from "../../components/ui/LoadingState";
-import PageLink from "../../components/ui/PageLink";
-import SearchInput from "../../components/ui/SearchInput";
-import Select from "../../components/ui/Select";
 import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
 import useSessionUser from "../../hooks/useSessionUser";
+import { getDefaultTaxText } from "../../services/companySettings";
 import { getErrorMessage } from "../../utils/errors";
-import { ITEM_TYPES } from "../../utils/labels";
 import { hasPermission } from "../../utils/permissions";
 import { filterProducts } from "./productFilters";
 import { deleteProduct, getCategories, getItemUnits, getProducts } from "./productsApi";
+import AddFirstHint from "./components/AddFirstHint";
+import BulkTaxModal from "./components/BulkTaxModal";
 import ProductFormModal from "./components/ProductFormModal";
+import ProductsFilters from "./components/ProductsFilters";
 import ProductsTable from "./components/ProductsTable";
 import ProductUnitsModal from "./components/ProductUnitsModal";
 
@@ -40,10 +43,16 @@ function getDeleteErrorMessage(err) {
   return getErrorMessage(err);
 }
 
-// The products, categories and units (for the filter and the form), loaded together.
+// The products, categories and units (for the filter and the form), loaded together, + the default rate of a NEW
+// product (GET /settings defaultTaxPercent, "0" when the settings can't be read: never blocks the page).
 async function loadPageData() {
-  const [products, categories, units] = await Promise.all([getProducts(), getCategories(), getItemUnits()]);
-  return { products, categories, units };
+  const [products, categories, units, defaultTax] = await Promise.all([
+    getProducts(),
+    getCategories(),
+    getItemUnits(),
+    getDefaultTaxText(),
+  ]);
+  return { products, categories, units, defaultTax };
 }
 
 function Products() {
@@ -67,6 +76,9 @@ function Products() {
   // Add / edit form: productToEdit = null → add mode
   const [formOpen, setFormOpen] = useState(false);
   const [productToEdit, setProductToEdit] = useState(null);
+
+  // «تعديل الضريبة» (Week 9): open / closed.
+  const [bulkOpen, setBulkOpen] = useState(false);
 
   // Product units (وحدات الصنف) of one product; null = closed.
   const [unitsProduct, setUnitsProduct] = useState(null);
@@ -97,6 +109,12 @@ function Products() {
 
   function handleSaved(message) {
     closeForm();
+    showSuccess(message);
+    refresh();
+  }
+
+  function handleBulkDone(message) {
+    setBulkOpen(false);
     showSuccess(message);
     refresh();
   }
@@ -135,10 +153,24 @@ function Products() {
   else if (noCategories) addDisabledTitle = "أضف تصنيفاً أولاً";
   else if (noUnits) addDisabledTitle = "أضف وحدة أولاً";
 
-  const categoryOptions = categories.map((category) => ({ value: category.id, label: category.name }));
-
   // Category filter, type filter and search work together.
   const filteredProducts = filterProducts(products, { categoryId: categoryFilter, itemType: typeFilter, search });
+
+  // The header: «تعديل الضريبة» (once there are products) + the add button.
+  function renderHeaderActions() {
+    if (!canManage) return null;
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        {products.length > 0 && (
+          <Button variant="secondary" onClick={() => setBulkOpen(true)}>
+            <Percent size={18} />
+            تعديل الضريبة
+          </Button>
+        )}
+        {renderAddButton()}
+      </div>
+    );
+  }
 
   // The same add button in the header and in the empty state.
   function renderAddButton() {
@@ -160,26 +192,16 @@ function Products() {
 
     return (
       <>
-        <div className="mb-4 flex flex-wrap items-center gap-4">
-          <Select
-            aria-label="تصفية حسب التصنيف"
-            value={categoryFilter}
-            onChange={(event) => setCategoryFilter(event.target.value)}
-            options={categoryOptions}
-            placeholder="كل التصنيفات"
-            className="w-full max-w-48"
-          />
-          <Select
-            aria-label="تصفية حسب النوع"
-            value={typeFilter}
-            onChange={(event) => setTypeFilter(event.target.value)}
-            options={ITEM_TYPES}
-            placeholder="كل الأنواع"
-            className="w-full max-w-40"
-          />
-          <SearchInput value={search} onChange={setSearch} placeholder="ابحث بالاسم أو الكود أو الباركود" />
-          <span className="text-sm text-slate-500">عدد الأصناف: {filteredProducts.length}</span>
-        </div>
+        <ProductsFilters
+          categories={categories}
+          categoryId={categoryFilter}
+          itemType={typeFilter}
+          search={search}
+          count={filteredProducts.length}
+          onCategoryChange={setCategoryFilter}
+          onTypeChange={setTypeFilter}
+          onSearchChange={setSearch}
+        />
 
         {filteredProducts.length === 0 ? (
           <EmptyState message="لا توجد نتائج مطابقة" />
@@ -195,29 +217,11 @@ function Products() {
     );
   }
 
-  const linkClass = "font-medium text-primary underline hover:text-primary-hover";
-
   return (
     <div>
-      <PageHeader title="الأصناف" subtitle="الأصناف وأسعار البيع والتصنيفات" action={renderAddButton()} />
+      <PageHeader title="الأصناف" subtitle="الأصناف وأسعار البيع والتصنيفات" action={renderHeaderActions()} />
 
-      {cannotAdd && (
-        <Alert type="warning" className="mb-4">
-          لإضافة صنف يجب إضافة تصنيف ووحدة أولاً.{" "}
-          <span className="inline-flex gap-3">
-            {noCategories && (
-              <PageLink to="/categories" className={linkClass} fallback={null}>
-                إضافة تصنيف
-              </PageLink>
-            )}
-            {noUnits && (
-              <PageLink to="/units" className={linkClass} fallback={null}>
-                إضافة وحدة
-              </PageLink>
-            )}
-          </span>
-        </Alert>
-      )}
+      {cannotAdd && <AddFirstHint noCategories={noCategories} noUnits={noUnits} />}
       {successMessage && (
         <Alert type="success" className="mb-4" onClose={hideSuccessMessage}>
           {successMessage}
@@ -241,10 +245,21 @@ function Products() {
           product={productToEdit}
           categories={categories}
           units={units}
+          defaultTax={data?.defaultTax}
           onClose={closeForm}
           onSaved={handleSaved}
           onRefreshLists={refresh}
           onImageChanged={refresh}
+        />
+      )}
+
+      {bulkOpen && (
+        <BulkTaxModal
+          products={products}
+          categories={categories}
+          onClose={() => setBulkOpen(false)}
+          onDone={handleBulkDone}
+          onRefreshLists={refresh}
         />
       )}
 

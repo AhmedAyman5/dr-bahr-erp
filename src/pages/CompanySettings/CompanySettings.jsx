@@ -1,5 +1,6 @@
 // إعدادات الشركة (/settings, settings.manage): the one settings row of the company — the print header of the invoices
-// (name, logo, address, phone, tax number, footer) and the default tax of NEW invoices / quotations.
+// (name, logo, address, phone, tax number, footer), the brand of the Sidebar / tab (name + logo, prompt 90) and the
+// default tax rate of a NEW product (Week 9: FRONTEND_WEEK9_READ_FIRST 0.4).
 // This file loads the row and shows the page states; the form is components/SettingsEditor (it starts from the row).
 // Docs: ../backend/doc/week5/settings.txt, FRONTEND_WEEK5_READ_FIRST PART 7.
 // With audit.view the loader also asks who changed them last (GET /audit-logs, in parallel): "آخر تعديل: … بواسطة
@@ -14,7 +15,7 @@ import { hasPermission } from "../../utils/permissions";
 import { getLastSettingsChange, getSettings } from "./companySettingsApi";
 import SettingsEditor from "./components/SettingsEditor";
 
-const SUBTITLE = "البيانات دي بتظهر في رأس الفواتير المطبوعة، والضريبة الافتراضية بتتحط في الفواتير الجديدة";
+const SUBTITLE = "البيانات دي بتظهر في رأس الفواتير المطبوعة، والضريبة الافتراضية بتتحط في الأصناف الجديدة";
 
 // A fresh GET; the shared cache follows it (the other screens see the same row). + the last change's audit line
 // (only with audit.view; its failure → null).

@@ -14,9 +14,12 @@
 //     Enter → opens the first match and clears the box · Escape → clears it · cleared → the saved state again.
 // Tablet (below lg): icons only, no titles, no search and NO collapsing: every allowed icon, a divider between groups.
 // At the bottom, outside the scrolling groups: "دليل الاستخدام" (HELP_LINK), always shown, never collapsed or searched.
+// The brand on top (prompt 90): the company's logo + name from the settings (useBrand), else AXON; a long name stays on
+// one line, cut with "…" (the whole name in the tooltip); tablet: the logo only. A settings save changes it at once.
 import { useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import logo from "../../assets/logo.png";
+import useBrand from "../../hooks/useBrand";
+import useCompanySettings from "../../hooks/useCompanySettings";
 import useSessionUser from "../../hooks/useSessionUser";
 import { getOpenGroups, saveOpenGroups } from "../../services/sidebarState";
 import SearchInput from "../ui/SearchInput";
@@ -125,12 +128,16 @@ function SidebarNav({ user }) {
 
 function Sidebar() {
   const user = useSessionUser();
+  useCompanySettings(); // loads the settings once per page load: the brand follows them (services/brand.js)
+  const brand = useBrand();
 
   return (
     <aside className="flex h-full w-20 shrink-0 flex-col border-e border-slate-200 bg-white lg:w-64 print:hidden">
       <div className="flex h-16 shrink-0 items-center justify-center gap-3 border-b border-slate-200 px-4 lg:justify-start">
-        <img src={logo} alt="د. بحر" className="h-10 w-10 object-contain" />
-        <span className="hidden text-lg font-bold text-slate-900 lg:inline">د. بحر</span>
+        <img src={brand.logo} alt={brand.name} title={brand.name} className="h-10 w-10 shrink-0 object-contain" />
+        <span className="hidden min-w-0 truncate text-lg font-bold text-slate-900 lg:block" title={brand.name} data-brand-name>
+          {brand.name}
+        </span>
       </div>
 
       <SidebarNav key={user?.id ?? "no-user"} user={user} />

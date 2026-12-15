@@ -607,6 +607,10 @@ test.describe("mocked API", () => {
   // The Products page with one STOCK product; units / item units come from the given functions.
   async function mockPage(page, { getUnits, getItemUnits, onPost }) {
     await setFakeSession(page);
+    // Week 9: the page also reads GET /settings (the default rate of a NEW product).
+    await page.route(apiPath("/settings"), (route) =>
+      route.fulfill(ok({ id: "company", companyName: "", logo: null, defaultTaxPercent: "0" })),
+    );
     await page.route(apiPath("/products"), (route) => route.fulfill(ok([PRODUCT])));
     await page.route(apiPath("/categories"), (route) => route.fulfill(ok([CATEGORY])));
     await page.route(apiPath("/item-unit"), (route) => route.fulfill(getItemUnits()));

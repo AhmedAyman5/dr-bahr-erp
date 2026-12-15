@@ -1,4 +1,4 @@
-// The products table: columns + row actions (الوحدات · تعديل · السجل · حذف). The page keeps the filters and the modals.
+// The products table: columns (+ «الضريبة %», Week 9) + row actions (الوحدات · تعديل · السجل · حذف). The page keeps the filters and the modals.
 // Usage: <ProductsTable products={filteredProducts} onUnits={setUnitsProduct} onEdit={openEdit} onDelete={setProductToDelete} />
 // onEdit / onDelete = null → that button is not shown (no products.manage).
 import { Boxes, Pencil, Trash2 } from "lucide-react";
@@ -7,7 +7,7 @@ import Button from "../../../components/ui/Button";
 import DataTable from "../../../components/ui/DataTable";
 import ProductImage from "../../../components/ui/ProductImage";
 import StackedCell from "../../../components/ui/StackedCell";
-import { formatCount, formatMoney } from "../../../utils/format";
+import { formatCount, formatMoney, formatNumber } from "../../../utils/format";
 import { ITEM_TYPES, getLabel } from "../../../utils/labels";
 
 // Prices are Decimal(18,4): show at least 2 and at most 4 decimals ("15" → "15.00").
@@ -35,8 +35,14 @@ function renderWarranty(row) {
   return <span className="whitespace-nowrap">ضمان {formatCount(row.warrantyMonths, "شهر", "شهور")}</span>;
 }
 
+// Week 9: the product's tax rate: "0" → «معفي» (gray), else "14%".
+function renderTax(row) {
+  if (Number(row.taxPercent) === 0) return <span className="text-slate-500">معفي</span>;
+  return <span dir="ltr">{formatNumber(row.taxPercent)}%</span>;
+}
+
 // Secondary info is stacked under the main value (StackedCell) so the table fits without scrolling:
-// code / barcode · image + name / category · unit / type (+ the warranty).
+// code / barcode · image + name / category · unit / type (+ the warranty) · wholesale / bulk wholesale.
 const COLUMNS = [
   {
     key: "code",
@@ -73,13 +79,27 @@ const COLUMNS = [
     ),
   },
   { key: "retailPrice", label: "سعر التجزئة", render: (row) => renderPrice(row.retailPrice) },
-  { key: "wholesalePrice", label: "سعر الجملة", render: (row) => renderPrice(row.wholesalePrice) },
-  { key: "bulkWholesalePrice", label: "سعر جملة الجملة", render: (row) => renderPrice(row.bulkWholesalePrice) },
+  // Week 9: the two wholesale tiers share one column (the tax column needs the room at 1280 px).
+  {
+    key: "wholesalePrice",
+    label: (
+      <StackedCell main="سعر الجملة" sub="جملة الجملة" />
+    ),
+    render: (row) => (
+      <StackedCell
+        main={renderPrice(row.wholesalePrice)}
+        sub={<span className="whitespace-nowrap">جملة الجملة {renderPrice(row.bulkWholesalePrice)}</span>}
+      />
+    ),
+  },
+  { key: "taxPercent", label: "الضريبة %", render: renderTax },
 ];
 
 function ProductsTable({ products, onUnits, onEdit, onDelete }) {
   return (
+    // dense (Week 9): with «الضريبة %» the 7 columns fit at 1280 px (sidebar open) only with the smaller padding.
     <DataTable
+      dense
       columns={COLUMNS}
       rows={products}
       renderActions={(product) => (
