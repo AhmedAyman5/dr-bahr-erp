@@ -125,8 +125,25 @@ export function getSalesInvoicePrint(invoice, { party }) {
   };
 }
 
+// Week 10 (FRONTEND_WEEK10_READ_FIRST 0.7 + PART 4): «مصاريف الشراء» of a purchase invoice (screen + print). Shown
+// only on a POSTED / CANCELLED invoice whose header landedCost is not 0 (the key is ABSENT without cost.view: the
+// screen and the print ALSO check canViewCost, one check per screen). Never added to the invoice total: the costs
+// were paid to others (shipping, customs), the supplier is still owed netTotal.
+export const LANDED_TEXTS = {
+  total: "مصاريف الشراء",
+  share: "نصيب المصاريف",
+  unitCost: "التكلفة الواصلة للقطعة",
+  unitCostHint: "القطعة من الفاتورة دي كلفتني كام لحد ما دخلت المخزن. البيع بيتحسب بمتوسط المخزن مش بالرقم ده",
+  notOwed: "المصاريف دي اتدفعت لجهات تانية، مش للمورد",
+};
+
+export function hasLandedCost(invoice) {
+  return invoice.status !== "DRAFT" && invoice.landedCost !== undefined && Number(invoice.landedCost) !== 0;
+}
+
 // The purchase price is the lines' unitCost (hidden without cost.view: PrintDocument checks it).
-export function getPurchaseInvoicePrint(invoice, { party }) {
+// defaultCurrency: the landed cost is in it (stock costs), whatever the invoice's currency.
+export function getPurchaseInvoicePrint(invoice, { party, defaultCurrency }) {
   const info = invoiceInfo(invoice);
   if (invoice.supplierInvoiceNumber) {
     info.unshift({ label: "رقم فاتورة المورد", value: invoice.supplierInvoiceNumber });
@@ -145,6 +162,9 @@ export function getPurchaseInvoicePrint(invoice, { party }) {
     currency: invoice.currency,
     notes: invoice.notes,
     stamp: getPrintStamp(invoice.status),
+    landed: hasLandedCost(invoice)
+      ? { total: invoice.landedCost, symbol: defaultCurrency?.symbol || defaultCurrency?.code || "" }
+      : null,
   };
 }
 

@@ -15,6 +15,9 @@
 // Week 9 (FRONTEND_WEEK9_READ_FIRST 0.15): a «الضريبة %» column per line (lines[].taxPercent, 0 → «معفي»), the row
 // «الضريبة (14%)» / «الضريبة (متعددة)» (a null header rate) and under the totals the table of `taxes` (one row per
 // rate: «النسبة» | «الخاضع للضريبة» | «قيمة الضريبة»). Never computed here: the answer's taxes / taxValue.
+// Week 10 (purchase invoice only): landed { total, symbol } (utils/documentPrint.js hasLandedCost) → 2 more columns
+// «نصيب المصاريف» (line landedCost) / «التكلفة الواصلة للقطعة» (line landedUnitCost, null → empty) + a separate
+// «مصاريف الشراء» box under the totals (NOT part of the total). Shown only with cost.view (a copy may go to the supplier).
 import useCompanySettings from "../../hooks/useCompanySettings";
 import useSessionUser from "../../hooks/useSessionUser";
 import { amountInWords } from "../../utils/amountInWords";
@@ -22,6 +25,7 @@ import { dayToText } from "../../utils/dates";
 import { formatMoney4, formatNumber, formatQuantity } from "../../utils/format";
 import { TAXES_HEADERS, headerRateText, lineRateText, taxesRowRate } from "../../utils/taxRates";
 import { canViewCost } from "../../utils/permissions";
+import { LANDED_TEXTS } from "../../utils/documentPrint";
 import CompanyPrintBlock from "./CompanyPrintBlock";
 import PrintCredit from "./PrintCredit";
 import { PrintMoney, PrintSheet, PrintStamp, PrintedBy } from "./PrintParts";
@@ -71,7 +75,7 @@ function PartyBox({ party }) {
   );
 }
 
-function LinesTable({ lines, priceKey, hidePrice }) {
+function LinesTable({ lines, priceKey, hidePrice, showLanded }) {
   return (
     <table className="mt-4 w-full border-collapse text-sm">
       <thead className="bg-slate-100">
@@ -84,6 +88,8 @@ function LinesTable({ lines, priceKey, hidePrice }) {
           <th className={`${CELL} text-center`}>الخصم</th>
           <th className={`${CELL} text-center`}>الضريبة %</th>
           <th className={`${CELL} text-center`}>الإجمالي</th>
+          {showLanded && <th className={`${CELL} text-center`}>{LANDED_TEXTS.share}</th>}
+          {showLanded && <th className={`${CELL} text-center`}>{LANDED_TEXTS.unitCost}</th>}
         </tr>
       </thead>
       <tbody>
@@ -116,6 +122,16 @@ function LinesTable({ lines, priceKey, hidePrice }) {
             <td className={`${CELL} text-center font-medium`}>
               <bdi dir="ltr">{formatMoney4(line.lineTotal)}</bdi>
             </td>
+            {showLanded && (
+              <td className={`${CELL} text-center`}>
+                <bdi dir="ltr">{formatMoney4(line.landedCost)}</bdi>
+              </td>
+            )}
+            {showLanded && (
+              <td className={`${CELL} text-center`}>
+                <bdi dir="ltr">{line.landedUnitCost === null ? "" : formatMoney4(line.landedUnitCost)}</bdi>
+              </td>
+            )}
           </tr>
         ))}
       </tbody>
@@ -186,10 +202,12 @@ function PrintDocument({
   footer,
   companyFooter = false,
   stamp,
+  landed = null,
 }) {
   const company = useCompanySettings();
   const showCost = canViewCost(useSessionUser());
   const hidePrice = priceKey === "unitCost" && !showCost;
+  const showLanded = Boolean(landed) && showCost;
   const symbol = currency?.symbol || currency?.code || "";
   const words = amountInWords(totals.netTotal, currency);
   const footerText = companyFooter ? company?.invoiceFooter : footer;
@@ -225,7 +243,7 @@ function PrintDocument({
         <PartyBox party={party} />
       </div>
 
-      <LinesTable lines={lines} priceKey={priceKey} hidePrice={hidePrice} />
+      <LinesTable lines={lines} priceKey={priceKey} hidePrice={hidePrice} showLanded={showLanded} />
 
       <div className="mt-4 flex break-inside-avoid justify-end">
         <div className="w-72">
@@ -245,6 +263,12 @@ function PrintDocument({
             ))}
           </div>
           {totals.taxes?.length > 0 && <TaxesTable taxes={totals.taxes} symbol={symbol} />}
+          {showLanded && (
+            <div className="mt-2 rounded-lg border border-slate-300 py-1">
+              <TotalRow label={LANDED_TEXTS.total} value={landed.total} symbol={landed.symbol} />
+              <p className="px-3 text-xs text-slate-600">{LANDED_TEXTS.notOwed}</p>
+            </div>
+          )}
         </div>
       </div>
 

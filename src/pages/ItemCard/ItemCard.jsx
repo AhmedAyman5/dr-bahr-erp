@@ -18,7 +18,7 @@ import useLoadData from "../../hooks/useLoadData";
 import useSessionUser from "../../hooks/useSessionUser";
 import { inScopeWarehouseId, scopedWarehouses } from "../../utils/branchScope";
 import { formatDate, formatMoney, formatQuantity, formatTime } from "../../utils/format";
-import { getMovementReason } from "../../utils/labels";
+import { VALUE_ONLY_TYPES, getMovementReason } from "../../utils/labels";
 import { canViewCost } from "../../utils/permissions";
 import { getBranches, getInventories, getItemCard, getProducts } from "./itemCardApi";
 import ItemCardSummary from "./components/ItemCardSummary";
@@ -27,6 +27,16 @@ const NOTHING_MISSING = { product: false, inventory: false };
 
 function renderCost(value) {
   return <span dir="ltr">{formatMoney(value, { maxDecimals: 4 })}</span>;
+}
+
+// The value a «مصاريف شراء» row added (+45.00) or took off (-27.00) the stock.
+function renderValue(value) {
+  const number = Number(value);
+  return (
+    <span className={number < 0 ? "text-red-700" : "text-green-700"}>
+      القيمة <bdi dir="ltr">{`${number > 0 ? "+" : ""}${formatMoney(value)}`}</bdi>
+    </span>
+  );
 }
 
 // وارد = a + quantity, منصرف = a − quantity (shown without its sign). The other cell stays empty.
@@ -56,9 +66,11 @@ const COLUMNS = [
   {
     key: "type",
     label: "نوع الحركة",
-    // Under the badge: "تعديل تكلفة" for quantity 0 (only the cost changed) and the reason, when there is one.
+    // Under the badge: "تعديل تكلفة" for quantity 0 (only the cost changed; not a «مصاريف شراء» row: its badge says
+    // it) and the reason, when there is one.
     render: (row) => {
-      const notes = [Number(row.quantity) === 0 ? "تعديل تكلفة" : "", getMovementReason(row)];
+      const costOnly = Number(row.quantity) === 0 && !VALUE_ONLY_TYPES.includes(row.type);
+      const notes = [costOnly ? "تعديل تكلفة" : "", getMovementReason(row)];
       const sub = notes.filter(Boolean).join(" · ");
       return (
         <StackedCell
@@ -84,10 +96,11 @@ const COLUMNS = [
   {
     key: "unitCost",
     label: "تكلفة القطعة",
-    // The average cost AFTER this movement, under the cost of this movement.
+    // The average cost AFTER this movement, under the cost of this movement. A «مصاريف شراء» row (Week 10, quantity 0,
+    // وارد / منصرف empty) has no cost per piece: its value (+ / −) instead.
     render: (row) => (
       <StackedCell
-        main={renderCost(row.unitCost)}
+        main={VALUE_ONLY_TYPES.includes(row.type) ? renderValue(row.totalCost) : renderCost(row.unitCost)}
         sub={
           <>
             المتوسط بعدها: {renderCost(row.avgCostAfter)}

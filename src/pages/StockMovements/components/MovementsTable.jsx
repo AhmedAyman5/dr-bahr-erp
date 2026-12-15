@@ -8,13 +8,33 @@ import MovementTypeBadge from "../../../components/ui/MovementTypeBadge";
 import SourceDocumentLink from "../../../components/ui/SourceDocumentLink";
 import StackedCell from "../../../components/ui/StackedCell";
 import { formatDate, formatMoney, formatMoney4, formatQuantity, formatTime } from "../../../utils/format";
-import { getMovementReason } from "../../../utils/labels";
+import { VALUE_ONLY_TYPES, getMovementReason } from "../../../utils/labels";
 
 // Signed quantity: +120 green (in), -24 red (out), with "× unit cost = total cost" under it.
 // 0 = only the cost changed: "تعديل تكلفة" with the new cost under it.
 // Costs per piece have up to 4 decimals; totals are money (2 decimals).
 // showCost false (no cost.view: the server leaves unitCost / totalCost out) → the quantity alone, no cost line.
+// «مصاريف شراء» / «إلغاء مصاريف شراء» (Week 10): no quantity at all (the balance doesn't move), the value (±) and the
+// new average instead; without cost.view (both are cost keys) the cell stays empty.
 function renderQuantity(movement, showCost) {
+  if (VALUE_ONLY_TYPES.includes(movement.type)) {
+    if (!showCost) return "";
+    const value = Number(movement.totalCost);
+    return (
+      <StackedCell
+        main={
+          <span className={`font-semibold ${value < 0 ? "text-red-700" : "text-green-700"}`}>
+            القيمة <bdi dir="ltr">{`${value > 0 ? "+" : ""}${formatMoney(movement.totalCost)}`}</bdi>
+          </span>
+        }
+        sub={
+          <>
+            المتوسط الجديد: <span dir="ltr">{formatMoney4(movement.avgCostAfter)}</span>
+          </>
+        }
+      />
+    );
+  }
   const quantity = Number(movement.quantity);
   if (quantity === 0) {
     return (

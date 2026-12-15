@@ -48,6 +48,8 @@ export const AUDIT_ENTITY_TYPES = [
   { value: "CashTransfer", label: "تحويل نقدية" },
   { value: "ScrapNote", label: "إذن هالك" },
   { value: "MaintenanceOrder", label: "أمر صيانة" },
+  // Week 10 (purchase-costs.txt "Audit").
+  { value: "PurchaseCost", label: "مصاريف شراء" },
   { value: "CompanySetting", label: "إعدادات الشركة" },
 ];
 

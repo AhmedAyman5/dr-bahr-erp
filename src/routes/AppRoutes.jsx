@@ -49,6 +49,9 @@ const PurchaseInvoices = lazy(() => import("../pages/PurchaseInvoices/PurchaseIn
 const PurchaseReturnDetails = lazy(() => import("../pages/PurchaseReturns/PurchaseReturnDetails"));
 const PurchaseReturnForm = lazy(() => import("../pages/PurchaseReturns/PurchaseReturnForm"));
 const PurchaseReturns = lazy(() => import("../pages/PurchaseReturns/PurchaseReturns"));
+const PurchaseCosts = lazy(() => import("../pages/PurchaseCosts/PurchaseCosts"));
+const PurchaseCostDetails = lazy(() => import("../pages/PurchaseCosts/PurchaseCostDetails"));
+const PurchaseCostForm = lazy(() => import("../pages/PurchaseCosts/PurchaseCostForm"));
 const PurchaseQuotationDetails = lazy(() => import("../pages/PurchaseQuotations/PurchaseQuotationDetails"));
 const PurchaseQuotationForm = lazy(() => import("../pages/PurchaseQuotations/PurchaseQuotationForm"));
 const PurchaseQuotations = lazy(() => import("../pages/PurchaseQuotations/PurchaseQuotations"));
@@ -73,6 +76,7 @@ const MaintenanceOrders = lazy(() => import("../pages/MaintenanceOrders/Maintena
 const MaintenanceOrderDetails = lazy(() => import("../pages/MaintenanceOrders/MaintenanceOrderDetails"));
 const MaintenanceOrderForm = lazy(() => import("../pages/MaintenanceOrders/MaintenanceOrderForm"));
 const ServiceReports = lazy(() => import("../pages/ServiceReports/ServiceReports"));
+const PurchaseCostsReport = lazy(() => import("../pages/PurchaseCostsReport/PurchaseCostsReport"));
 const Statement = lazy(() => import("../pages/Statements/Statement"));
 const TrialBalance = lazy(() => import("../pages/TrialBalance/TrialBalance"));
 const IntegrityCheck = lazy(() => import("../pages/IntegrityCheck/IntegrityCheck"));
@@ -146,6 +150,10 @@ const router = createBrowserRouter(
           <Route path="purchase-returns/new" element={<PurchaseReturnForm key="new" />} />
           <Route path="purchase-returns/:id" element={<PurchaseReturnDetails />} />
           <Route path="purchase-returns/:id/edit" element={<PurchaseReturnForm key="edit" />} />
+          <Route path="purchase-costs" element={<PurchaseCosts />} />
+          <Route path="purchase-costs/new" element={<PurchaseCostForm key="new" />} />
+          <Route path="purchase-costs/:id" element={<PurchaseCostDetails />} />
+          <Route path="purchase-costs/:id/edit" element={<PurchaseCostForm key="edit" />} />
           <Route path="sales-quotations" element={<SalesQuotations />} />
           <Route path="sales-quotations/new" element={<SalesQuotationForm key="new" />} />
           <Route path="sales-quotations/:id" element={<SalesQuotationDetails />} />
@@ -187,6 +195,7 @@ const router = createBrowserRouter(
           <Route path="reports/purchases" element={<TradeReport key="purchases" kind="purchases" />} />
           <Route path="reports/stock" element={<StockReports />} />
           <Route path="reports/service" element={<ServiceReports />} />
+          <Route path="reports/purchase-costs" element={<PurchaseCostsReport />} />
           {/* The accounting reports (reports.accounts, not branch-scoped). */}
           <Route path="reports/income-statement" element={<IncomeStatement />} />
           <Route path="reports/balance-sheet" element={<BalanceSheet />} />

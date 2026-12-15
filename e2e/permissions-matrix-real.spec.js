@@ -26,6 +26,11 @@ const COST_KEYS = new Set([
   "grossProfit",
   "stockValue",
   "grossMargin",
+  // Week 10 (FRONTEND_WEEK10_READ_FIRST 0.3).
+  "landedCost",
+  "landedUnitCost",
+  "stockCost",
+  "cogsCost",
 ]);
 // A column header / field label that shows a cost (th + dt of the page).
 // The not-found state of a details page ("… غير موجود أو محذوف" / "العربية غير موجودة أو محذوفة").
@@ -47,6 +52,7 @@ const DETAIL_PATTERNS = [
   "/vehicles/:id",
   "/vehicle-expenses/:id",
   "/vehicle-days/:id",
+  "/purchase-costs/:id",
 ];
 // The list answers that must hold ONLY the scoped user's branch: path → the branch test of one item.
 const SCOPED_LISTS = {
@@ -61,6 +67,7 @@ const SCOPED_LISTS = {
   "/purchase-returns": (item, scope) => item.branchId === scope.branchId,
   "/receipt-vouchers": (item, scope) => item.branchId === scope.branchId,
   "/payment-vouchers": (item, scope) => item.branchId === scope.branchId,
+  "/purchase-costs": (item, scope) => item.branchId === scope.branchId,
   "/stock-counts": (item, scope) => scope.warehouseIds.has(item.warehouseId),
   "/stock-transfers": (item, scope) => scope.warehouseIds.has(item.fromWarehouseId) || scope.warehouseIds.has(item.toWarehouseId),
 };
@@ -96,6 +103,9 @@ async function idInBranch(request, path, inBranch) {
   return { id: first?.id, inBranch: false };
 }
 
+// Modules whose list may be empty on a fresh database (no demo record): their ":id" pages are skipped then.
+const OPTIONAL_MODULES = ["cash-transfers", "scrap-notes", "maintenance-orders", "purchase-costs"];
+
 // One real id per ":id" pattern, of the van's branch where the list has one.
 async function loadIds(request, vehicle) {
   const branchId = vehicle.branchId;
@@ -118,11 +128,18 @@ async function loadIds(request, vehicle) {
     "vehicle-days": await idInBranch(request, "/vehicle-days", (item) => item.vehicleId === vehicle.id),
     vehicles: { id: vehicle.id, inBranch: true },
     accounts: { id: "acc-1101", inBranch: true },
+    // Week 8 / 10 documents: the database may hold none (see OPTIONAL_MODULES).
+    "cash-transfers": await idInBranch(request, "/cash-transfers", byBranch),
+    "scrap-notes": await idInBranch(request, "/scrap-notes", byBranch),
+    "maintenance-orders": await idInBranch(request, "/maintenance-orders", byBranch),
+    "purchase-costs": await idInBranch(request, "/purchase-costs", byBranch),
     customers: { id: (await adminGet(request, "/customer"))[0]?.id, inBranch: true },
     suppliers: { id: (await adminGet(request, "/supplier"))[0]?.id, inBranch: true },
     employees: { id: (await adminGet(request, "/employees"))[0]?.id, inBranch: true },
   };
-  for (const [module, { id }] of Object.entries(ids)) expect(id, `an id for /${module}/:id`).toBeTruthy();
+  for (const [module, { id }] of Object.entries(ids)) {
+    if (!OPTIONAL_MODULES.includes(module)) expect(id, `an id for /${module}/:id`).toBeTruthy();
+  }
   return { ids, scope: { branchId, warehouseIds } };
 }
 
@@ -130,10 +147,12 @@ async function loadIds(request, vehicle) {
 // → [{ path, otherBranch }] (otherBranch = the id is not of the van's branch).
 function concretePages(ids) {
   const patterns = ["/", ...PAGE_PATTERNS, ...DETAIL_PATTERNS];
-  return [...new Set(patterns)].map((pattern) => {
-    const record = pattern.includes(":id") ? ids[pattern.split("/")[1]] : null;
-    return { path: pattern.replace(":id", () => record.id), otherBranch: record ? !record.inBranch : false };
-  });
+  return [...new Set(patterns)]
+    .filter((pattern) => !pattern.includes(":id") || ids[pattern.split("/")[1]]?.id)
+    .map((pattern) => {
+      const record = pattern.includes(":id") ? ids[pattern.split("/")[1]] : null;
+      return { path: pattern.replace(":id", () => record.id), otherBranch: record ? !record.inBranch : false };
+    });
 }
 
 // Which keys of COST_KEYS an answer holds (any depth).
@@ -278,7 +297,8 @@ test.describe("with backend: every page × the Week 7 default roles", () => {
           if (refusedCalls.length > 0) visit.problems.push(`403 answers: ${refusedCalls.join(", ")}`);
         } else {
           if ((await main.getByText(NO_PAGE_PERMISSION).count()) === 0) visit.problems.push("a refused page is NOT the no-permission page");
-          const pageCalls = visit.calls.filter((call) => !call.startsWith("/auth/me "));
+          // The session check + the Sidebar's brand (GET /settings, every page since Week 9) are not the page's calls.
+          const pageCalls = visit.calls.filter((call) => !call.startsWith("/auth/me ") && !call.startsWith("/settings "));
           if (pageCalls.length > 0) visit.problems.push(`API calls on a refused page: ${pageCalls.join(", ")}`);
         }
         current.visit = null;

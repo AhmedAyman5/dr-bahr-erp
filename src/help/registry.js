@@ -53,6 +53,11 @@ export const HELP_PAGES = [
     group: "purchases",
     paths: ["/purchase-returns", "/purchase-returns/new", "/purchase-returns/:id", "/purchase-returns/:id/edit"],
   },
+  {
+    id: "purchase-costs",
+    group: "purchases",
+    paths: ["/purchase-costs", "/purchase-costs/new", "/purchase-costs/:id", "/purchase-costs/:id/edit"],
+  },
   // ONE entry for both voucher screens (one component): /help shows it to whoever may open سندات القبض.
   {
     id: "vouchers",
@@ -117,6 +122,7 @@ export const HELP_PAGES = [
   { id: "stock-reports", group: "reports", paths: ["/reports/stock"] },
   // ONE entry for the 2 tabs (?tab=scrap | maintenance).
   { id: "service-reports", group: "reports", paths: ["/reports/service"] },
+  { id: "purchase-costs-report", group: "reports", paths: ["/reports/purchase-costs"] },
   { id: "aging-report", group: "reports", paths: ["/reports/aging"] },
   // الحسابات, in the Sidebar's order (+ the ledger of an account: no Sidebar link; "/accounts/:id/ledger" is longer
   // than "/accounts", so it wins).

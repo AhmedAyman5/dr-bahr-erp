@@ -4,6 +4,10 @@
 // primaryUnits = Map productId → primary unit name; defaultSymbol = the default currency's symbol (stock costs).
 // Without cost.view (canViewCost) the server leaves unitCost / stockUnitCost out: no "سعر شراء الوحدة" column (the
 // discount and the line total stay).
+// Week 10 (0.7): a POSTED / CANCELLED invoice with purchase costs (hasLandedCost) gets 2 more columns after the price
+// (where «تكلفة القطعة في المخزن» is): «نصيب المصاريف» (landedCost) and «التكلفة الواصلة للقطعة» (landedUnitCost;
+// null = a SERVICE line → empty), its header explains it is not the warehouse average. Cost keys: cost.view only.
+import { Info } from "lucide-react";
 import ItemCardButton from "../../../components/ui/ItemCardButton";
 import LineDiscountText from "../../../components/documents/LineDiscountText";
 import SectionCard from "../../../components/documents/SectionCard";
@@ -13,6 +17,7 @@ import StackedCell from "../../../components/ui/StackedCell";
 import useSessionUser from "../../../hooks/useSessionUser";
 import { canOpenPage } from "../../../routes/pagePermissions";
 import { canViewCost } from "../../../utils/permissions";
+import { LANDED_TEXTS, hasLandedCost } from "../../../utils/documentPrint";
 import { dayToText } from "../../../utils/dates";
 import { formatMoney4, formatNumber, formatQuantity } from "../../../utils/format";
 
@@ -108,7 +113,34 @@ function InvoiceLinesCard({ invoice, primaryUnits, defaultSymbol, errorLineIndex
       ),
     },
   ];
-  const columns = showCost ? allColumns : allColumns.filter((column) => column.key !== "unitCost");
+  const landedColumns = [
+    {
+      key: "landedCost",
+      label: LANDED_TEXTS.share,
+      render: (line) => <span dir="ltr">{formatMoney4(line.landedCost)}</span>,
+    },
+    {
+      key: "landedUnitCost",
+      label: (
+        <span title={LANDED_TEXTS.unitCostHint} className="inline-flex cursor-help items-center gap-1">
+          {LANDED_TEXTS.unitCost}
+          <Info size={14} aria-hidden="true" className="shrink-0 text-slate-400" />
+        </span>
+      ),
+      render: (line) =>
+        line.landedUnitCost === null ? null : (
+          <span dir="ltr" className="font-semibold">
+            {formatMoney4(line.landedUnitCost)}
+          </span>
+        ),
+    },
+  ];
+  const showLanded = showCost && hasLandedCost(invoice);
+  const priceIndex = allColumns.findIndex((column) => column.key === "unitCost") + 1;
+  const withLanded = showLanded
+    ? [...allColumns.slice(0, priceIndex), ...landedColumns, ...allColumns.slice(priceIndex)]
+    : allColumns;
+  const columns = showCost ? withLanded : allColumns.filter((column) => column.key !== "unitCost");
 
   // "كارت الصنف" of a STOCK line once its quantities moved (POSTED / CANCELLED).
   function renderLineActions(line, index) {

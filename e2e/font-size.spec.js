@@ -15,6 +15,7 @@ import {
   WEEK6_PAGES,
   WEEK7_PAGES,
   WEEK8_PAGES,
+  WEEK10_PAGES,
 } from "./helpers";
 import { mockOtherApi } from "./permission-fixtures";
 
@@ -224,7 +225,7 @@ test("a click outside closes the menu without changing the size", async ({ page 
 test.describe("Week 4 / Week 5 / Week 6 pages at كبير, 1280×720 (real API)", () => {
   test.use({ viewport: { width: 1280, height: 720 } });
 
-  test("every Week 4 / 5 / 6 / 7 / 8 page: 18px, the heading on screen, the page itself never scrolls sideways", async ({
+  test("every Week 4 / 5 / 6 / 7 / 8 / 10 page: 18px, the heading on screen, the page itself never scrolls sideways", async ({
     page,
     request,
   }) => {
@@ -234,7 +235,7 @@ test.describe("Week 4 / Week 5 / Week 6 pages at كبير, 1280×720 (real API)"
     const session = await apiLogin(request);
     await setSession(page, session.access_token, session.user);
     await page.evaluate((key) => localStorage.setItem(key, "large"), STORAGE_KEY);
-    for (const { path, heading } of [...WEEK4_PAGES, ...WEEK5_PAGES, ...WEEK6_PAGES, ...WEEK7_PAGES, ...WEEK8_PAGES]) {
+    for (const { path, heading } of [...WEEK4_PAGES, ...WEEK5_PAGES, ...WEEK6_PAGES, ...WEEK7_PAGES, ...WEEK8_PAGES, ...WEEK10_PAGES]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1, name: heading }), path).toBeVisible();
       await expect(page.locator("main").getByText(/^جارٍ/), path).toHaveCount(0);

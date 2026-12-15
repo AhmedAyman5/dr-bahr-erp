@@ -1160,6 +1160,8 @@ async function mockLists(page) {
   // GET /settings (the Sidebar's brand + the printed company block; the forms no longer read it, Week 9). Unmocked it
   // would reach the real server with the fake token → 401 → logout. "0" = a fresh database.
   await page.route(`${API_URL}/settings`, (route) => route.fulfill(ok({ id: "company", defaultTaxPercent: "0" })));
+  // Week 10: a posted invoice lists its purchase costs (same 401 reason): none.
+  await page.route(`${API_URL}/purchase-costs?*`, (route) => route.fulfill(ok(page1([]))));
 }
 
 test.describe("mocked API", () => {

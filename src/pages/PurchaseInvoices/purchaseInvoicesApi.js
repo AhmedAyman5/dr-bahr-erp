@@ -85,7 +85,8 @@ function toLineBody(line) {
 // - The header discount: BOTH fields always (same rule as the quotations: percent mode { X, 0 },
 //   amount mode { 0, Y }, no discount { 0, 0 }).
 // - lines: ALWAYS the full list (on edit too: "lines" REPLACES all the lines). Empty rows are dropped.
-// - Never code, status, totals, remainingAmount, unitFactor, baseQuantity, lineTotal, stockUnitCost, user ids.
+// - Never code, status, totals, remainingAmount, unitFactor, baseQuantity, lineTotal, stockUnitCost, user ids,
+//   and never the Week 10 landedCost / landedUnitCost (header or line: 400 "property landedCost should not exist").
 // - Never the header taxPercent (Week 9): the rate is on every line (a null header from an answer → 400).
 function toInvoiceBody(form, isEdit, defaultCurrencyId) {
   const discount = toMoneyNumber(form.discount);
@@ -135,6 +136,13 @@ export async function postPurchaseInvoice(id) {
 export async function cancelPurchaseInvoice(id) {
   const response = await api.post(`/purchase-invoices/${id}/cancel`);
   return response.data.data;
+}
+
+// Week 10: the purchase costs (مصاريف الشراء) of this invoice, any status (purchase-costs.view): the «مصاريف الشراء»
+// section of a posted invoice. One page of 100 is plenty (a few bills per invoice). → the items.
+export async function getInvoicePurchaseCosts(invoiceId) {
+  const response = await api.get("/purchase-costs", { params: { purchaseInvoiceId: invoiceId, page: 1, pageSize: 100 } });
+  return response.data.data.items;
 }
 
 // ─── Lists for the form and the filters (plain arrays) ────────────────────────────────────────────────────────

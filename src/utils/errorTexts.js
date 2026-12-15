@@ -177,7 +177,9 @@ export const FIELD_AR = {
 // (CODE_FIELD_AR below) OR one of these two refusals, told apart ONLY by their stable English text (CLAUDE.md §3
 // rule 9; FRONTEND_WEEK8_READ_FIRST 0.6 / 0.8, week8flow §7.2: "the same 400 message everywhere"). Also on a line
 // field ("lines.N.warehouseId": a maintenance order's parts). Checked before CODE_FIELD_AR.
+// An item matches by `starts` (the message starts with it) or `includes` (contains it).
 export const DAMAGED_WAREHOUSE_AR = "ده مخزن التالف: مينفعش يتستخدم هنا";
+export const PURCHASE_COSTS_BLOCK_CANCEL_AR = "الفاتورة عليها مصاريف شراء مرحّلة: الغيها الأول";
 export const STABLE_MESSAGE_AR = [
   // Sales / purchase invoices and quotations, converting a quotation, the opening stock (screen + Excel import).
   { code: "BAD_REQUEST", field: "warehouseId", starts: "This is the damaged-goods warehouse", text: DAMAGED_WAREHOUSE_AR },
@@ -187,6 +189,15 @@ export const STABLE_MESSAGE_AR = [
     field: "warehouseId",
     starts: "warehouseId must be the branch's damaged-goods warehouse",
     text: "المرتجع التالف بيدخل مخزن التالف بتاع الفرع بس: احفظه تاني من غير ما تختار مخزن",
+  },
+  // Week 10 (FRONTEND_WEEK10_READ_FIRST 0.4): a purchase invoice cancel refused while a POSTED purchase cost points
+  // to it: "This invoice has N POSTED purchase cost(s): cancel them first" (the same code + field as the POSTED
+  // return refusal of CODE_FIELD_AR "BAD_REQUEST:status"; told apart by this stable text, `includes`: N changes).
+  {
+    code: "BAD_REQUEST",
+    field: "status",
+    includes: "POSTED purchase cost",
+    text: PURCHASE_COSTS_BLOCK_CANCEL_AR,
   },
 ];
 

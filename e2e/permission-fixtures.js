@@ -6,10 +6,10 @@ import { addDaysToDay, todayDay } from "../src/utils/dates.js";
 
 export const CORS = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*", "Access-Control-Allow-Methods": "*" };
 
-// role-accountant (../backend/doc/week8/week8flow.txt §3.4: 59 keys = the 38 of Week 6 (the 33 of Week 5 +
+// role-accountant (../backend/doc/week10/week10flow.txt W10-0: 63 keys = the 38 of Week 6 (the 33 of Week 5 +
 // reports.daily / sales / purchases / stock + dashboard.view) + every fleet key but vehicles.manage (Week 7: 48) +
 // Week 8: the 4 cash-transfers keys, scrap-notes view / post / cancel, maintenance view / deliver / cancel,
-// reports.service).
+// reports.service (59) + Week 10: the 4 purchase-costs keys at the END of the stored list).
 const ACCOUNTANT_PERMISSIONS = [
   "products.view",
   "customers.view",
@@ -70,6 +70,10 @@ const ACCOUNTANT_PERMISSIONS = [
   "maintenance.deliver",
   "maintenance.cancel",
   "reports.service",
+  "purchase-costs.view",
+  "purchase-costs.create",
+  "purchase-costs.post",
+  "purchase-costs.cancel",
 ];
 
 function fakeUser(id, roleId, roleName, permissions) {
@@ -123,6 +127,8 @@ export async function mockOtherApi(page) {
   // expense lines, the van hint of sales invoices / returns) get empty lists. A test may mock its own answers after.
   await mockGet(page, "/employees", []);
   await mockGet(page, "/vehicles", []);
+  // Week 10: a posted purchase invoice lists its purchase costs (GET /purchase-costs?purchaseInvoiceId=): none.
+  await mockGet(page, "/purchase-costs", { items: [], meta: { page: 1, pageSize: 100, total: 0, totalPages: 0 } });
 }
 
 // GET /dashboard with nothing sold (../backend/doc/week6/dashboard.txt): today's date, 30 chart points of "0.00".

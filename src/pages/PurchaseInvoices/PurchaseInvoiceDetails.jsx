@@ -8,6 +8,10 @@
 // Week 4: posting is refused while another POSTED invoice of the supplier has the same bill number (the error +
 // a silent refresh: the duplicate warning names it). Every status shows the supplier's current balance.
 // A POSTED invoice with a remaining amount: "سداد" → a new payment voucher for its supplier (no amount prefilled).
+// Week 10: «مصاريف الشراء» (InvoiceCostsSection); a cancel refused by a POSTED purchase cost → its text + a link there.
+// Prompt 101 (0.7): the landed cost columns (InvoiceLinesCard) + the «مصاريف الشراء» total under the totals
+// (InvoiceLandedCost, never in the total) + the print. The 3 fields are computed when the invoice is READ: posting /
+// cancelling a purchase cost happens on its own page, and coming back here loads the invoice again (useLoadData).
 import { useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { HandCoins } from "lucide-react";
@@ -29,6 +33,7 @@ import useRouteMessage from "../../hooks/useRouteMessage";
 import { getPurchaseInvoicePrint } from "../../utils/documentPrint";
 import { getDefaultCurrency } from "../../utils/documents";
 import { getErrorMessage, getLineError, isNotFoundError } from "../../utils/errors";
+import { PURCHASE_COSTS_BLOCK_CANCEL_AR } from "../../utils/errorTexts";
 import {
   cancelPurchaseInvoice,
   deletePurchaseInvoice,
@@ -43,7 +48,9 @@ import { getInvoiceActions } from "./invoiceActions";
 import { findDuplicateInvoice, getMissingExpiryLines } from "./invoiceForm";
 import InvoiceDraftWarnings from "./components/InvoiceDraftWarnings";
 import InvoiceInfo from "./components/InvoiceInfo";
+import InvoiceLandedCost from "./components/InvoiceLandedCost";
 import InvoiceLinesCard from "./components/InvoiceLinesCard";
+import InvoiceCostsSection, { CostsSectionLink } from "./components/InvoiceCostsSection";
 import InvoiceReturnsSection from "./components/InvoiceReturnsSection";
 
 const LIST_LINK = "/purchase-invoices";
@@ -215,7 +222,9 @@ function PurchaseInvoiceDetails() {
               : `المبالغ بعملة: ${invoice.currency.name} (${invoice.currency.code})`
           }
         />
+        <InvoiceLandedCost invoice={invoice} defaultSymbol={defaultSymbol} />
         <InvoiceReturnsSection invoice={invoice} />
+        <InvoiceCostsSection invoice={invoice} />
       </>
     );
   }
@@ -275,6 +284,7 @@ function PurchaseInvoiceDetails() {
         {actionError && (
           <Alert type="error" className="mb-4" onClose={() => setActionError("")}>
             {actionError}
+            {actionError === PURCHASE_COSTS_BLOCK_CANCEL_AR && <CostsSectionLink />}
           </Alert>
         )}
         {refreshError && (
@@ -284,7 +294,7 @@ function PurchaseInvoiceDetails() {
         )}
         {renderContent(missingExpiry)}
       </div>
-      {ready && <PrintDocument {...getPurchaseInvoicePrint(invoice, { party: data.supplier })} />}
+      {ready && <PrintDocument {...getPurchaseInvoicePrint(invoice, { party: data.supplier, defaultCurrency: data.defaultCurrency })} />}
     </>
   );
 }

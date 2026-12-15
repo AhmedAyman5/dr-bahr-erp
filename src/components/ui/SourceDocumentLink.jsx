@@ -13,6 +13,7 @@
 //   sourceType "CT" (cash transfer)    → a link to /cash-transfers/:sourceId (Week 8, journal entries only)
 //   sourceType "SW" (scrap note)       → a link to /scrap-notes/:sourceId (Week 8: entries + SCRAP movements)
 //   sourceType "MO" (maintenance order) → a link to /maintenance-orders/:sourceId (Week 8: entries + MAINTENANCE movements)
+//   sourceType "LC" (purchase cost)    → a link to /purchase-costs/:sourceId (Week 10: entries + LANDED_COST movements)
 //   another document type (no details page) → the number as plain text
 //   no document (OPENING / ADJUSTMENT) → "-"
 // A page the session user may not open → the number as plain text (PageLink).
@@ -35,6 +36,7 @@ const DOCUMENT_PAGES = {
   CT: "/cash-transfers",
   SW: "/scrap-notes",
   MO: "/maintenance-orders",
+  LC: "/purchase-costs",
 };
 
 function SourceDocumentLink({ movement }) {

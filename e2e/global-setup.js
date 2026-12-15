@@ -56,6 +56,7 @@
 // Week 8: /cash-transfers and /scrap-notes (paginated): allowed NEW = POSTED / CANCELLED with "e2e-" in the notes;
 // /maintenance-orders (paginated): allowed NEW = DELIVERED / CANCELLED with "e2e-" in the notes (only a RECEIVED
 // order can be deleted).
+// Week 10: /purchase-costs (paginated): allowed NEW = POSTED / CANCELLED with "e2e-" in the notes (a DRAFT is deleted).
 // After the comparison, GET /accounts/integrity must be ok: every test post / cancel writes entries, and the books must
 // stay balanced (entries, ledger, documents ↔ entries, party lines, stock value). A failed check fails the run with
 // its name + details.
@@ -103,6 +104,8 @@ const PAGINATED_LISTS = [
   "/cash-transfers",
   "/scrap-notes",
   "/maintenance-orders",
+  // Week 10.
+  "/purchase-costs",
 ];
 
 const IGNORED_FIELDS = new Set(["updatedAt", "lastLoginDate", "isExpired"]);
@@ -129,6 +132,8 @@ function isAllowedLeftover(path, record) {
     // Week 8: whatever a test posts it cancels (a DRAFT left behind is a leftover).
     "/cash-transfers",
     "/scrap-notes",
+    // Week 10: a posted purchase cost is cancelled, never deleted.
+    "/purchase-costs",
   ];
   if (undeletable.includes(path)) {
     return isTestDocument && ["POSTED", "CANCELLED"].includes(record.status);

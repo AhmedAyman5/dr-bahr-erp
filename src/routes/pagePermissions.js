@@ -1,6 +1,6 @@
 // Which permission each page needs (Week 5). The ONE place used by the Sidebar (which links to show) and by
 // PermissionRoute (open the page, or "ليس لديك صلاحية"). Keys: ../backend/doc/week5/permissions.txt (the GET
-// a page loads first): 92 keys since Week 8 (../backend/doc/week8/week8flow.txt §3.4; never counted here).
+// a page loads first): 96 keys since Week 10 (../backend/doc/week10/week10flow.txt §3.4; never counted here).
 //
 // A new page = a new route in AppRoutes.jsx + its rule here. A page missing from the table is REFUSED.
 //
@@ -28,6 +28,8 @@ const DOCUMENT_MODULES = [
   // Week 8: cash transfers (تحويل النقدية) and scrap notes (أذون الهالك).
   "cash-transfers",
   "scrap-notes",
+  // Week 10: purchase costs (مصاريف الشراء, LC); post / cancel are buttons on the details page.
+  "purchase-costs",
 ];
 
 const DOCUMENT_RULES = DOCUMENT_MODULES.flatMap((module) => [
@@ -65,6 +67,8 @@ const PAGE_RULES = [
   ["/reports/stock", "reports.stock"],
   // Week 8: the scrap rate + maintenance reports (one page, two tabs).
   ["/reports/service", "reports.service"],
+  // Week 10: the purchase costs report (the document list's key: purchase-costs.view).
+  ["/reports/purchase-costs", "purchase-costs.view"],
   // The accounting reports (Sidebar group "الحسابات")
   ["/reports/income-statement", "reports.accounts"],
   ["/reports/balance-sheet", "reports.accounts"],

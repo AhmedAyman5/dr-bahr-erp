@@ -71,6 +71,8 @@ function getDeleteErrorMessage(err, supplier) {
   const text = String(message);
   // Week 7 (0.11): "Supplier is used by N vehicle expense(s) and cannot be deleted" (a stable text too).
   if (text.includes("vehicle expense")) return "لا يمكن حذف المورد لأن عليه مصروفات عربيات";
+  // Week 10 (0.5): "Supplier is used by N purchase cost(s) and cannot be deleted" (paid on credit to him).
+  if (text.includes("purchase cost")) return "المورد عليه مصاريف شراء: مايتمسحش";
   if (text.includes("purchase invoice")) return "لا يمكن حذف المورد لأن عليه فواتير شراء";
   if (text.includes("purchase return")) return "لا يمكن حذف المورد لأن عليه مرتجعات شراء";
   if (text.includes("voucher")) return "لا يمكن حذف المورد لأن عليه سندات قبض / صرف";

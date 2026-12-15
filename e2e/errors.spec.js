@@ -262,7 +262,12 @@ test.describe("Week 2 enums", () => {
       "SCRAP_CANCEL",
       "MAINTENANCE",
       "MAINTENANCE_CANCEL",
+      // Week 10: مصاريف الشراء (20 types; value only: quantity 0).
+      "LANDED_COST",
+      "LANDED_COST_CANCEL",
     ]);
+    expect(getLabel(MOVEMENT_TYPES, "LANDED_COST")).toBe("مصاريف شراء");
+    expect(getLabel(MOVEMENT_TYPES, "LANDED_COST_CANCEL")).toBe("إلغاء مصاريف شراء");
     expect(getLabel(MOVEMENT_TYPES, "SCRAP")).toBe("هالك");
     expect(getLabel(MOVEMENT_TYPES, "MAINTENANCE_CANCEL")).toBe("إلغاء صيانة");
     expect(getLabel(MOVEMENT_TYPES, "PURCHASE_CANCEL")).toBe("إلغاء فاتورة شراء");

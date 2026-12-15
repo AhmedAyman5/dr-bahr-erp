@@ -104,7 +104,15 @@ export const MOVEMENT_TYPES = [
   { value: "SCRAP_CANCEL", label: "إلغاء هالك" },
   { value: "MAINTENANCE", label: "صيانة" },
   { value: "MAINTENANCE_CANCEL", label: "إلغاء صيانة" },
+  // Week 10 (FRONTEND_WEEK10_READ_FIRST 0.2): a purchase cost (مصاريف الشراء) posted / cancelled. Quantity 0: only the
+  // AVERAGE moves (the value in totalCost, + / −; avgCostAfter = the new average). In neither IN / OUT list (gray).
+  { value: "LANDED_COST", label: "مصاريف شراء" },
+  { value: "LANDED_COST_CANCEL", label: "إلغاء مصاريف شراء" },
 ];
+
+// The 2 movement types of quantity 0 that change the average only (Week 10): the item card / movements list show no
+// quantity for them, the value (±) + the new average instead.
+export const VALUE_ONLY_TYPES = ["LANDED_COST", "LANDED_COST_CANCEL"];
 
 // Movement types that always bring stock IN (+) / take it OUT (−). ADJUSTMENT (تسوية) is in neither list:
 // it can be + or − (its quantity says). Used for the badge color (components/ui/MovementTypeBadge).
@@ -183,6 +191,8 @@ export const JOURNAL_SOURCES = [
   { value: "CT", label: "تحويل نقدية" },
   { value: "SW", label: "إذن هالك" },
   { value: "MO", label: "أمر صيانة" },
+  // Week 10 (FRONTEND_WEEK10_READ_FIRST 0.2 / 0.8): a purchase cost (also the integrity check's document type LC).
+  { value: "LC", label: "مصاريف شراء" },
   { value: "MANUAL", label: "قيد يدوي" },
   { value: "OPENING_STOCK", label: "رصيد افتتاحي لصنف" },
   { value: "STOCK_ADJUSTMENT", label: "تسوية مخزون يدوية" },
@@ -266,6 +276,21 @@ export const VEHICLE_EXPENSE_TYPES = [
   { value: "TOLLS", label: "كارتة ومواقف" },
   { value: "FINES", label: "مخالفات" },
   { value: "OTHER", label: "أخرى" },
+];
+
+// Week 10 (purchase-costs.txt, week10flow §3.2): a purchase cost's line type (النوع) and how its total is spread over
+// the invoice's stock lines (طريقة التوزيع).
+export const PURCHASE_COST_TYPES = [
+  { value: "SHIPPING", label: "شحن" },
+  { value: "CUSTOMS", label: "جمارك" },
+  { value: "CLEARANCE", label: "تخليص" },
+  { value: "INSURANCE", label: "تأمين" },
+  { value: "LOADING", label: "تحميل وتفريغ" },
+  { value: "OTHER", label: "أخرى" },
+];
+export const ALLOCATION_METHODS = [
+  { value: "VALUE", label: "بالقيمة" },
+  { value: "QUANTITY", label: "بالكمية" },
 ];
 
 // Week 4: the party of a receipt / payment voucher (نوع الطرف, vouchers.txt). Decides the ONE party id that is sent:

@@ -17,9 +17,10 @@ import path from "node:path";
 const TOKEN_KEY = "drbahr_token";
 const USER_KEY = "drbahr_user";
 
-// Every permission key since Week 8 (92, sorted A-Z like the server: ../backend/doc/week5/permissions.txt; Week 7 =
+// Every permission key since Week 10 (96, sorted A-Z like the server: ../backend/doc/week5/permissions.txt; Week 7 =
 // the 11 fleet keys, Week 8 = the 13 cash-transfers / maintenance / scrap-notes / reports.service keys,
-// ../backend/doc/week8/week8flow.txt §3.4). Never counted in src/: GET /permissions is the source there.
+// ../backend/doc/week8/week8flow.txt §3.4; Week 10 = the 4 purchase-costs keys, FRONTEND_WEEK10_READ_FIRST 0.1).
+// Never counted in src/: GET /permissions is the source there.
 export const ALL_PERMISSIONS = [
   "accounts.manage", "accounts.view", "audit.view", "backup.manage", "branches.all", "branches.manage",
   "cash-transfers.cancel", "cash-transfers.create", "cash-transfers.post", "cash-transfers.view",
@@ -28,7 +29,8 @@ export const ALL_PERMISSIONS = [
   "journal-entries.create", "journal-entries.post", "journal-entries.view", "maintenance.cancel", "maintenance.create",
   "maintenance.deliver", "maintenance.view", "payment-vouchers.cancel",
   "payment-vouchers.create", "payment-vouchers.post", "payment-vouchers.view", "products.manage",
-  "products.view", "purchase-invoices.cancel", "purchase-invoices.create", "purchase-invoices.post",
+  "products.view", "purchase-costs.cancel", "purchase-costs.create", "purchase-costs.post", "purchase-costs.view",
+  "purchase-invoices.cancel", "purchase-invoices.create", "purchase-invoices.post",
   "purchase-invoices.view", "purchase-quotations.create", "purchase-quotations.view",
   "purchase-returns.cancel", "purchase-returns.create", "purchase-returns.post",
   "purchase-returns.view", "receipt-vouchers.cancel", "receipt-vouchers.create",
@@ -571,6 +573,12 @@ export const WEEK8_PAGES = [
   { path: "/maintenance-orders", heading: "أوامر الصيانة" },
   { path: "/maintenance-orders/new", heading: "استلام جهاز" },
   { path: "/reports/service", heading: "تقارير الهالك والصيانة" },
+];
+
+// Every Week 10 screen (purchase costs) with its page heading, for the same cross-page specs. Read only.
+export const WEEK10_PAGES = [
+  { path: "/purchase-costs", heading: "مصاريف الشراء" },
+  { path: "/purchase-costs/new", heading: "مصاريف شراء جديدة" },
 ];
 
 export async function getStoredToken(page) {

@@ -29,7 +29,7 @@ import {
   salesInvoice,
 } from "./fake-records";
 
-// The backend's stripCost (doc/week5/00-overview.txt "Hidden cost fields" + Week 6: stockValue, grossMargin).
+// The backend's stripCost (doc/week5/00-overview.txt "Hidden cost fields" + Week 6: stockValue, grossMargin + Week 10).
 const COST_KEYS = [
   "costPrice",
   "unitCost",
@@ -41,6 +41,11 @@ const COST_KEYS = [
   "grossProfit",
   "stockValue",
   "grossMargin",
+  // Week 10 (FRONTEND_WEEK10_READ_FIRST 0.3): the purchase costs' keys.
+  "landedCost",
+  "landedUnitCost",
+  "stockCost",
+  "cogsCost",
 ];
 function stripCost(value) {
   if (Array.isArray(value)) return value.map(stripCost);
