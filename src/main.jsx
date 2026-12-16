@@ -9,9 +9,11 @@ import "./index.css";
 import App from "./App.jsx";
 import { installBrandTitle } from "./services/brand";
 import { applyFontSize, getFontSize } from "./utils/fontSize";
+import { applyTheme, getTheme } from "./utils/theme";
 
-// The saved font size (حجم الخط) is applied before the first render, so there is no flash.
+// The saved font size (حجم الخط) and color theme (الألوان) are applied before the first render, so there is no flash.
 applyFontSize(getFontSize());
+applyTheme(getTheme());
 // The tab title from the last brand this browser saw (AXON or the company), + the PDF file name while printing.
 installBrandTitle();
 

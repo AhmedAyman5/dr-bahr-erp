@@ -3,7 +3,7 @@
 // Usage: <DashboardCard title="الخزن والفلوس" action={<Button to="/reports/daily" ...>التقرير اليومي</Button>}>…</DashboardCard>
 function DashboardCard({ title, note, action, className = "", children }) {
   return (
-    <section aria-label={title} className={`rounded-lg border border-slate-200 bg-white p-4 ${className}`}>
+    <section aria-label={title} className={`rounded-card border border-surface-border bg-surface shadow-card p-4 ${className}`}>
       <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
         <div>
           <h2 className="text-base font-semibold text-slate-900">{title}</h2>

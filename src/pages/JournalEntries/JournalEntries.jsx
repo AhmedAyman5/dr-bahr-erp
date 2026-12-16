@@ -95,14 +95,14 @@ function JournalEntries() {
     if (!filters.sourceCode) return null;
     return (
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
-        <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-primary-soft py-0.5 ps-3 pe-1 text-primary">
+        <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary-soft py-0.5 ps-3 pe-1 text-primary">
           قيود المستند <bdi dir="ltr">{filters.sourceCode}</bdi>
           <button
             type="button"
             onClick={() => changeFilters({ sourceType: "", sourceCode: "" })}
             title="إزالة فلتر المستند"
             aria-label="إزالة فلتر المستند"
-            className="rounded-full p-0.5 outline-none hover:bg-blue-100 focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="rounded-full p-0.5 outline-none hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <X size={14} />
           </button>
@@ -113,7 +113,7 @@ function JournalEntries() {
 
   function renderFilters() {
     return (
-      <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
+      <div className="mb-4 rounded-card border border-surface-border bg-surface shadow-card p-4">
         {renderDocumentChip()}
         <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <div className="sm:col-span-2">

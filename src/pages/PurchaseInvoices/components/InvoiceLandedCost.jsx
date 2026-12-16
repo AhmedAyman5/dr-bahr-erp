@@ -19,7 +19,7 @@ function InvoiceLandedCost({ invoice, defaultSymbol }) {
   );
   return (
     <div
-      className="ms-auto mt-3 w-full max-w-sm rounded-lg border border-slate-200 bg-white p-4"
+      className="ms-auto mt-3 w-full max-w-sm rounded-card border border-surface-border bg-surface shadow-card p-4"
       role="group"
       aria-label={LANDED_TEXTS.total}
     >

@@ -28,7 +28,7 @@ const TITLE = "تقرير الصيانة";
 
 function Card({ label, value, hint, strong = false }) {
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
+    <div className="rounded-card border border-surface-border bg-surface shadow-card p-4">
       <p className="text-sm text-slate-500">{label}</p>
       <p dir="ltr" className={`mt-1 text-end text-2xl font-bold ${strong ? "text-primary" : "text-slate-900"}`}>
         {value}

@@ -24,7 +24,7 @@ function Amount({ value }) {
 
 export function StatementTable({ label, children }) {
   return (
-    <div className="overflow-hidden rounded-lg border border-slate-200 bg-white">
+    <div className="overflow-hidden rounded-card border border-surface-border bg-surface shadow-card">
       <table className="w-full text-sm" aria-label={label}>
         <thead className="bg-slate-50 text-slate-600">
           <tr>

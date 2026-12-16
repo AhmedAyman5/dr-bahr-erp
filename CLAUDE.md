@@ -161,7 +161,7 @@ src/
 │                        #   · PermissionRoute ("ليس لديك صلاحية") · pagePermissions.js (page → key, canOpenPage)
 ├── components/
 │   ├── layout/          # MainLayout (Suspense around the page) · Sidebar (+ SidebarGroup, sidebarGroups.js = NAV_GROUPS)
-│   │                    #   · Header (+ FontSizeMenu, ChangePasswordModal) · PageHeader
+│   │                    #   · Header (+ AppearanceMenu «المظهر», ChangePasswordModal) · PageHeader
 │   ├── ui/ · documents/ # shared UI kit · shared document pieces (§7; documents never call the API)
 │   ├── reports/         # shared report pieces (§7, Week 6): ReportScopeFilters · ReportActions · PrintHeader · ReportFrame
 │   │                    #   · ReportTabs (stock + fleet reports) · PeriodPresets
@@ -171,6 +171,7 @@ src/
 │                        #   (GLOSSARY) · content/<group>.js (lazy, one file per Sidebar group) · STYLE_GUIDE.md (Arabic)
 ├── hooks/               # useLoadData · usePaginatedData · useAutoHideMessage · useRouteMessage · useDebouncedCallback · useUnsavedChanges
 │                        #   · useDateRangeFilter · useProductUnits (§5) · useSessionUser · useReport + useReportExport (Week 6) · useCompanySettings
+│                        #   · useTheme (the applied color theme, §8 Themes)
 ├── utils/
 │   ├── dates.js              # DD/MM/YYYY ↔ "YYYY-MM-DD", toDay, todayDay, localDayStartISO / localDayEndISO, addDaysToDay
 │   ├── documentLines.js      # form line objects: newLine, lineFromServer, filledLineIndexes, validateLines,
@@ -195,6 +196,8 @@ src/
 │   ├── documentPrint.js      # prompt 55: the printed sheet's props per document (get<X>Print, getVoucherPrint, stamps,
 │   │                         #   loadForPrint) · amountInWords.js: "ألف وخمسمائة … جنيه مصري و 88/100"
 │   ├── warehouses.js         # Week 8: withoutDamaged (the damaged-goods warehouse out of the invoice / quotation / opening-stock lists)
+│   ├── theme.js              # prompt 102: THEMES, getTheme / applyTheme / setTheme (data-theme on <html>, §8 Themes)
+│   │                         #   · sectionColors.js: SECTION_COLORS (icon color per Sidebar group), getSectionForPath
 │   └── body.js (optionalField) · fontSize.js · labels.js (enums + Arabic labels, getBalanceSide) · money.js (validateMoney, toMoneyNumber)
 └── pages/               # one folder per page (§5): Branches = reference CRUD page, StockMovements = first paginated list,
                          #   PurchaseQuotations = reference DOCUMENT page, StockCounts (list + modal + sheet), ChartOfAccounts (tree),
@@ -399,7 +402,7 @@ pages/PurchaseQuotations/
 
 ### Font size, formatting, money inputs
 
-- **حجم الخط** (`utils/fontSize.js` + `FontSizeMenu`): Header button (`ALargeSmall`, "حجم الخط") → صغير · متوسط · كبير (checked; arrows / Enter / Escape; closes on an outside click). Sets the ROOT font size: 14 / 16 / 18px (متوسط = the design); everything is rem, so text, spacing and controls scale. Saved per device (`"ui.fontSize"`: `small` / `medium` / `large`, unknown → medium; logout keeps it), applied in `main.jsx` before the first render. **Never hard-code px for text or spacing** (`text-[13px]`, `w-[220px]`, inline `style` sizes); Lucide `size={n}` is the one px value. At كبير a wide table may overflow at 1280px: the DataTable fade + sticky actions column handle it; modals scroll inside.
+- **حجم الخط** (`utils/fontSize.js`, in «المظهر» = `AppearanceMenu`: Header button `Palette` → a panel with «حجم الخط» صغير · متوسط · كبير side by side + «الألوان» (§8 Themes); radio groups: arrows move and choose, Escape / outside click / focus leaving closes). Sets the ROOT font size: 14 / 16 / 18px (متوسط = the design); everything is rem, so text, spacing and controls scale. Saved per device (`"ui.fontSize"`: `small` / `medium` / `large`, unknown → medium; logout keeps it), applied in `main.jsx` before the first render. **Never hard-code px for text or spacing** (`text-[13px]`, `w-[220px]`, inline `style` sizes); Lucide `size={n}` is the one px value. At كبير a wide table may overflow at 1280px: the DataTable fade + sticky actions column handle it; modals scroll inside.
 - **Formatting** (`utils/format.js`, Western digits, `ar-EG-u-nu-latn`): `formatNumber`; **every money value** → `formatMoney` (always 2 decimals, thousands separator, no symbol, invalid → `-`; in tables inside `<span dir="ltr">` so a minus stays left); `Decimal(18,4)` values (prices, unit costs, line totals, exchange rate) → `formatMoney4` (2–4 decimals); `formatDate` "21 نوفمبر 2026"; `formatDay` for an API calendar day.
 - **Money inputs** (`utils/money.js`): DB money is `Decimal(18,2)` (customers, suppliers) or `Decimal(18,4)` (product prices, `reorderLimit`). The form keeps the typed text: add mode `"0"`, edit mode the API string, empty = 0 (a **required** money field, e.g. product prices, starts empty: "السعر مطلوب" before `validateMoney`). `<Input inputMode="decimal" dir="ltr" />` (also phone, email, tax number, commercial record). `validateMoney(text, { min, maxDecimals })` in `validate()` (a number, ≤ `maxDecimals` decimals (default 2), ≤ `18 - maxDecimals` digits before the point, `min` mirrors the backend, e.g. `{ min: 0 }`); `toMoneyNumber(text, { maxDecimals })` in the body builder (`""` → `0`, never a string). `Decimal(18,4)` → `{ maxDecimals: 4 }` everywhere (see `pages/Products`).
 
@@ -419,7 +422,7 @@ Always check these folders before writing UI; reuse instead of re-creating. Usag
 | `AmountCell` · `FiltersStatusRow` | a money cell (ltr, no wrap; `blankZero` = 0 shown empty, `total` = bold + always shown) · the row under a report's filters: "مسح الفلاتر" + "جارٍ التحديث..." while it reloads |
 | `CollapsibleSection` | a form part behind a header button (ChevronDown, `aria-expanded`): `title`, `note`, `defaultOpen`, `forceOpen` (an error inside), `className`; closed = not rendered (the parent keeps the state) |
 | `StackedCell` | main value + a small gray line: `<StackedCell main={row.name} sub={row.category?.name} />` (no `sub` → one line) |
-| `SearchInput` · `SearchSelect` | search box · a dropdown you type in: Select props + `options [{ value, label, sub?, keywords? }]`, `onChange(value)`, `emptyLabel` ("كل الموردين"), `missingLabel` ("<name> (محذوف)"), `aria-label` in cells; ignores case / Arabic letter forms / Arabic-Indic digits (`utils/search.js`, also for a page's own client search); ↓ ↑ Enter Escape Tab; drawn in a portal |
+| `SearchInput` · `SearchSelect` | search box (`tone="chrome"` = on the dark Sidebar) · a dropdown you type in: Select props + `options [{ value, label, sub?, keywords? }]`, `onChange(value)`, `emptyLabel` ("كل الموردين"), `missingLabel` ("<name> (محذوف)"), `aria-label` in cells; ignores case / Arabic letter forms / Arabic-Indic digits (`utils/search.js`, also for a page's own client search); ↓ ↑ Enter Escape Tab; drawn in a portal |
 | `Alert` · `LoadingState` · `ErrorState` · `EmptyState` | inline messages · the page states (ErrorState has a retry; EmptyState `tone="success"` = green good news, e.g. "مفيش أصناف وصلت لحد الطلب ✓") |
 | `BalanceCell` · `BalancePreview` | balance in a table (amount + مدين / دائن badge + meaning; `party="account"` + `accountType`: the side by the type, no meaning; `showMeaning={false}` hides the meaning line (a statement's running balance); `large` = a big amount) · live preview under a balance input |
 | `DamagedBadge` | Week 8: the amber «تالف» badge (a damaged-goods warehouse, a DAMAGED sales return); `title` = the hint |
@@ -477,18 +480,19 @@ Layout: `MainLayout` (Sidebar + Header + `<Outlet />`; in print: no Sidebar / He
 
 | Token class | Meaning |
 | --- | --- |
-| `bg-primary`, `hover:bg-primary-hover`, `text-primary`, `bg-primary-soft` | main blue actions / active nav (never `blue-600`) |
-| `bg-slate-50` · `bg-white` + `border-slate-200` | app background · cards, tables, modals |
+| `bg-primary`, `hover:bg-primary-hover`, `text-primary`, `bg-primary-soft` | main actions / links (the theme's color: never `blue-600`) |
+| `rounded-card border border-surface-border bg-surface shadow-card` | cards, tables, SectionCard, filters, empty states (modals / popovers: `shadow-popover`) |
+| `bg-white` | form inputs (input, select, textarea, SearchSelect, DateInput) and secondary buttons / chips ONLY |
 | `text-slate-900` / `text-slate-500` | main / secondary text |
 | `red-600` / `red-700` · `green-*`, `amber-*` | danger · success / warning only |
-| `bg-sky-600` / `bg-violet-600` + `text-white` | مدين (debit) / دائن (credit) ONLY |
+| `bg-debit` / `bg-credit` + `text-white` | مدين (debit) / دائن (credit) ONLY (sky-600 / violet-600; «بنفسجي ليلي»: a rose credit) |
 
 **Document status** (only in `StatusBadge`: soft background + border + dark text, `rounded-full text-xs`, never the solid sky / violet):
 
 | Status | Classes | Meaning |
 | --- | --- | --- |
 | DRAFT مسودة | `border-slate-200 bg-slate-100 text-slate-700` | saved, no effect yet |
-| SENT مُرسل · ACCEPTED مقبول | `border-blue-200 bg-primary-soft text-primary` | quotation moving forward |
+| SENT مُرسل · ACCEPTED مقبول | `border-blue-200 bg-blue-50 text-blue-600` | quotation moving forward (Tailwind blue: a status is never themed) |
 | POSTED مُرحّل | `border-green-200 bg-green-50 text-green-700` | final, stock moved |
 | REJECTED مرفوض · CANCELLED ملغي | `border-red-200 bg-red-50 text-red-700` | stopped / reversed (muted red) |
 | CONVERTED تم التحويل لفاتورة | `border-purple-200 bg-purple-50 text-purple-700` | quotation became an invoice |
@@ -496,17 +500,25 @@ Layout: `MainLayout` (Sidebar + Header + `<Outlet />`; in print: no Sidebar / He
 
 **Stock movements**: `MovementTypeBadge` uses the same soft classes — IN (`STOCK_IN_TYPES`: رصيد افتتاحي، شراء، إلغاء مرتجع شراء، إلغاء فاتورة بيع، مرتجع بيع، تحويل وارد، إلغاء تحويل صادر) green · OUT (`STOCK_OUT_TYPES`: مرتجع شراء، إلغاء فاتورة شراء، بيع، إلغاء مرتجع بيع، تحويل صادر، إلغاء تحويل وارد) red · تسوية (and تسوية جرد) slate. Signed quantities `+120` `text-green-700` / `-24` `text-red-700` (`<span dir="ltr">`, `formatQuantity`, up to 4 decimals); quantity 0 → gray "تعديل تكلفة". Unit / average cost `formatMoney4`; totals `formatMoney`.
 
-Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradients (the one exception: the DataTable overflow fade), no heavy animations; desktop, laptop and tablet.
+Style: clean, calm, professional ERP — soft colored shadows, `rounded-card` surfaces (`rounded-lg` controls), gradients only where the theme puts them (page, Sidebar, active link, avatar, login; + the DataTable overflow fade), no heavy animations; desktop, laptop and tablet.
+
+### Themes (prompt 102)
+
+- 6 color themes (`utils/theme.js` THEMES: royal «أزرق ملكي» = default · onyx «أسود وذهبي» · burgundy «برجاندي وبرتقالي» · midnight «بنفسجي ليلي» · petrol «بترولي ورملي» · classic «فاتح كلاسيك» = the old white look), chosen in «المظهر» → «الألوان», saved per device (`"ui.theme"`, unknown → royal), applied in `main.jsx` before the first render (`data-theme` on `<html>`).
+- **Tokens only** (`index.css`): the `@theme static` values are the NEUTRAL look (= classic = the print); every theme overrides them under `@media screen` (+ part of the slate scale, so every border / table header / gray text follows). Page `page` → `page-end` (body gradient, fixed) · surfaces `surface`, `surface-border`, `rounded-card`, `shadow-card` / `shadow-popover` · Header `bg-header` · Sidebar `chrome` → `chrome-end`, `chrome-fg`, `chrome-muted`, `chrome-strong`, `chrome-border`, `chrome-hover`, `chrome-input` · active link `active` → `active-end`, `active-fg`, `shadow-active` · `accent` · login `backdrop` → `backdrop-end` · `debit` / `credit` · the primary trio. Never test the theme for a color in a component (the one exception: `useTheme().darkChrome` picks the Sidebar's icon shade).
+- **Never themed**: status / alert / warning colors (StatusBadge, Alert, amber hints, red errors, green posted) and the PRINT (neutral, debit / credit included). Header logout = an outlined primary pill (its confirm stays red).
+- **Section colors** (`utils/sectionColors.js`, keyed by the Sidebar group id: `light` on the dark Sidebar, `solid` on light backgrounds; `getSectionForPath(pathname)`) are for ICONS only, never a status.
+- Contrast: body text ≥ 4.5:1 on page and surface, large text / icons ≥ 3:1 (checked per theme).
 
 ### Usability rules (users are accountants, not developers)
 
 - Every clickable element shows a pointer cursor (global rule in `index.css`); disabled shows `not-allowed`. All interactive elements have clear hover and keyboard focus states.
-- Colors have one fixed meaning, never mixed: blue = main / safe action, red = destructive or leaving (delete, logout), green = success, amber = warning, gray/slate = neutral or cancel, sky / violet = مدين / دائن only, purple = CONVERTED only. Never red for a normal action or blue for a destructive one.
+- Colors have one fixed meaning, never mixed: primary (blue, or the theme's color) = main / safe action, red = destructive or leaving (delete, the logout confirm), green = success, amber = warning, gray/slate = neutral or cancel, sky / violet = مدين / دائن only, purple = CONVERTED only. Never red for a normal action or blue for a destructive one.
 - Every destructive or session-ending action (delete, logout, discarding unsaved changes) asks with `ConfirmDialog`; the confirm button is red and names the action ("حذف الفرع", "تسجيل الخروج"), never "تأكيد" / "نعم".
 - Icon-only buttons are `size="icon"` and have an Arabic `title` and `aria-label` (`title="تعديل"`). Buttons use clear verbs ("حفظ", "إضافة صنف", "حذف"). Modals close only with X / إلغاء / Escape, never the backdrop.
 - Numbers and dates use Western digits (123); typed dates are DD/MM/YYYY (`DateInput`).
 - **Tables fit the screen** without sideways scrolling at 1366×768 and 1280×720 (sidebar open): ~7 columns at most. Secondary info is stacked with `StackedCell` (code / barcode, name / category, username / email, date / "time · بواسطة user", type / document or reason, quantity / "× cost = total"); long free text wraps (`block max-w-* whitespace-normal`). Never below `text-sm` (the gray second line is `text-xs`). Check every new table page at both sizes.
-- **Balances (debit / credit)**: standard labels, always in full (never a tooltip or a bare minus). Tables (`BalanceCell`, the colors live only there): the amount **without its sign** (`text-sm font-semibold`) + a solid badge "مدين" (sky `bg-sky-600 text-white`) or "دائن" (violet `bg-violet-600 text-white`), `rounded-full px-2.5 py-0.5 text-sm font-bold`, no border, + a gray meaning line ("على العميل لنا"); a direction, not good or bad: never red / green; 0 → "0.00" without a badge. Forms (`BalancePreview`): a gray hint on how to type the sign + a **live preview** ("سيتم تسجيله: 250.50 دائن — للعميل علينا"; nothing for empty / 0 / invalid). The sign logic lives only in `getBalanceSide(value, party)` (`utils/labels.js`): customer + = مدين "على العميل لنا", − = دائن "للعميل علينا" · supplier + = دائن "علينا للمورد", − = مدين "لنا عند المورد" · account (`getBalanceSide(value, "account", type)`): ASSET / EXPENSE + = مدين, the others + = دائن.
+- **Balances (debit / credit)**: standard labels, always in full (never a tooltip or a bare minus). Tables (`BalanceCell`, the colors live only there): the amount **without its sign** (`text-sm font-semibold`) + a solid badge "مدين" (`bg-debit text-white`, sky) or "دائن" (`bg-credit text-white`, violet), `rounded-full px-2.5 py-0.5 text-sm font-bold`, no border, + a gray meaning line ("على العميل لنا"); a direction, not good or bad: never red / green; 0 → "0.00" without a badge. Forms (`BalancePreview`): a gray hint on how to type the sign + a **live preview** ("سيتم تسجيله: 250.50 دائن — للعميل علينا"; nothing for empty / 0 / invalid). The sign logic lives only in `getBalanceSide(value, party)` (`utils/labels.js`): customer + = مدين "على العميل لنا", − = دائن "للعميل علينا" · supplier + = دائن "علينا للمورد", − = مدين "لنا عند المورد" · account (`getBalanceSide(value, "account", type)`): ASSET / EXPENSE + = مدين, the others + = دائن.
 - Every action gives visible feedback: loading while waiting, a success message after, an Arabic error if it fails.
 
 ## 9. Working rules for Claude Code
@@ -514,7 +526,7 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 - Change only the files the task needs. Never rewrite or "clean up" unrelated pages.
 - Do not install packages without asking first (explain why it is needed).
 - Not allowed without explicit permission: Redux / Zustand / React Query / form libraries / TypeScript / CSS files per page / new architecture patterns.
-- No new axios instances, no manual Authorization headers, no `localStorage` outside `session.js` (the session), `utils/fontSize.js` (the device's font size), `services/sidebarState.js` (the Sidebar's open groups per user) and `services/brand.js` (the last company name + logo seen: the login page / first paint).
+- No new axios instances, no manual Authorization headers, no `localStorage` outside `session.js` (the session), `utils/fontSize.js` (the device's font size), `utils/theme.js` (the device's color theme), `services/sidebarState.js` (the Sidebar's open groups per user) and `services/brand.js` (the last company name + logo seen: the login page / first paint).
 - Unclear API behavior → ask. Missing endpoint → say so and suggest what the backend should add.
 - Keep comments short and useful; write code a junior React developer can follow.
 - **Windows is case-insensitive**: no two files in one folder whose names differ only by case, and no plain `x.js` next to a lazy-loaded `X.jsx` (`import(".../VoucherForm")` would load `voucherForm.js` → `voucherFormHelpers.js`).
@@ -575,5 +587,6 @@ Style: clean, calm, professional ERP — light shadows, `rounded-lg`, no gradien
 | 8 | `doc/week8/` | PART 0 on old screens: 92 keys, «مدة الضمان (شهور)», the damaged-goods warehouse out of the invoice / quotation / opening-stock dropdowns + «تالف» badge, sales return «حالة البضاعة», CT / SW / MO + SCRAP / MAINTENANCE labels, customer / warehouse delete refusals (prompt 80); product image (upload / change / delete + list thumbnail), تحويل النقدية (CT list, form, details), أذون الهالك (SW list, form, details), bank hint on the chart of accounts, help 77 / 77 (prompt 81); أوامر الصيانة (list, receive form, details: status dialogs, spare parts, charge invoice link, delivery = stock + 5104 entry) + تقارير الهالك والصيانة (scrap rate + maintenance report), help 81 / 81, closing pass (prompt 82) — prompts 80–82 | ✅ |
 | 9 | `doc/week9/` | Product tax rate + «تعديل الضريبة», AXON branding, print margins (prompt 90); a rate per line on the 6 documents (forms, returns read only, the preview per rate, TotalsBox / details / print taxes table), help, the week's money test (prompt 91); VAT report: exempt cards, «حسب نسبة الضريبة», «معفي» column + help, Week 9 closing (prompt 92) — prompts 90–92 | ✅ |
 | 10 | `doc/week10/` | PART 0 on old screens: 96 keys, LANDED_COST rows without quantity (item card + movements), LC labels / links, 4 new cost keys, invoice cancel + supplier delete refusals; مصاريف الشراء (LC list, form with the live allocation preview, details with the posted split) + the invoice's «مصاريف الشراء» section, help 84 / 84 (prompt 100); the invoice's landed cost columns + «مصاريف الشراء» total + print, «تقرير مصاريف الشراء» (`/reports/purchase-costs`), help 85 / 85, Week 10 closing (prompt 101) — prompts 100–101 | ✅ |
+| Look | — | Color theme engine: 6 themes (tokens, screen only), «المظهر» (حجم الخط + الألوان), themed Sidebar / Header / login / surfaces, section icon colors (prompt 102); big page icons next (prompt 103) | 🚧 |
 
 Update this table when a page is finished.

@@ -4,7 +4,7 @@ import { ArrowRight, ShieldX } from "lucide-react";
 
 function NoPermission() {
   return (
-    <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-slate-200 bg-white px-4 py-16 text-center">
+    <div className="flex flex-col items-center justify-center gap-3 rounded-card border border-surface-border bg-surface shadow-card px-4 py-16 text-center">
       <ShieldX size={40} className="text-slate-400" />
       <h1 className="text-lg font-bold text-slate-900">ليس لديك صلاحية لعرض هذه الصفحة</h1>
       <p className="text-sm text-slate-500">إذا كنت تحتاج إلى هذه الصفحة تواصل مع مدير النظام.</p>

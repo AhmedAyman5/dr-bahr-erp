@@ -26,7 +26,7 @@ function Home() {
     <div>
       <PageHeader title="الرئيسية" subtitle="نظرة عامة على البرنامج" />
 
-      <div className="rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+      <div className="rounded-card border border-surface-border bg-surface shadow-card p-6">
         <h2 className="text-lg font-semibold text-slate-900">
           مرحباً{user?.username ? `، ${user.username}` : ""}
         </h2>

@@ -7,7 +7,7 @@ import { formatMoney, formatQuantity } from "../../../utils/format";
 
 function SummaryCard({ label, value, unit }) {
   return (
-    <div role="group" aria-label={label} className="rounded-lg border border-slate-200 bg-white p-4">
+    <div role="group" aria-label={label} className="rounded-card border border-surface-border bg-surface shadow-card p-4">
       <p className="text-sm text-slate-500">{label}</p>
       <p className="mt-1 text-xl font-bold text-slate-900">
         <span dir="ltr">{value}</span>

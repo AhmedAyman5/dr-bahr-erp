@@ -218,7 +218,7 @@ function SearchSelect({
             // Clicking the list (or its scrollbar) keeps the focus in the input, so it does not close.
             onMouseDown={(event) => event.preventDefault()}
             style={position}
-            className="fixed z-60 max-h-64 w-max max-w-sm overflow-y-auto rounded-lg border border-slate-200 bg-white py-1 text-sm shadow-lg"
+            className="fixed z-60 max-h-64 w-max max-w-sm overflow-y-auto rounded-card border border-surface-border bg-surface py-1 text-sm shadow-popover"
           >
             {filtered.length === 0 && <li className="px-3 py-2 text-slate-500">{NO_RESULTS}</li>}
             {filtered.map((option, index) => {

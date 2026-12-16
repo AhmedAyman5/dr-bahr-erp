@@ -172,7 +172,7 @@ function TotalsBox({
   }
 
   return (
-    <div className="ms-auto w-full max-w-sm rounded-lg border border-slate-200 bg-white p-4" role="group" aria-label="الإجماليات">
+    <div className="ms-auto w-full max-w-sm rounded-card border border-surface-border bg-surface shadow-card p-4" role="group" aria-label="الإجماليات">
       <Row label="الإجمالي">
         <Money value={subTotal} />
       </Row>

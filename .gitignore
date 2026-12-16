@@ -28,3 +28,5 @@ dist-ssr
 test-results/
 playwright-report/
 playwright/.cache/
+# Theme screenshots (prompt 102: one Home per theme, for a look; not committed)
+e2e/theme-shots/

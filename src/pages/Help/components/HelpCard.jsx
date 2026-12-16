@@ -11,7 +11,7 @@ function HelpCard({ entry, glossary, pageLink }) {
   const sectionsId = useId();
 
   return (
-    <article className="rounded-lg border border-slate-200 bg-white p-4">
+    <article className="rounded-card border border-surface-border bg-surface shadow-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
           <h3 className="text-base font-semibold text-slate-900">{entry.title}</h3>

@@ -21,9 +21,9 @@ function SmallLine({ label, value }) {
 
 // count = "N فاتورة" / "N مرتجع" (none for the net). emphasized = the net card.
 function SalesCard({ title, part, countText, paid = false, emphasized = false }) {
-  const box = emphasized ? "border-primary bg-primary-soft" : "border-slate-200 bg-white";
+  const box = emphasized ? "border-primary bg-primary-soft" : "border-surface-border bg-surface";
   return (
-    <section aria-label={title} className={`rounded-lg border p-4 ${box}`}>
+    <section aria-label={title} className={`rounded-card border p-4 shadow-card ${box}`}>
       <h3 className={`text-sm font-semibold ${emphasized ? "text-primary" : "text-slate-700"}`}>{title}</h3>
       <p className={`mt-1 text-2xl font-bold ${emphasized ? "text-primary" : "text-slate-900"}`}>
         <Money value={part.amount} />
@@ -53,7 +53,7 @@ function ProfitItem({ label, children }) {
 function ProfitCard({ profit }) {
   const profitClass = Number(profit.grossProfit) < 0 ? "text-red-700" : "text-green-700";
   return (
-    <section aria-label="الربح" className="rounded-lg border border-slate-200 bg-white p-4 sm:col-span-2 lg:col-span-4">
+    <section aria-label="الربح" className="rounded-card border border-surface-border bg-surface shadow-card p-4 sm:col-span-2 lg:col-span-4">
       <h3 className="mb-2 text-sm font-semibold text-slate-700">الربح</h3>
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <ProfitItem label="صافي المبيعات">

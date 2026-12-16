@@ -18,7 +18,7 @@ function PurchaseCostsFilters({ filters, lists, scoped, searchText, dateRange, a
     keywords: item.supplier?.name ?? "",
   }));
   return (
-    <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
+    <div className="mb-4 rounded-card border border-surface-border bg-surface shadow-card p-4">
       <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="sm:col-span-2">
           <span className="mb-1 block text-sm font-medium text-slate-700">بحث</span>

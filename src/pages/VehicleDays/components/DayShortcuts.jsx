@@ -46,7 +46,7 @@ function DayShortcuts({ day, vehicle }) {
   ];
 
   return (
-    <section aria-label="اختصارات اليوم" className="mb-4 rounded-lg border border-slate-200 bg-white p-4 print:hidden">
+    <section aria-label="اختصارات اليوم" className="mb-4 rounded-card border border-surface-border bg-surface shadow-card p-4 print:hidden">
       <h2 className="mb-1 text-base font-semibold text-slate-900">شغل اليوم</h2>
       <p className="mb-3 text-xs text-slate-500">
         كل حاجة بتتعمل في صفحتها بتاريخ اليومية وبتترحّل هناك؛ الملخص هنا بيتحدّث لوحده (اضغط «تحديث»).

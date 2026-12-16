@@ -32,7 +32,7 @@ import { useEffect, useRef, useState } from "react";
 
 // Fade overlays: darkest at the table's edge, fading inwards. start = right in RTL, end = left in RTL.
 const FADE_CLASSES = "pointer-events-none absolute inset-y-0 w-8 from-slate-900/15 to-transparent";
-const START_FADE = `${FADE_CLASSES} print:hidden start-0 rounded-s-lg rtl:bg-linear-to-l ltr:bg-linear-to-r`;
+const START_FADE = `${FADE_CLASSES} print:hidden start-0 rounded-s-card rtl:bg-linear-to-l ltr:bg-linear-to-r`;
 const END_FADE = `${FADE_CLASSES} print:hidden rtl:bg-linear-to-r ltr:bg-linear-to-l`;
 
 // Sticky actions cell. `before:` = the thin separating line on its scrolling side (shown only while the table
@@ -79,8 +79,8 @@ function DataTable({ columns, rows, renderActions, rowKey = "id", dense = false,
   const padding = dense ? DENSE_PADDING : CELL_PADDING;
 
   return (
-    <div className="relative rounded-lg border border-slate-200 bg-white">
-      <div ref={scrollRef} className="overflow-x-auto rounded-lg print:overflow-visible">
+    <div className="relative rounded-card border border-surface-border bg-surface shadow-card">
+      <div ref={scrollRef} className="overflow-x-auto rounded-card print:overflow-visible">
         <table className="w-full min-w-max text-sm print:min-w-0">
           <thead className="bg-slate-50 text-slate-600">
             <tr>
@@ -111,7 +111,7 @@ function DataTable({ columns, rows, renderActions, rowKey = "id", dense = false,
                 {renderActions && (
                   <td
                     data-sticky-actions
-                    className={`${STICKY_CELL} ${padding} bg-white group-hover:bg-slate-50 ${overflows ? STICKY_LINE : ""}`}
+                    className={`${STICKY_CELL} ${padding} bg-surface group-hover:bg-slate-50 ${overflows ? STICKY_LINE : ""}`}
                   >
                     <div className="flex items-center gap-1">{renderActions(row, index)}</div>
                   </td>
@@ -127,7 +127,7 @@ function DataTable({ columns, rows, renderActions, rowKey = "id", dense = false,
           aria-hidden="true"
           data-overflow-fade="end"
           // Just before the sticky actions column (or at the table's edge when there is none).
-          className={`${END_FADE} ${hidden.actionsWidth ? "" : "rounded-e-lg"}`}
+          className={`${END_FADE} ${hidden.actionsWidth ? "" : "rounded-e-card"}`}
           style={{ insetInlineEnd: hidden.actionsWidth }}
         />
       )}

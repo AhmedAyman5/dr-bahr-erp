@@ -1,17 +1,273 @@
 @import "tailwindcss";
 
-/* Design tokens — change the brand color here only. */
-@theme {
+/* Design tokens. The app has 6 color themes (utils/theme.js: data-theme on <html>, saved on this device).
+   - The values in @theme below are the NEUTRAL look = the «فاتح كلاسيك» theme = the PRINT (white page, white
+     surfaces, blue-600 primary, sky / violet debit / credit). Every other theme is set ONLY under @media screen
+     further down, so a printed page never changes with the theme.
+   - On screen, no data-theme (or "royal") = «أزرق ملكي», the default.
+   - "static": every token is written to the CSS even when no class uses it yet (a theme block overrides them).
+   Never themed (fixed meaning): the status / alert colors (StatusBadge, Alert, amber hints, red errors, green). */
+@theme static {
   --font-sans: "Cairo", ui-sans-serif, system-ui, sans-serif;
 
+  /* Main actions: bg-primary, text-primary, bg-primary-soft. */
   --color-primary: var(--color-blue-600);
   --color-primary-hover: var(--color-blue-700);
   --color-primary-soft: var(--color-blue-50);
+
+  /* The page behind everything: a diagonal gradient page → page-end (body, below). */
+  --color-page: var(--color-slate-50);
+  --color-page-end: var(--color-slate-50);
+
+  /* Surfaces = cards, tables, SectionCard, modals, popovers, empty states: bg-surface border-surface-border
+     rounded-card shadow-card (popovers / modals: shadow-popover). Form inputs stay bg-white on purpose. */
+  --color-surface: var(--color-white);
+  --color-surface-border: var(--color-slate-200);
+  --radius-card: 0.5rem;
+  --color-shadow-soft: transparent;
+  --color-shadow-tint: transparent;
+  --color-shadow-pop: rgb(0 0 0 / 0.1);
+  --shadow-card: 0 1px 2px 0 var(--color-shadow-soft), 0 8px 24px -8px var(--color-shadow-tint);
+  --shadow-popover: 0 10px 15px -3px var(--color-shadow-pop), 0 4px 6px -4px var(--color-shadow-pop);
+
+  /* The Header: a wash over the page gradient. */
+  --color-header: var(--color-white);
+
+  /* The Sidebar ("chrome"): a vertical gradient chrome → chrome-end; links chrome-fg, group titles chrome-muted,
+     hover chrome-hover + chrome-strong; the search box chrome-input. */
+  --color-chrome: var(--color-white);
+  --color-chrome-end: var(--color-white);
+  --color-chrome-fg: var(--color-slate-600);
+  --color-chrome-muted: var(--color-slate-500);
+  --color-chrome-strong: var(--color-slate-900);
+  --color-chrome-border: var(--color-slate-200);
+  --color-chrome-hover: var(--color-slate-100);
+  --color-chrome-input: var(--color-white);
+
+  /* The active Sidebar link: a pill active → active-end with active-fg text, and a soft glow. */
+  --color-active: var(--color-blue-50);
+  --color-active-end: var(--color-blue-50);
+  --color-active-fg: var(--color-blue-600);
+  --color-active-glow: transparent;
+  --shadow-active: 0 6px 16px -6px var(--color-active-glow);
+
+  /* The theme's second color (the home icon on the dark Sidebar) + the full-screen pages (login). */
+  --color-accent: var(--color-blue-600);
+  --color-backdrop: var(--color-slate-50);
+  --color-backdrop-end: var(--color-slate-50);
+
+  /* مدين / دائن badges (BalanceCell) — and nothing else. */
+  --color-debit: var(--color-sky-600);
+  --color-credit: var(--color-violet-600);
+}
+
+/* The themes, on screen only (print keeps the neutral values above). A theme also overrides part of the slate scale:
+   every border / table header / gray text of the app follows it. Contrast: body text ≥ 4.5:1 on page and surface. */
+@media screen {
+  /* «أزرق ملكي» (default) */
+  :root:not([data-theme]),
+  :root[data-theme="royal"] {
+    --color-chrome: #0f1e3d;
+    --color-chrome-end: #13284f;
+    --color-chrome-fg: #c9d6ee;
+    --color-chrome-muted: #8da0c4;
+    --color-chrome-strong: #ffffff;
+    --color-chrome-border: rgb(255 255 255 / 0.08);
+    --color-chrome-hover: rgb(255 255 255 / 0.08);
+    --color-chrome-input: rgb(255 255 255 / 0.07);
+    --color-active: #1e5bd7;
+    --color-active-end: #2f6fe4;
+    --color-active-fg: #ffffff;
+    --color-active-glow: rgb(59 130 246 / 0.55);
+    --color-accent: #6ea8ff;
+    --color-page: #d3e0f5;
+    --color-page-end: #e4ecfa;
+    --color-surface: #f4f8ff;
+    --color-surface-border: #c9d7ee;
+    --color-header: rgb(244 248 255 / 0.55);
+    --color-shadow-soft: rgb(15 30 61 / 0.05);
+    --color-shadow-tint: rgb(15 30 61 / 0.1);
+    --color-shadow-pop: rgb(15 30 61 / 0.18);
+    --color-backdrop: #0f1e3d;
+    --color-backdrop-end: #13284f;
+    --color-primary: #1d59d3;
+    --color-primary-hover: #1848ae;
+    --color-primary-soft: #e3ecfc;
+    --radius-card: 1rem;
+    --color-slate-50: #edf2fa;
+    --color-slate-100: #e3ebf7;
+    --color-slate-200: #c3d2ea;
+    --color-slate-500: #526073;
+  }
+
+  /* «أسود وذهبي» */
+  :root[data-theme="onyx"] {
+    --color-chrome: #141210;
+    --color-chrome-end: #1e1b16;
+    --color-chrome-fg: #d9cfb8;
+    --color-chrome-muted: #a39a86;
+    --color-chrome-strong: #fbf7ee;
+    --color-chrome-border: rgb(255 255 255 / 0.08);
+    --color-chrome-hover: rgb(255 255 255 / 0.07);
+    --color-chrome-input: rgb(255 255 255 / 0.06);
+    --color-active: #c9a227;
+    --color-active-end: #e8c468;
+    --color-active-fg: #141210;
+    --color-active-glow: rgb(232 196 104 / 0.45);
+    --color-accent: #e8c468;
+    --color-page: #e9ddc0;
+    --color-page-end: #f4eddc;
+    --color-surface: #fbf7ee;
+    --color-surface-border: #e0d5bd;
+    --color-header: rgb(251 247 238 / 0.55);
+    --color-shadow-soft: rgb(20 18 16 / 0.05);
+    --color-shadow-tint: rgb(20 18 16 / 0.1);
+    --color-shadow-pop: rgb(20 18 16 / 0.2);
+    --color-backdrop: #141210;
+    --color-backdrop-end: #1e1b16;
+    --color-primary: #7a5c12;
+    --color-primary-hover: #634a0e;
+    --color-primary-soft: #f6edd3;
+    --radius-card: 1rem;
+    --color-slate-50: #f6f1e6;
+    --color-slate-100: #efe8d8;
+    --color-slate-200: #ddd2ba;
+    --color-slate-300: #d6d3d1;
+    --color-slate-400: #a8a29e;
+    --color-slate-500: #655c55;
+    --color-slate-600: #57534e;
+    --color-slate-700: #44403c;
+    --color-slate-800: #292524;
+    --color-slate-900: #1c1917;
+    --color-slate-950: #0c0a09;
+  }
+
+  /* «برجاندي وبرتقالي» */
+  :root[data-theme="burgundy"] {
+    --color-chrome: #3b0d1c;
+    --color-chrome-end: #4a1226;
+    --color-chrome-fg: #f3dce3;
+    --color-chrome-muted: #c99aa8;
+    --color-chrome-strong: #ffffff;
+    --color-chrome-border: rgb(255 255 255 / 0.1);
+    --color-chrome-hover: rgb(255 255 255 / 0.08);
+    --color-chrome-input: rgb(255 255 255 / 0.08);
+    --color-active: #e9845a;
+    --color-active-end: #f4a261;
+    --color-active-fg: #3b0d1c;
+    --color-active-glow: rgb(244 162 97 / 0.45);
+    --color-accent: #f4a261;
+    --color-page: #f6d9cc;
+    --color-page-end: #fbe9e1;
+    --color-surface: #fff6f2;
+    --color-surface-border: #ecd5cc;
+    --color-header: rgb(255 246 242 / 0.55);
+    --color-shadow-soft: rgb(59 13 28 / 0.05);
+    --color-shadow-tint: rgb(59 13 28 / 0.1);
+    --color-shadow-pop: rgb(59 13 28 / 0.2);
+    --color-backdrop: #3b0d1c;
+    --color-backdrop-end: #4a1226;
+    --color-primary: #8b1e3f;
+    --color-primary-hover: #701632;
+    --color-primary-soft: #f8e6eb;
+    --radius-card: 1rem;
+    --color-slate-50: #fbefea;
+    --color-slate-100: #f5e3dc;
+    --color-slate-200: #e8cfc6;
+    --color-slate-300: #d6d3d1;
+    --color-slate-400: #a8a29e;
+    --color-slate-500: #655c55;
+    --color-slate-600: #57534e;
+    --color-slate-700: #44403c;
+    --color-slate-800: #292524;
+    --color-slate-900: #1c1917;
+    --color-slate-950: #0c0a09;
+  }
+
+  /* «بنفسجي ليلي» */
+  :root[data-theme="midnight"] {
+    --color-chrome: #1e1b4b;
+    --color-chrome-end: #2a2464;
+    --color-chrome-fg: #ddd8fa;
+    --color-chrome-muted: #a5a0d6;
+    --color-chrome-strong: #ffffff;
+    --color-chrome-border: rgb(255 255 255 / 0.1);
+    --color-chrome-hover: rgb(255 255 255 / 0.08);
+    --color-chrome-input: rgb(255 255 255 / 0.08);
+    --color-active: #5b3fd6;
+    --color-active-end: #7456f2;
+    --color-active-fg: #ffffff;
+    --color-active-glow: rgb(124 92 250 / 0.5);
+    --color-accent: #f9a88b;
+    --color-page: #e4ddf7;
+    --color-page-end: #f6e7e4;
+    --color-surface: #f8f5fe;
+    --color-surface-border: #dcd3f3;
+    --color-header: rgb(248 245 254 / 0.55);
+    --color-shadow-soft: rgb(30 27 75 / 0.05);
+    --color-shadow-tint: rgb(30 27 75 / 0.1);
+    --color-shadow-pop: rgb(30 27 75 / 0.2);
+    --color-backdrop: #1e1b4b;
+    --color-backdrop-end: #2a2464;
+    --color-primary: #5b3fd6;
+    --color-primary-hover: #4a2fc0;
+    --color-primary-soft: #ece7fd;
+    --radius-card: 1rem;
+    --color-slate-50: #f1edfc;
+    --color-slate-100: #e9e3fa;
+    --color-slate-200: #d3caf1;
+    --color-slate-500: #57526e;
+    /* Violet would clash with the purple primary. */
+    --color-credit: #be185d;
+  }
+
+  /* «بترولي ورملي» */
+  :root[data-theme="petrol"] {
+    --color-chrome: #0a2a31;
+    --color-chrome-end: #0d3640;
+    --color-chrome-fg: #cfe6e9;
+    --color-chrome-muted: #8fb3b9;
+    --color-chrome-strong: #ffffff;
+    --color-chrome-border: rgb(255 255 255 / 0.08);
+    --color-chrome-hover: rgb(255 255 255 / 0.08);
+    --color-chrome-input: rgb(255 255 255 / 0.07);
+    --color-active: #0e6e7e;
+    --color-active-end: #117f89;
+    --color-active-fg: #ffffff;
+    --color-active-glow: rgb(20 145 155 / 0.5);
+    --color-accent: #e3c08d;
+    --color-page: #cfe6e8;
+    --color-page-end: #e3f0f1;
+    --color-surface: #f3f9f9;
+    --color-surface-border: #c9dee1;
+    --color-header: rgb(243 249 249 / 0.55);
+    --color-shadow-soft: rgb(10 42 49 / 0.05);
+    --color-shadow-tint: rgb(10 42 49 / 0.1);
+    --color-shadow-pop: rgb(10 42 49 / 0.2);
+    --color-backdrop: #0a2a31;
+    --color-backdrop-end: #0d3640;
+    --color-primary: #0e6e7e;
+    --color-primary-hover: #0b5d6b;
+    --color-primary-soft: #e0f0f2;
+    --radius-card: 1rem;
+    --color-slate-50: #eaf3f4;
+    --color-slate-100: #e0edee;
+    --color-slate-200: #c4dadd;
+    --color-slate-500: #526073;
+  }
+
+  /* «فاتح كلاسيك» = the @theme values above (today's look): nothing to override. */
+
+  /* The page gradient, fixed while the content scrolls. */
+  body {
+    background-image: linear-gradient(135deg, var(--color-page), var(--color-page-end));
+    background-attachment: fixed;
+  }
 }
 
 @layer base {
   body {
-    @apply bg-slate-50 font-sans text-slate-900 antialiased;
+    @apply bg-page font-sans text-slate-900 antialiased;
   }
 
   /* Tailwind v4 Preflight sets cursor: default on buttons — show a pointer on everything clickable. */
@@ -40,7 +296,7 @@
    The page margin is 0: the browser then has no room for its OWN header / footer (title, date, "localhost…" URL, page
    number), even when "Headers and footers" is ticked. The 12mm white margin is the body's padding instead, and
    box-decoration-break: clone repeats that padding on EVERY page (the top and the bottom of the middle pages of a long
-   report too), not only at the very top and bottom. */
+   report too), not only at the very top and bottom. The theme colors are screen only (above): print is neutral. */
 @media print {
   @page {
     size: A4;

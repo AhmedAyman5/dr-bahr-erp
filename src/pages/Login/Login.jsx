@@ -55,8 +55,9 @@ function Login() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-      <div className="w-full max-w-sm rounded-lg border border-slate-200 bg-white p-6 shadow-sm">
+    // The theme's dark chrome gradient fills the screen (backdrop tokens; «فاتح كلاسيك»: the light gray of before).
+    <div className="flex min-h-screen items-center justify-center bg-linear-to-br from-backdrop to-backdrop-end p-4">
+      <div className="w-full max-w-sm rounded-card border border-surface-border bg-surface p-6 shadow-popover">
         <div className="mb-6 flex flex-col items-center gap-2 text-center">
           <img src={brand.logo} alt={brand.name} className="h-16 max-w-full object-contain" />
           <p className="max-w-full text-lg font-bold break-words text-slate-900" data-brand-name>

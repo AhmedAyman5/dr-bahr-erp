@@ -163,7 +163,7 @@ function SettingsEditor({ settings: loadedSettings, lastChangedBy = "", savedBy 
       </SectionCard>
 
       {/* The sticky save bar of the full-page forms (FormSaveBar's look, without its branch check / إلغاء). */}
-      <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 mt-6 border-t border-slate-200 bg-white px-4 py-3 lg:-bottom-6 lg:-mx-6 lg:-mb-6 lg:px-6">
+      <div className="sticky -bottom-4 z-10 -mx-4 -mb-4 mt-6 border-t border-surface-border bg-surface px-4 py-3 lg:-bottom-6 lg:-mx-6 lg:-mb-6 lg:px-6">
         <span title={dirty ? undefined : "لا توجد تغييرات للحفظ"} className="inline-block">
           <Button type="submit" loading={saving} disabled={!dirty}>
             <Save size={16} />

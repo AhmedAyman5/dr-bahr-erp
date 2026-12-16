@@ -32,7 +32,7 @@ function InvoiceReturnsSection({ invoice }) {
   if (invoice.status === "DRAFT") return null;
   const returns = invoice.purchaseReturns ?? [];
   return (
-    <section className="mt-4 rounded-lg border border-slate-200 bg-white p-4">
+    <section className="mt-4 rounded-card border border-surface-border bg-surface shadow-card p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-base font-semibold text-slate-900">المرتجعات</h2>
         {returns.length > 0 && (

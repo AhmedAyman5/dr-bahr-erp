@@ -63,9 +63,9 @@ const RATE_COLUMNS = [
 
 // One summary card (a region named by its title). emphasized = صافي الضريبة.
 function VatCard({ title, value, note, emphasized = false }) {
-  const box = emphasized ? "border-primary bg-primary-soft" : "border-slate-200 bg-white";
+  const box = emphasized ? "border-primary bg-primary-soft" : "border-surface-border bg-surface";
   return (
-    <section aria-label={title} className={`rounded-lg border p-4 ${box}`}>
+    <section aria-label={title} className={`rounded-card border p-4 shadow-card ${box}`}>
       <h3 className={`text-sm font-semibold ${emphasized ? "text-primary" : "text-slate-700"}`}>{title}</h3>
       <p className={`mt-1 text-2xl font-bold ${emphasized ? "text-primary" : "text-slate-900"}`}>
         <span dir="ltr">{formatMoney(value)}</span>

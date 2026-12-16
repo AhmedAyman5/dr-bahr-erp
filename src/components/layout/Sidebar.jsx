@@ -16,13 +16,17 @@
 // At the bottom, outside the scrolling groups: "دليل الاستخدام" (HELP_LINK), always shown, never collapsed or searched.
 // The brand on top (prompt 90): the company's logo + name from the settings (useBrand), else AXON; a long name stays on
 // one line, cut with "…" (the whole name in the tooltip); tablet: the logo only. A settings save changes it at once.
+// Colors (prompt 102): the theme's CHROME tokens (index.css): a dark vertical gradient in the themes, white in «فاتح
+// كلاسيك»; the icons in their section color (light shade on dark, solid on light: useTheme().darkChrome).
 import { useState, useSyncExternalStore } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import useBrand from "../../hooks/useBrand";
 import useCompanySettings from "../../hooks/useCompanySettings";
 import useSessionUser from "../../hooks/useSessionUser";
+import useTheme from "../../hooks/useTheme";
 import { getOpenGroups, saveOpenGroups } from "../../services/sidebarState";
 import SearchInput from "../ui/SearchInput";
+import { SECTION_COLORS } from "../../utils/sectionColors";
 import SidebarGroup, { SidebarLink } from "./SidebarGroup";
 import { DEFAULT_OPEN_GROUPS, HELP_LINK, HOME_GROUP_ID, groupOfPath, knownGroupIds, visibleGroups } from "./sidebarGroups";
 
@@ -51,6 +55,8 @@ function SidebarNav({ user }) {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const isDesktop = useSyncExternalStore(subscribeToWidth, isDesktopNow);
+  const { darkChrome } = useTheme();
+  const iconShade = darkChrome ? "light" : "solid";
   // The collapsible group of the current page (the home group never collapses: none).
   const routeGroup = groupOfPath(pathname);
   const currentGroup = routeGroup === HOME_GROUP_ID ? null : routeGroup;
@@ -92,9 +98,11 @@ function SidebarNav({ user }) {
   return (
     <nav className="flex min-h-0 flex-1 flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto p-3">
+        {/* -top-3: stuck at the scroll box edge (its p-3 would otherwise push it 12px down, over the first link). */}
         {isDesktop && (
-          <div className="sticky top-0 z-10 -mx-3 -mt-3 mb-2 bg-white px-3 pt-3 pb-2">
+          <div className="sticky -top-3 z-10 -mx-3 -mt-3 mb-2 bg-chrome px-3 pt-3 pb-2">
             <SearchInput
+              tone={darkChrome ? "chrome" : "light"}
               value={search}
               onChange={setSearch}
               onKeyDown={handleSearchKey}
@@ -112,15 +120,16 @@ function SidebarNav({ user }) {
             isDesktop={isDesktop}
             open={openIds.includes(group.id)}
             searching={searching}
+            iconShade={iconShade}
             onToggle={() => toggleGroup(group.id)}
           />
         ))}
 
-        {searching && groups.length === 0 && <p className="px-3 py-2 text-sm text-slate-500">مفيش صفحة بالاسم ده</p>}
+        {searching && groups.length === 0 && <p className="px-3 py-2 text-sm text-chrome-muted">مفيش صفحة بالاسم ده</p>}
       </div>
 
-      <div className="shrink-0 border-t border-slate-200 p-3">
-        <SidebarLink item={HELP_LINK} />
+      <div className="shrink-0 border-t border-chrome-border p-3">
+        <SidebarLink item={HELP_LINK} iconColor={SECTION_COLORS.home[iconShade]} />
       </div>
     </nav>
   );
@@ -132,10 +141,10 @@ function Sidebar() {
   const brand = useBrand();
 
   return (
-    <aside className="flex h-full w-20 shrink-0 flex-col border-e border-slate-200 bg-white lg:w-64 print:hidden">
-      <div className="flex h-16 shrink-0 items-center justify-center gap-3 border-b border-slate-200 px-4 lg:justify-start">
+    <aside className="flex h-full w-20 shrink-0 flex-col border-e border-chrome-border bg-linear-to-b from-chrome to-chrome-end lg:w-64 print:hidden">
+      <div className="flex h-16 shrink-0 items-center justify-center gap-3 border-b border-chrome-border px-4 lg:justify-start">
         <img src={brand.logo} alt={brand.name} title={brand.name} className="h-10 w-10 shrink-0 object-contain" />
-        <span className="hidden min-w-0 truncate text-lg font-bold text-slate-900 lg:block" title={brand.name} data-brand-name>
+        <span className="hidden min-w-0 truncate text-lg font-bold text-chrome-strong lg:block" title={brand.name} data-brand-name>
           {brand.name}
         </span>
       </div>

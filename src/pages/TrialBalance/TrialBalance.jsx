@@ -122,7 +122,7 @@ function TrialBalance() {
         <PageHeader title={TITLE} subtitle={SUBTITLE} />
       </div>
 
-      <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4 print:hidden">
+      <div className="mb-4 rounded-card border border-surface-border bg-surface shadow-card p-4 print:hidden">
         <div className="grid grid-cols-1 items-end gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <DateInput key={dateKey} label="حتى تاريخ" value={dateInput.value} onChange={changeDate} />
           <label className="flex items-center gap-2 pb-2.5 text-sm font-medium text-slate-700 sm:col-span-1 lg:col-span-2">

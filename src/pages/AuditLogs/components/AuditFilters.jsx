@@ -13,14 +13,14 @@ import { AUDIT_ACTIONS, AUDIT_ENTITY_TYPES, entityTypeLabel } from "../auditLabe
 // A removable filter chip: its text + ✕ (removeLabel = the ✕'s title / aria-label).
 function FilterChip({ children, removeLabel, onRemove }) {
   return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-blue-200 bg-primary-soft py-0.5 ps-3 pe-1 text-primary">
+    <span className="inline-flex items-center gap-1 rounded-full border border-primary/25 bg-primary-soft py-0.5 ps-3 pe-1 text-primary">
       {children}
       <button
         type="button"
         onClick={onRemove}
         title={removeLabel}
         aria-label={removeLabel}
-        className="rounded-full p-0.5 outline-none hover:bg-blue-100 focus-visible:ring-2 focus-visible:ring-primary/40"
+        className="rounded-full p-0.5 outline-none hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-primary/40"
       >
         <X size={14} />
       </button>
@@ -46,7 +46,7 @@ function AuditFilters({
   const branchOptions = branches.map((branch) => ({ value: branch.id, label: branch.name }));
 
   return (
-    <div className="mb-4 rounded-lg border border-slate-200 bg-white p-4">
+    <div className="mb-4 rounded-card border border-surface-border bg-surface shadow-card p-4">
       {(filters.entityId || userChipName) && (
         <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
           {/* "سجل: فاتورة بيع SI-2026-000004" (removes the record filter: its kind and id). */}

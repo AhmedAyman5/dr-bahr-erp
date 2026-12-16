@@ -25,7 +25,7 @@ const COLUMNS = [
     label: "الصلاحيات",
     render: (row) =>
       row.isSuperAdmin ? (
-        <span className="rounded-full border border-blue-200 bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
+        <span className="rounded-full border border-primary/25 bg-primary-soft px-2.5 py-0.5 text-xs font-medium text-primary">
           كل الصلاحيات
         </span>
       ) : (
