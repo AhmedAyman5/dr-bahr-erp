@@ -35,7 +35,7 @@ const COLUMNS = [
   {
     key: "driver",
     label: "السواق",
-    render: (row) => (row.driver ? row.driver.fullName : <span className="text-slate-400">بدون سواق</span>),
+    render: (row) => (row.driver ? row.driver.fullName : <span className="text-slate-500">بدون سواق</span>),
   },
   { key: "status", label: "الحالة", render: (row) => <VehicleStatusBadge status={row.status} /> },
   {

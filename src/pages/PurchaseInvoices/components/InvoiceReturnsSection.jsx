@@ -1,5 +1,7 @@
 // "المرتجعات" under a posted / cancelled invoice's totals: its returns (any status), the number opens the return,
 // + "عرض في قائمة المرتجعات" (/purchase-returns?invoice=<id>). A DRAFT invoice shows nothing.
+import { Undo2 } from "lucide-react";
+import CardTitle from "../../../components/ui/CardTitle";
 import DataTable from "../../../components/ui/DataTable";
 import PageLink from "../../../components/ui/PageLink";
 import StatusBadge from "../../../components/ui/StatusBadge";
@@ -34,7 +36,7 @@ function InvoiceReturnsSection({ invoice }) {
   return (
     <section className="mt-4 rounded-card border border-surface-border bg-surface shadow-card p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-slate-900">المرتجعات</h2>
+        <CardTitle icon={Undo2}>المرتجعات</CardTitle>
         {returns.length > 0 && (
           <PageLink to={`/purchase-returns?invoice=${invoice.id}`} className="text-sm font-medium text-primary hover:underline" fallback={null}>
             عرض في قائمة المرتجعات

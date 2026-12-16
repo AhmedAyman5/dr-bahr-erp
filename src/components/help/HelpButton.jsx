@@ -24,18 +24,20 @@ function HelpButton() {
 
   return (
     <>
-      {/* The color is on the icon: the ghost variant already sets the button's text color. */}
+      {/* The color is on the icon: the ghost variant already sets the button's text color. tone="plain": not a row
+          action (no round tint). slate-500: ≥ 3:1 on the page gradient of every theme. */}
       <Button
         ref={buttonRef}
         variant="ghost"
         size="icon"
+        tone="plain"
         className="group print:hidden"
         title={LABEL}
         aria-label={LABEL}
         aria-haspopup="dialog"
         onClick={() => setOpen(true)}
       >
-        <CircleHelp size={20} aria-hidden="true" className="text-slate-400 transition-colors group-hover:text-primary" />
+        <CircleHelp size={20} aria-hidden="true" className="text-slate-500 transition-colors group-hover:text-primary-hover" />
       </Button>
       {open && <HelpModal page={page} onClose={close} />}
     </>

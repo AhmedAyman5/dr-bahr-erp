@@ -23,11 +23,24 @@
 // - permission: "sales-invoices.post" (one key) or permissions: ["…", "…"] (ALL needed, e.g. تحويل لفاتورة):
 //   without it the action is NOT shown at all (week5flow §6.6). Hidden = no permission; disabled = the status /
 //   data forbids it now. A `to` action is also hidden when its page is refused (Button's own rule).
+// Icon colors (prompt 103): the icon is 18 px (Button) and, on a button that is not solid (secondary / ghost /
+// danger-ghost), drawn in its ACTION color by the action's key (utils/actionColors.js: edit blue, delete / cancel /
+// reject red, post / accept / deliver / close green, convert emerald, others slate). A solid button (primary /
+// danger) keeps a white icon: the button itself is the color.
 import { useState } from "react";
 import useSessionUser from "../../hooks/useSessionUser";
+import { ACTION_ICON_COLOR, DOCUMENT_ACTION_TONES } from "../../utils/actionColors";
 import { hasPermission } from "../../utils/permissions";
 import Button from "../ui/Button";
 import ConfirmDialog from "../ui/ConfirmDialog";
+
+const SOLID_VARIANTS = ["primary", "danger"];
+
+// The icon's color class: none on a solid button, else the action's color.
+function iconColorClass(action) {
+  if (SOLID_VARIANTS.includes(action.variant ?? "primary")) return undefined;
+  return ACTION_ICON_COLOR[DOCUMENT_ACTION_TONES[action.key] ?? "neutral"];
+}
 
 // May the session user use this action? (its permission / permissions)
 function isAllowed(user, action) {
@@ -65,7 +78,7 @@ function DocumentActions({ actions: allActions }) {
         const Icon = action.icon;
         const content = (
           <>
-            {Icon && <Icon size={16} />}
+            {Icon && <Icon size={18} className={iconColorClass(action)} />}
             {action.label}
           </>
         );

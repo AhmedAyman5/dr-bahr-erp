@@ -2,6 +2,8 @@
 // amounts (before tax, + the tax and the total with tax), then 🔒 a full-width "الربح" card ONLY when profitShown
 // (cost.view AND the cost keys are in the answer; nothing at all otherwise). Nothing is summed here.
 // Each card is a region named by its title (screen readers + tests).
+import { ReceiptText } from "lucide-react";
+import CardTitle from "../../../components/ui/CardTitle";
 import { formatCount, formatMoney } from "../../../utils/format";
 
 function Money({ value }) {
@@ -11,7 +13,7 @@ function Money({ value }) {
 function SmallLine({ label, value }) {
   return (
     <p className="flex justify-between gap-2 text-sm">
-      <span className="text-slate-500">{label}</span>
+      <span className="text-slate-600">{label}</span>
       <span className="font-medium text-slate-800">
         <Money value={value} />
       </span>
@@ -28,7 +30,7 @@ function SalesCard({ title, part, countText, paid = false, emphasized = false })
       <p className={`mt-1 text-2xl font-bold ${emphasized ? "text-primary" : "text-slate-900"}`}>
         <Money value={part.amount} />
       </p>
-      <p className="text-xs text-slate-500">
+      <p className="text-xs text-slate-600">
         قبل الضريبة{countText && <> · {countText}</>}
       </p>
       <div className="mt-3 space-y-1 border-t border-slate-200 pt-2">
@@ -43,7 +45,7 @@ function SalesCard({ title, part, countText, paid = false, emphasized = false })
 function ProfitItem({ label, children }) {
   return (
     <div>
-      <p className="text-xs text-slate-500">{label}</p>
+      <p className="text-xs text-slate-600">{label}</p>
       <p className="mt-0.5 text-lg font-bold">{children}</p>
     </div>
   );
@@ -51,7 +53,7 @@ function ProfitItem({ label, children }) {
 
 // grossProfit / grossMargin green when ≥ 0, red when < 0 (selling below cost is allowed).
 function ProfitCard({ profit }) {
-  const profitClass = Number(profit.grossProfit) < 0 ? "text-red-700" : "text-green-700";
+  const profitClass = Number(profit.grossProfit) < 0 ? "text-red-700" : "text-green-800";
   return (
     <section aria-label="الربح" className="rounded-card border border-surface-border bg-surface shadow-card p-4 sm:col-span-2 lg:col-span-4">
       <h3 className="mb-2 text-sm font-semibold text-slate-700">الربح</h3>
@@ -85,7 +87,9 @@ function ProfitCard({ profit }) {
 function SalesCards({ sales, profit, profitShown }) {
   return (
     <section className="mb-6">
-      <h2 className="mb-3 text-base font-semibold text-slate-900">المبيعات</h2>
+      <CardTitle icon={ReceiptText} className="mb-3">
+        المبيعات
+      </CardTitle>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <SalesCard title="بيع نقدي" part={sales.cash} countText={formatCount(sales.cash.count, "فاتورة", "فواتير")} />
         <SalesCard title="بيع آجل" part={sales.credit} countText={formatCount(sales.credit.count, "فاتورة", "فواتير")} paid />

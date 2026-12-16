@@ -10,6 +10,7 @@
 // vehicle = GET /vehicles/:id (custodyAccountId) or null (no vehicles.view: the vouchers lose the custody prefill).
 import { ArrowDownToLine, ArrowUpFromLine, ClipboardCheck, Fuel, HandCoins, ReceiptText, Wallet } from "lucide-react";
 import Button from "../../../components/ui/Button";
+import CardTitle from "../../../components/ui/CardTitle";
 import { toDay } from "../../../utils/dates";
 
 function link(path, params) {
@@ -47,7 +48,7 @@ function DayShortcuts({ day, vehicle }) {
 
   return (
     <section aria-label="اختصارات اليوم" className="mb-4 rounded-card border border-surface-border bg-surface shadow-card p-4 print:hidden">
-      <h2 className="mb-1 text-base font-semibold text-slate-900">شغل اليوم</h2>
+      <CardTitle className="mb-1">شغل اليوم</CardTitle>
       <p className="mb-3 text-xs text-slate-500">
         كل حاجة بتتعمل في صفحتها بتاريخ اليومية وبتترحّل هناك؛ الملخص هنا بيتحدّث لوحده (اضغط «تحديث»).
       </p>

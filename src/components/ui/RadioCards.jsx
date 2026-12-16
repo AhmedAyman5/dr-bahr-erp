@@ -28,7 +28,7 @@ function RadioCards({
     <fieldset className={className}>
       <legend className="mb-1 block text-sm font-medium text-slate-700">
         {legend}
-        {required && <span className="ms-1 text-red-600">*</span>}
+        {required && <span className="ms-1 text-red-700">*</span>}
       </legend>
       <div className={`grid grid-cols-1 gap-3 ${columnsClassName}`}>
         {options.map((option) => {

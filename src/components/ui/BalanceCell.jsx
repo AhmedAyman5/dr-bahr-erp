@@ -2,8 +2,8 @@
 //   line 1: the amount WITHOUT its sign + a small "مدين" / "دائن" badge
 //   line 2: the plain meaning in small gray text, e.g. "على العميل لنا" (none for an account)
 // 0 → "0.00" with no badge. Each side has its own solid color so they are told apart at a glance:
-// مدين = the debit token, دائن = the credit token (index.css: sky-600 / violet-600; «بنفسجي ليلي» has a rose credit, the
-// print keeps sky / violet), white bold text (reserved for debit / credit only). Never red / green: debit / credit is a
+// مدين = the debit token, دائن = the credit token (index.css: sky-700 in every theme and the print, ≥ 4.5:1 with white /
+// violet-600; «بنفسجي ليلي» has a rose credit, the print keeps violet), white bold text (reserved for debit / credit only). Never red / green: debit / credit is a
 // direction, not good or bad.
 //
 // Usage (a DataTable column):

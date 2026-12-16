@@ -13,6 +13,8 @@
 // classes draw the dark Sidebar of the themes and the white one of «فاتح كلاسيك». Each group's icons get its SECTION
 // color (utils/sectionColors.js): the light shade on a dark Sidebar, the solid one on a light Sidebar (`iconShade`).
 // The active link = a filled gradient pill (active → active-end) whose text and icon are active-fg.
+// Group headers (prompt 103): the group's own icon (sidebarGroups.js `icon`) in the same section color + the title in
+// chrome-fg, text-sm: a closed Sidebar reads as a colorful list. The count and the chevron stay muted.
 import { ChevronDown } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import { SECTION_COLORS } from "../../utils/sectionColors";
@@ -44,10 +46,22 @@ export function SidebarLink({ item, iconColor }) {
   );
 }
 
+// The group's icon + title (the header button, or the plain title while searching).
+function GroupTitle({ group, iconColor }) {
+  const Icon = group.icon;
+  return (
+    <span className="flex min-w-0 flex-1 items-center gap-2.5 text-sm font-semibold text-chrome-fg">
+      {Icon && <Icon size={18} aria-hidden="true" className="shrink-0" style={{ color: iconColor }} />}
+      <span className="truncate">{group.title}</span>
+    </span>
+  );
+}
+
 function SidebarGroup({ group, index, isDesktop, open, searching, iconShade, onToggle }) {
   const listId = `sidebar-group-${group.id}`;
   const collapsible = isDesktop && !searching && Boolean(group.title);
   const showLinks = !collapsible || open;
+  const iconColor = SECTION_COLORS[group.id]?.[iconShade];
 
   return (
     <div className={index > 0 ? (isDesktop ? "mt-1" : "mt-3") : ""}>
@@ -59,9 +73,9 @@ function SidebarGroup({ group, index, isDesktop, open, searching, iconShade, onT
           onClick={onToggle}
           aria-expanded={open}
           aria-controls={listId}
-          className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-start text-chrome-muted transition-colors outline-none hover:bg-chrome-hover focus-visible:ring-2 focus-visible:ring-accent/70"
+          className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-start text-chrome-muted transition-colors outline-none hover:bg-chrome-hover focus-visible:ring-2 focus-visible:ring-accent/70"
         >
-          <span className="flex-1 text-xs font-semibold">{group.title}</span>
+          <GroupTitle group={group} iconColor={iconColor} />
           <span className="text-xs opacity-80">{group.items.length}</span>
           <ChevronDown
             size={16}
@@ -71,13 +85,15 @@ function SidebarGroup({ group, index, isDesktop, open, searching, iconShade, onT
         </button>
       )}
       {isDesktop && searching && group.title && (
-        <p className="mb-1 px-3 pt-1 text-xs font-semibold text-chrome-muted">{group.title}</p>
+        <p className="mb-1 flex px-3 pt-1">
+          <GroupTitle group={group} iconColor={iconColor} />
+        </p>
       )}
 
       {showLinks && (
         <div id={listId} className={`space-y-1 ${collapsible ? "mt-1 mb-2" : ""}`}>
           {group.items.map((item) => (
-            <SidebarLink key={item.path} item={item} iconColor={SECTION_COLORS[group.id]?.[iconShade]} />
+            <SidebarLink key={item.path} item={item} iconColor={iconColor} />
           ))}
         </div>
       )}

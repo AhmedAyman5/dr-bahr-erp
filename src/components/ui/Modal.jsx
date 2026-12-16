@@ -27,13 +27,18 @@
 //     cancelLabel="رجوع" onCancel={backToList} ...>
 //   X / Escape still close the whole modal; both paths get the same unsaved-changes check.
 //
+// A colored icon before the title (prompt 103): pass `icon` (a lucide icon) + `iconColor` (an IconBadge color:
+// a section id or a meaning key, utils/sectionColors.js; default the theme's primary). No icon → none.
+//   <Modal open title="حذف الفرع" icon={TriangleAlert} iconColor="danger" …>   (ConfirmDialog does it by its tone)
+//
 // Closes only with the X button, the cancel button or the Escape key.
 // Clicking the dark backdrop does NOT close it, so typed form data is never lost by mistake.
 // When `dirty` is true, closing first asks "تجاهل التغييرات" (a small confirm dialog). That is why
 // the cancel button should come from `cancelLabel`: then it gets the same check as X / Escape.
 import { useEffect, useId, useState } from "react";
-import { X } from "lucide-react";
+import { TriangleAlert, X } from "lucide-react";
 import Button from "./Button";
+import IconBadge from "./IconBadge";
 
 // size: sm (a confirm) · md (default) · lg (a two-column form) · xl (a wide form, e.g. the role's permissions).
 const WIDTHS = { sm: "max-w-sm", md: "max-w-lg", lg: "max-w-2xl", xl: "max-w-4xl" };
@@ -49,6 +54,8 @@ function Modal({
   cancelLabel,
   onCancel,
   closeDisabled = false,
+  icon,
+  iconColor = "primary",
 }) {
   const titleId = useId();
   // What to do after "تجاهل التغييرات" (close, or onCancel). null = the discard dialog is closed.
@@ -96,10 +103,13 @@ function Modal({
           aria-modal="true"
           aria-labelledby={titleId}
         >
-          <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
-            <h2 id={titleId} className="text-lg font-semibold text-slate-900">
-              {title}
-            </h2>
+          <div className="flex items-center justify-between gap-3 border-b border-slate-200 px-5 py-4">
+            <div className="flex min-w-0 items-center gap-2.5">
+              {icon && <IconBadge icon={icon} color={iconColor} size="sm" />}
+              <h2 id={titleId} className="text-lg font-semibold text-slate-900">
+                {title}
+              </h2>
+            </div>
             <button
               type="button"
               onClick={() => requestClose()}
@@ -131,6 +141,8 @@ function Modal({
       <Modal
         open={discardOpen}
         title="تجاهل التغييرات"
+        icon={TriangleAlert}
+        iconColor="danger"
         size="sm"
         onClose={() => setPendingAction(null)}
         footer={

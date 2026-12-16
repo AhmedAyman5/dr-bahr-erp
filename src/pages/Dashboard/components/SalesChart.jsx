@@ -6,6 +6,7 @@
 // - Each day is a <g> with a full-height invisible hit area + its <title> "DD/MM/YYYY: 1,234.00" (the tooltip, also on
 //   a day with nothing); the svg has role="img" + an aria-label summary.
 // - Every point 0 → the gray "مفيش مبيعات في آخر 30 يوم" instead of the bars.
+import { ChartColumn } from "lucide-react";
 import { formatMoney } from "../../../utils/format";
 import { chartBars, chartSummary, shortDay } from "../dashboardRows";
 import DashboardCard from "./DashboardCard";
@@ -44,7 +45,7 @@ function SalesChart({ points }) {
           />
         )}
         {bar.label && (
-          <text x={slotX + slot / 2} y={BASELINE + 16} textAnchor="middle" fontSize={11} className="fill-slate-500">
+          <text x={slotX + slot / 2} y={BASELINE + 16} textAnchor="middle" fontSize={11} className="fill-slate-600">
             {bar.label}
           </text>
         )}
@@ -56,10 +57,12 @@ function SalesChart({ points }) {
     <DashboardCard
       title="المبيعات آخر 30 يوم"
       note="صافي المبيعات كل يوم، قبل الضريبة"
+      icon={ChartColumn}
+      color="sales"
       className="lg:col-span-3"
       action={
         maxPoint && (
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-slate-600">
             أعلى يوم ({shortDay(maxPoint.date)}):{" "}
             <span dir="ltr" className="font-semibold text-slate-900">
               {formatMoney(maxPoint.netSales)}
@@ -69,7 +72,7 @@ function SalesChart({ points }) {
       }
     >
       {allZero ? (
-        <p className="py-12 text-center text-sm text-slate-500">مفيش مبيعات في آخر 30 يوم</p>
+        <p className="py-12 text-center text-sm text-slate-600">مفيش مبيعات في آخر 30 يوم</p>
       ) : (
         <svg viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={chartSummary(points, maxPoint)} className="w-full">
           {/* the largest day's level: a dashed guide line */}

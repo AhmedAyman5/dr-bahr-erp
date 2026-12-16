@@ -11,7 +11,7 @@ function Input({ label, required = false, error, readOnly = false, className = "
       {label && (
         <label htmlFor={id} className="mb-1 block text-sm font-medium text-slate-700">
           {label}
-          {required && <span className="ms-1 text-red-600">*</span>}
+          {required && <span className="ms-1 text-red-700">*</span>}
         </label>
       )}
       <input

@@ -5,7 +5,8 @@
 // الأساسية) and the administration. A new page goes into the group of its kind, placed by how often it is used.
 //
 // Each group has a stable `id`: the open / closed groups are saved by id (services/sidebarState.js), so never change
-// an id (a title may change). The untitled "home" group is never collapsed.
+// an id (a title may change). The untitled "home" group is never collapsed. `icon` (prompt 103) = the group's own icon:
+// the Sidebar's group header, and the page icon / card icons in its section color (utils/sectionColors.js).
 // Only the links the user may open are shown (routes/pagePermissions.js: canOpenPage); empty groups are hidden.
 import {
   ArrowLeftRight,
@@ -16,12 +17,15 @@ import {
   BookOpen,
   Boxes,
   Building2,
+  Calculator,
   CalendarDays,
+  ChartColumn,
   ChartPie,
   ClipboardCheck,
   ClipboardList,
   Coins,
   Container,
+  Database,
   DatabaseBackup,
   FileChartColumn,
   FileSpreadsheet,
@@ -45,8 +49,10 @@ import {
   Ruler,
   Scale,
   Settings,
+  Shield,
   ShieldCheck,
   Ship,
+  ShoppingBag,
   ShoppingCart,
   Tags,
   TrendingUp,
@@ -54,6 +60,8 @@ import {
   Undo2,
   UserCog,
   UserRound,
+  Users,
+  Wallet,
   Warehouse,
   Wrench,
 } from "lucide-react";
@@ -69,11 +77,13 @@ export const NAV_GROUPS = [
   {
     id: HOME_GROUP_ID,
     title: "",
+    icon: House,
     items: [{ label: "الرئيسية", path: "/", icon: House }],
   },
   {
     id: "sales",
     title: "المبيعات",
+    icon: ShoppingBag,
     items: [
       { label: "فواتير البيع", path: "/sales-invoices", icon: ReceiptText, keywords: "فاتورة بيع" },
       { label: "عروض أسعار البيع", path: "/sales-quotations", icon: FileText, keywords: "عرض سعر" },
@@ -84,6 +94,7 @@ export const NAV_GROUPS = [
   {
     id: "purchases",
     title: "المشتريات",
+    icon: ShoppingCart,
     items: [
       { label: "فواتير الشراء", path: "/purchase-invoices", icon: ReceiptText, keywords: "فاتورة شراء" },
       { label: "عروض أسعار الشراء", path: "/purchase-quotations", icon: FileText, keywords: "عرض سعر" },
@@ -94,6 +105,7 @@ export const NAV_GROUPS = [
   {
     id: "cash",
     title: "الخزنة",
+    icon: Wallet,
     items: [
       { label: "سندات القبض", path: "/receipt-vouchers", icon: BanknoteArrowDown },
       { label: "سندات الصرف", path: "/payment-vouchers", icon: BanknoteArrowUp },
@@ -104,6 +116,7 @@ export const NAV_GROUPS = [
   {
     id: "parties",
     title: "العملاء والموردين",
+    icon: Users,
     items: [
       { label: "العملاء", path: "/customers", icon: UserRound, keywords: "عميل" },
       { label: "الموردين", path: "/suppliers", icon: Truck },
@@ -112,6 +125,7 @@ export const NAV_GROUPS = [
   {
     id: "stock",
     title: "المخزون",
+    icon: Warehouse,
     items: [
       { label: "أرصدة المخزون", path: "/stock", icon: Boxes },
       { label: "كارت الصنف", path: "/item-card", icon: ClipboardList },
@@ -127,6 +141,7 @@ export const NAV_GROUPS = [
   {
     id: "fleet",
     title: "الأسطول",
+    icon: Truck,
     items: [
       { label: "العربيات", path: "/vehicles", icon: Truck, keywords: "عربية عربيات سواق" },
       { label: "يوميات العربيات", path: "/vehicle-days", icon: Route, keywords: "يومية عربية تسوية عهدة سواق" },
@@ -142,6 +157,7 @@ export const NAV_GROUPS = [
   {
     id: "reports",
     title: "التقارير",
+    icon: ChartColumn,
     items: [
       { label: "التقرير اليومي", path: "/reports/daily", icon: CalendarDays },
       { label: "تقرير المبيعات", path: "/reports/sales", icon: TrendingUp },
@@ -155,6 +171,7 @@ export const NAV_GROUPS = [
   {
     id: "accounting",
     title: "الحسابات",
+    icon: Calculator,
     items: [
       { label: "القيود اليومية", path: "/journal-entries", icon: BookOpenText, keywords: "قيد" },
       { label: "دليل الحسابات", path: "/accounts", icon: ListTree },
@@ -168,6 +185,7 @@ export const NAV_GROUPS = [
   {
     id: "setup",
     title: "البيانات الأساسية",
+    icon: Database,
     items: [
       { label: "الفروع", path: "/branches", icon: Building2, keywords: "فرع" },
       { label: "المخازن", path: "/inventories", icon: Warehouse, keywords: "مخزن" },
@@ -180,6 +198,7 @@ export const NAV_GROUPS = [
   {
     id: "admin",
     title: "الإدارة",
+    icon: Shield,
     items: [
       { label: "المستخدمين", path: "/users", icon: UserCog },
       { label: "الأدوار والصلاحيات", path: "/roles", icon: KeyRound, keywords: "دور صلاحية" },
@@ -199,25 +218,30 @@ export const HELP_LINK = { label: "دليل الاستخدام", path: "/help", 
 export const DEFAULT_OPEN_GROUPS = ["sales"];
 
 // true for a path inside a link: the link itself or one of its sub-pages ("/" only itself).
-function isInside(pathname, itemPath) {
+export function isInside(pathname, itemPath) {
   if (itemPath === "/") return pathname === "/";
   return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
 }
 
-// The id of the group whose link holds `pathname` (the longest link wins), or null.
-//   groupOfPath("/sales-returns/x1") → "sales" · groupOfPath("/accounts/acc-1101/ledger") → "accounting"
-export function groupOfPath(pathname) {
+// The Sidebar link that holds `pathname` (the longest link wins: a details / form page → its list's link) with its
+// group id, or null.
+//   linkOfPath("/sales-invoices/5/edit") → { groupId: "sales", item: { label: "فواتير البيع", path, icon } }
+export function linkOfPath(pathname) {
   let found = null;
-  let foundLength = -1;
   for (const group of NAV_GROUPS) {
     for (const item of group.items) {
-      if (isInside(pathname, item.path) && item.path.length > foundLength) {
-        found = group.id;
-        foundLength = item.path.length;
+      if (isInside(pathname, item.path) && (!found || item.path.length > found.item.path.length)) {
+        found = { groupId: group.id, item };
       }
     }
   }
   return found;
+}
+
+// The id of the group whose link holds `pathname`, or null.
+//   groupOfPath("/sales-returns/x1") → "sales" · groupOfPath("/accounts/acc-1101/ledger") → "accounting"
+export function groupOfPath(pathname) {
+  return linkOfPath(pathname)?.groupId ?? null;
 }
 
 // Only the ids of real groups (a saved list may hold old / unknown ids).

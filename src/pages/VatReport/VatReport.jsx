@@ -7,9 +7,11 @@
 // return is negative: its minus is kept). No totals row: the cards ARE the totals (nothing is summed here).
 // matchesLedger false → an amber alert. A document with no tax at all is not in documents[] (server rule).
 import { useState } from "react";
+import { FileText, Percent } from "lucide-react";
 import PageHeader from "../../components/layout/PageHeader";
 import Alert from "../../components/ui/Alert";
 import AmountCell from "../../components/ui/AmountCell";
+import CardTitle from "../../components/ui/CardTitle";
 import ClearFiltersButton from "../../components/ui/ClearFiltersButton";
 import DataTable from "../../components/ui/DataTable";
 import DateRangeInputs from "../../components/ui/DateRangeInputs";
@@ -139,11 +141,15 @@ function VatReport() {
           <VatCard title="المشتريات الخاضعة" value={data.taxablePurchases} note="قبل الضريبة، بعد المرتجعات" />
           <VatCard title="المشتريات المعفاة" value={data.exemptPurchases} note="نسبتها 0%، بعد المرتجعات" />
         </div>
-        <h2 className="mb-3 text-base font-semibold text-slate-900">حسب نسبة الضريبة</h2>
+        <CardTitle icon={Percent} className="mb-3">
+          حسب نسبة الضريبة
+        </CardTitle>
         <div className="mb-6">
           <DataTable columns={RATE_COLUMNS} rows={data.byRate} rowKey="taxPercent" />
         </div>
-        <h2 className="mb-3 text-base font-semibold text-slate-900">المستندات</h2>
+        <CardTitle icon={FileText} className="mb-3">
+          المستندات
+        </CardTitle>
         {renderDocuments(data.documents)}
         <p className="mt-2 text-xs text-slate-500">{EXEMPT_NOTE}</p>
       </>

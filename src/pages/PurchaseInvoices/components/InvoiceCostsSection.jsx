@@ -2,8 +2,9 @@
 // costs, any status (GET /purchase-costs?purchaseInvoiceId=) — the number opens the document — + «إضافة مصاريف»
 // (POSTED, purchase-costs.create: the form with this invoice locked) + «عرض في القائمة» (/purchase-costs?invoice=).
 // id="purchase-costs": the invoice cancel refusal ("… POSTED purchase cost(s) …") links here (CostsSectionLink).
-import { Plus } from "lucide-react";
+import { Plus, Ship } from "lucide-react";
 import Button from "../../../components/ui/Button";
+import CardTitle from "../../../components/ui/CardTitle";
 import DataTable from "../../../components/ui/DataTable";
 import PageLink from "../../../components/ui/PageLink";
 import StatusBadge from "../../../components/ui/StatusBadge";
@@ -74,7 +75,7 @@ function InvoiceCostsSection({ invoice }) {
   return (
     <section id={SECTION_ID} className="mt-4 scroll-mt-4 rounded-card border border-surface-border bg-surface shadow-card p-4">
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-base font-semibold text-slate-900">مصاريف الشراء</h2>
+        <CardTitle icon={Ship}>مصاريف الشراء</CardTitle>
         <div className="flex flex-wrap items-center gap-3">
           <PageLink to={`/purchase-costs?invoice=${invoice.id}`} className="text-sm font-medium text-primary hover:underline" fallback={null}>
             عرض في القائمة

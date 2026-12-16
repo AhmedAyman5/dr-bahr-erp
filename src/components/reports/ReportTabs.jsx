@@ -1,6 +1,7 @@
 // The tab bar of a report page with tabs (تقارير المخزن, تقارير الأسطول; hidden in print): role="tablist" +
 // role="tab" (aria-selected), one tab stop (the active tab); ← / → move to the next / previous tab and open it (RTL: ← = the next one, on the left), Home / End.
 // Usage: <ReportTabs tabs={[{ id, label }]} activeId={tab.id} onChange={changeTab} />
+// The active tab sits on a surface (prompt 103): the theme primary is ≥ 4.5:1 on surfaces, not on the page gradient.
 import { useRef } from "react";
 
 function ReportTabs({ tabs, activeId, onChange }) {
@@ -37,7 +38,7 @@ function ReportTabs({ tabs, activeId, onChange }) {
             onClick={() => onChange(tab.id)}
             onKeyDown={handleKeyDown}
             className={`-mb-px rounded-t-lg border-b-2 px-4 py-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary/40 ${
-              active ? "border-primary text-primary" : "border-transparent text-slate-600 hover:text-slate-900"
+              active ? "border-primary bg-surface text-primary" : "border-transparent text-slate-600 hover:text-slate-900"
             }`}
           >
             {tab.label}

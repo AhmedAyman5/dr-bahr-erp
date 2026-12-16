@@ -2,7 +2,9 @@
 // رصيد أول اليوم · داخل · خارج · رصيد آخر اليوم (the server's numbers: a negative one keeps its minus, ltr) and the
 // day's lines in an open "حركات اليوم (N)" section. No total of all the cash boxes (the server sends none).
 // A line's entry → the journal entries filtered by its document (when it has one); a MANUAL entry stays plain text.
+import { Wallet } from "lucide-react";
 import AmountCell from "../../../components/ui/AmountCell";
+import CardTitle from "../../../components/ui/CardTitle";
 import CollapsibleSection from "../../../components/ui/CollapsibleSection";
 import DataTable from "../../../components/ui/DataTable";
 import EmptyState from "../../../components/ui/EmptyState";
@@ -90,7 +92,9 @@ function CashAccountCard({ account }) {
 function CashAccounts({ cash }) {
   return (
     <section className="mb-6">
-      <h2 className="mb-3 text-base font-semibold text-slate-900">الخزن والبنوك</h2>
+      <CardTitle icon={Wallet} className="mb-3">
+        الخزن والبنوك
+      </CardTitle>
       {cash.length === 0 ? (
         <EmptyState message="مفيش خزن اتحركت أو ليها رصيد في اليوم ده" />
       ) : (

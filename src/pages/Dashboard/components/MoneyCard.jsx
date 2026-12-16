@@ -1,5 +1,6 @@
 // "الخزن والفلوس" (only when the answer has "money": reports.daily): every cash account's balance, then إجمالي الخزن
 // (bold), لينا عند العملاء, علينا للموردين — the server's strings, up to the END of the chosen day (a minus kept, ltr).
+import { Wallet } from "lucide-react";
 import Button from "../../../components/ui/Button";
 import { formatMoney } from "../../../utils/format";
 import DashboardCard from "./DashboardCard";
@@ -20,6 +21,8 @@ function MoneyCard({ money }) {
     <DashboardCard
       title="الخزن والفلوس"
       note="لحد آخر اليوم المختار"
+      icon={Wallet}
+      color="money"
       action={
         <Button to="/reports/daily" variant="ghost" size="sm">
           التقرير اليومي
@@ -27,7 +30,7 @@ function MoneyCard({ money }) {
       }
     >
       <dl>
-        {money.cash.length === 0 && <p className="py-1.5 text-sm text-slate-500">مفيش حركة على الخزن</p>}
+        {money.cash.length === 0 && <p className="py-1.5 text-sm text-slate-600">مفيش حركة على الخزن</p>}
         {money.cash.map((account) => (
           <MoneyRow key={account.accountId} label={account.name} value={account.balance} />
         ))}

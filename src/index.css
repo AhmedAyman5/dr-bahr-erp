@@ -2,7 +2,7 @@
 
 /* Design tokens. The app has 6 color themes (utils/theme.js: data-theme on <html>, saved on this device).
    - The values in @theme below are the NEUTRAL look = the «فاتح كلاسيك» theme = the PRINT (white page, white
-     surfaces, blue-600 primary, sky / violet debit / credit). Every other theme is set ONLY under @media screen
+     surfaces, blue-600 primary, sky-700 / violet debit / credit). Every other theme is set ONLY under @media screen
      further down, so a printed page never changes with the theme.
    - On screen, no data-theme (or "royal") = «أزرق ملكي», the default.
    - "static": every token is written to the CSS even when no class uses it yet (a theme block overrides them).
@@ -56,13 +56,16 @@
   --color-backdrop: var(--color-slate-50);
   --color-backdrop-end: var(--color-slate-50);
 
-  /* مدين / دائن badges (BalanceCell) — and nothing else. */
-  --color-debit: var(--color-sky-600);
+  /* مدين / دائن badges (BalanceCell) — and nothing else. Debit = sky-700 in EVERY theme and the print (no theme
+     overrides it): white bold text on it is ≥ 4.5:1 (sky-600 was 4.02:1). */
+  --color-debit: var(--color-sky-700);
   --color-credit: var(--color-violet-600);
 }
 
 /* The themes, on screen only (print keeps the neutral values above). A theme also overrides part of the slate scale:
-   every border / table header / gray text of the app follows it. Contrast: body text ≥ 4.5:1 on page and surface. */
+   every border / table header / gray text of the app follows it. Contrast: body text ≥ 4.5:1 on page and surface.
+   Prompt 103 (a stronger dose): deeper page gradients, tinted surfaces, stronger borders, a darker muted text
+   (slate-500). The theme primary is ≥ 4.5:1 on SURFACES only: small text right on the page uses primary-hover. */
 @media screen {
   /* «أزرق ملكي» (default) */
   :root:not([data-theme]),
@@ -80,11 +83,11 @@
     --color-active-fg: #ffffff;
     --color-active-glow: rgb(59 130 246 / 0.55);
     --color-accent: #6ea8ff;
-    --color-page: #d3e0f5;
-    --color-page-end: #e4ecfa;
-    --color-surface: #f4f8ff;
-    --color-surface-border: #c9d7ee;
-    --color-header: rgb(244 248 255 / 0.55);
+    --color-page: #bfd3f2;
+    --color-page-end: #d6e3f7;
+    --color-surface: #eef4fd;
+    --color-surface-border: #b9cbea;
+    --color-header: rgb(238 244 253 / 0.55);
     --color-shadow-soft: rgb(15 30 61 / 0.05);
     --color-shadow-tint: rgb(15 30 61 / 0.1);
     --color-shadow-pop: rgb(15 30 61 / 0.18);
@@ -94,10 +97,10 @@
     --color-primary-hover: #1848ae;
     --color-primary-soft: #e3ecfc;
     --radius-card: 1rem;
-    --color-slate-50: #edf2fa;
-    --color-slate-100: #e3ebf7;
-    --color-slate-200: #c3d2ea;
-    --color-slate-500: #526073;
+    --color-slate-50: #e6eefa;
+    --color-slate-100: #dae5f6;
+    --color-slate-200: #bdceea;
+    --color-slate-500: #4a5568;
   }
 
   /* «أسود وذهبي» */
@@ -115,11 +118,11 @@
     --color-active-fg: #141210;
     --color-active-glow: rgb(232 196 104 / 0.45);
     --color-accent: #e8c468;
-    --color-page: #e9ddc0;
-    --color-page-end: #f4eddc;
-    --color-surface: #fbf7ee;
-    --color-surface-border: #e0d5bd;
-    --color-header: rgb(251 247 238 / 0.55);
+    --color-page: #e3d2a8;
+    --color-page-end: #f0e5c9;
+    --color-surface: #faf4e6;
+    --color-surface-border: #d5c6a4;
+    --color-header: rgb(250 244 230 / 0.55);
     --color-shadow-soft: rgb(20 18 16 / 0.05);
     --color-shadow-tint: rgb(20 18 16 / 0.1);
     --color-shadow-pop: rgb(20 18 16 / 0.2);
@@ -129,12 +132,12 @@
     --color-primary-hover: #634a0e;
     --color-primary-soft: #f6edd3;
     --radius-card: 1rem;
-    --color-slate-50: #f6f1e6;
-    --color-slate-100: #efe8d8;
-    --color-slate-200: #ddd2ba;
+    --color-slate-50: #f3ebd8;
+    --color-slate-100: #ece2cb;
+    --color-slate-200: #d9cbad;
     --color-slate-300: #d6d3d1;
     --color-slate-400: #a8a29e;
-    --color-slate-500: #655c55;
+    --color-slate-500: #57504a;
     --color-slate-600: #57534e;
     --color-slate-700: #44403c;
     --color-slate-800: #292524;
@@ -157,11 +160,11 @@
     --color-active-fg: #3b0d1c;
     --color-active-glow: rgb(244 162 97 / 0.45);
     --color-accent: #f4a261;
-    --color-page: #f6d9cc;
-    --color-page-end: #fbe9e1;
-    --color-surface: #fff6f2;
-    --color-surface-border: #ecd5cc;
-    --color-header: rgb(255 246 242 / 0.55);
+    --color-page: #f2c9b6;
+    --color-page-end: #f9e0d4;
+    --color-surface: #fff3ec;
+    --color-surface-border: #e5c3b5;
+    --color-header: rgb(255 243 236 / 0.55);
     --color-shadow-soft: rgb(59 13 28 / 0.05);
     --color-shadow-tint: rgb(59 13 28 / 0.1);
     --color-shadow-pop: rgb(59 13 28 / 0.2);
@@ -171,12 +174,12 @@
     --color-primary-hover: #701632;
     --color-primary-soft: #f8e6eb;
     --radius-card: 1rem;
-    --color-slate-50: #fbefea;
-    --color-slate-100: #f5e3dc;
-    --color-slate-200: #e8cfc6;
+    --color-slate-50: #fbe8df;
+    --color-slate-100: #f5ddd2;
+    --color-slate-200: #e6c9bd;
     --color-slate-300: #d6d3d1;
     --color-slate-400: #a8a29e;
-    --color-slate-500: #655c55;
+    --color-slate-500: #57504a;
     --color-slate-600: #57534e;
     --color-slate-700: #44403c;
     --color-slate-800: #292524;
@@ -199,11 +202,11 @@
     --color-active-fg: #ffffff;
     --color-active-glow: rgb(124 92 250 / 0.5);
     --color-accent: #f9a88b;
-    --color-page: #e4ddf7;
-    --color-page-end: #f6e7e4;
-    --color-surface: #f8f5fe;
-    --color-surface-border: #dcd3f3;
-    --color-header: rgb(248 245 254 / 0.55);
+    --color-page: #d6caf3;
+    --color-page-end: #f2dcd6;
+    --color-surface: #f5f1fe;
+    --color-surface-border: #cec2ef;
+    --color-header: rgb(245 241 254 / 0.55);
     --color-shadow-soft: rgb(30 27 75 / 0.05);
     --color-shadow-tint: rgb(30 27 75 / 0.1);
     --color-shadow-pop: rgb(30 27 75 / 0.2);
@@ -213,10 +216,10 @@
     --color-primary-hover: #4a2fc0;
     --color-primary-soft: #ece7fd;
     --radius-card: 1rem;
-    --color-slate-50: #f1edfc;
-    --color-slate-100: #e9e3fa;
-    --color-slate-200: #d3caf1;
-    --color-slate-500: #57526e;
+    --color-slate-50: #ede7fc;
+    --color-slate-100: #e4dcf9;
+    --color-slate-200: #cfc4f0;
+    --color-slate-500: #4c4763;
     /* Violet would clash with the purple primary. */
     --color-credit: #be185d;
   }
@@ -236,11 +239,11 @@
     --color-active-fg: #ffffff;
     --color-active-glow: rgb(20 145 155 / 0.5);
     --color-accent: #e3c08d;
-    --color-page: #cfe6e8;
-    --color-page-end: #e3f0f1;
-    --color-surface: #f3f9f9;
-    --color-surface-border: #c9dee1;
-    --color-header: rgb(243 249 249 / 0.55);
+    --color-page: #bcdde0;
+    --color-page-end: #d8ebed;
+    --color-surface: #eef7f7;
+    --color-surface-border: #b5d2d6;
+    --color-header: rgb(238 247 247 / 0.55);
     --color-shadow-soft: rgb(10 42 49 / 0.05);
     --color-shadow-tint: rgb(10 42 49 / 0.1);
     --color-shadow-pop: rgb(10 42 49 / 0.2);
@@ -250,10 +253,10 @@
     --color-primary-hover: #0b5d6b;
     --color-primary-soft: #e0f0f2;
     --radius-card: 1rem;
-    --color-slate-50: #eaf3f4;
-    --color-slate-100: #e0edee;
-    --color-slate-200: #c4dadd;
-    --color-slate-500: #526073;
+    --color-slate-50: #e3f0f1;
+    --color-slate-100: #d8eaec;
+    --color-slate-200: #bcd6d9;
+    --color-slate-500: #475569;
   }
 
   /* «فاتح كلاسيك» = the @theme values above (today's look): nothing to override. */
