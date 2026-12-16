@@ -117,7 +117,7 @@ test("system administrator: every block, date = today, no branchId, the backup w
   await expect(main.getByRole("region", { name: "مبيعات الشهر", exact: true })).toContainText("342.00");
   const profit = main.getByRole("region", { name: "مجمل الربح", exact: true });
   await expect(profit).toContainText("85.64");
-  await expect(profit.locator(".text-2xl")).toHaveClass(/text-green-700/);
+  await expect(profit.locator(".text-2xl")).toHaveClass(/text-green-800/);
   await expect(main.getByRole("region", { name: "الخزن", exact: true })).toContainText("9,300.88");
 
   // The chart: 30 days (a tooltip each), the selected day's tooltip, the largest day.

@@ -94,7 +94,9 @@ test.describe("the group of the current page + the search", () => {
     await page.goto("/sales-returns/x1");
     await expect(groupButton(page, "sales")).toHaveAttribute("aria-expanded", "true");
     const link = nav(page).getByRole("link", { name: "مرتجعات البيع" });
-    await expect(link).toHaveClass(/bg-primary-soft/);
+    await expect(link).toHaveAttribute("aria-current", "page");
+    // The active link = the theme's gradient pill (prompt 102).
+    await expect(link).toHaveClass(/from-active/);
 
     await groupButton(page, "sales").click();
     await expect(link).toHaveCount(0);
@@ -176,7 +178,7 @@ test.describe("the group of the current page + the search", () => {
     await box.press("Enter");
     await expect(page).toHaveURL(/\/purchase-returns$/);
     await expect(groupButton(page, "purchases")).toHaveAttribute("aria-expanded", "true");
-    await expect(nav(page).getByRole("link", { name: "مرتجعات الشراء" })).toHaveClass(/bg-primary-soft/);
+    await expect(nav(page).getByRole("link", { name: "مرتجعات الشراء" })).toHaveAttribute("aria-current", "page");
   });
 });
 
@@ -206,7 +208,7 @@ test("دليل الاستخدام: the fixed last link, outside the groups and t
   await link.click();
   await expect(page).toHaveURL(/\/help$/);
   await expect(page.getByRole("heading", { level: 1, name: "دليل الاستخدام" })).toBeVisible();
-  await expect(link).toHaveClass(/bg-primary-soft/);
+  await expect(link).toHaveAttribute("aria-current", "page");
 });
 
 test.describe("tablet width (below lg: icons only)", () => {

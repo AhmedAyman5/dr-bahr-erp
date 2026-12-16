@@ -245,7 +245,21 @@ test.describe("mocked API", () => {
     // Same colors as its row / header row.
     const headerRowBg = await page.locator("main thead").evaluate((el) => getComputedStyle(el).backgroundColor);
     expect(await header.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe(headerRowBg);
-    expect(await cell.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
+    // The body cell is OPAQUE (the scrolled columns never show through) and has the row's visible background: the
+    // rows are transparent on the table's card, whose color is the theme's surface (prompt 102: not always white).
+    const cellBg = await cell.evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(cellBg).toMatch(/^rgb\(\d+, \d+, \d+\)$/);
+    const rowBg = await page
+      .locator("main table tbody tr")
+      .first()
+      .evaluate((el) => {
+        for (let node = el; node; node = node.parentElement) {
+          const color = getComputedStyle(node).backgroundColor;
+          if (color !== "rgba(0, 0, 0, 0)" && color !== "transparent") return color;
+        }
+        return null;
+      });
+    expect(cellBg).toBe(rowBg);
     // On hover the sticky cell follows the row's hover color.
     const row = page.locator("main table tbody tr").first();
     await row.locator("td").first().hover();

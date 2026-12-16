@@ -1,7 +1,7 @@
 // Week 5 permissions on the frontend: the Sidebar + the page guard (routes/pagePermissions.js), GET /auth/me on load,
 // 401 → login with "انتهت الجلسة", the Header's role name and "تغيير كلمة المرور". No backend: fake sessions
 // (setFakeSession mocks GET /auth/me) and EVERY other API call mocked (mockOtherApi: 404 unless a test says otherwise).
-import { test, expect, setFakeSession, getStoredToken, FAKE_USER, API_URL, WEEK4_PAGES, WEEK5_PAGES, WEEK6_PAGES } from "./helpers";
+import { test, expect, setFakeSession, getStoredToken, FAKE_USER, API_URL, WEEK4_PAGES, WEEK5_PAGES, WEEK6_PAGES, WEEK10_PAGES } from "./helpers";
 import { HELP_LINK_LABEL, NAV_LINKS, openAllSidebarGroups } from "./session-helpers";
 import { CORS, SALES_USER, VIEWER_USER, mockOtherApi, mockStatus } from "./permission-fixtures";
 
@@ -33,7 +33,10 @@ function recordApiRequests(page) {
   const requests = [];
   page.on("request", (req) => {
     const url = new URL(req.url());
-    if (url.origin === API_URL && url.pathname !== "/auth/me") requests.push(`${req.method()} ${url.pathname}`);
+    // The layout's own calls on every full load: GET /auth/me (the session) and GET /settings (the Sidebar's brand,
+    // Week 9). Anything else would come from the refused page.
+    const layoutCall = req.method() === "GET" && ["/auth/me", "/settings"].includes(url.pathname);
+    if (url.origin === API_URL && !layoutCall) requests.push(`${req.method()} ${url.pathname}`);
   });
   return requests;
 }
@@ -80,6 +83,8 @@ test("بياع: the Sidebar shows only the role's pages; other pages are refused
     "/vehicle-expenses",
     "/vehicle-expenses/new",
     "/customers/x1/statement",
+    // Week 10: no purchase-costs.view for بياع (the list, the form and «تقرير مصاريف الشراء»).
+    ...WEEK10_PAGES.map((item) => item.path),
   ]) {
     await expectRefused(page, path);
     await expect(nav.getByRole("link")).toHaveText(SALES_LINKS);

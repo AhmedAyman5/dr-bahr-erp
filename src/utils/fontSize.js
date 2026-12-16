@@ -1,4 +1,4 @@
-// Font size setting (حجم الخط) for the whole app — chosen in the Header (FontSizeMenu).
+// Font size setting (حجم الخط) for the whole app — chosen in the Header («المظهر», AppearanceMenu).
 //
 // How it works: it sets the ROOT font size on <html>. Every size in the app is in rem (Tailwind), so
 // text, spacing and controls all scale together. Never hard-code px for text or spacing (CLAUDE.md §8).

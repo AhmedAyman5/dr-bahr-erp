@@ -129,7 +129,20 @@ export async function mockOtherApi(page) {
   await mockGet(page, "/vehicles", []);
   // Week 10: a posted purchase invoice lists its purchase costs (GET /purchase-costs?purchaseInvoiceId=): none.
   await mockGet(page, "/purchase-costs", { items: [], meta: { page: 1, pageSize: 100, total: 0, totalPages: 0 } });
+  // «تقرير مصاريف الشراء» (purchase-costs.txt, GET /purchase-costs/summary): nothing in the period.
+  await mockGet(page, "/purchase-costs/summary", EMPTY_PURCHASE_COSTS_SUMMARY);
 }
+
+// GET /purchase-costs/summary with no POSTED purchase cost in the period (purchase-costs.txt: count 0, "0.00",
+// empty lists; stockCost / cogsCost are absent without cost.view, the page checks the session, not the keys).
+export const EMPTY_PURCHASE_COSTS_SUMMARY = {
+  count: 0,
+  totalAmount: "0.00",
+  stockCost: "0.00",
+  cogsCost: "0.00",
+  byType: [],
+  byInvoice: [],
+};
 
 // GET /dashboard with nothing sold (../backend/doc/week6/dashboard.txt): today's date, 30 chart points of "0.00".
 export function emptyDashboard(date = todayDay()) {

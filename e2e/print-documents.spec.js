@@ -362,6 +362,39 @@ test("a purchase invoice without cost.view prints no price column (the server hi
   await expect(sheet(page).locator("thead th")).toHaveText(["م", "الصنف", "الوحدة", "الكمية", "الخصم", "الضريبة %", "الإجمالي"]);
 });
 
+// Week 10 (prompt 101): a POSTED purchase invoice with a POSTED purchase cost of 150 → 2 more columns «نصيب المصاريف» /
+// «التكلفة الواصلة للقطعة» (a SERVICE line: empty) + the «مصاريف الشراء» box, never added to the server's net total.
+test("a purchase invoice with a landed cost prints its columns and the «مصاريف الشراء» box (cost.view)", async ({ page }) => {
+  const purchaseLine = (item, landedCost, landedUnitCost) => {
+    const { unitPrice, ...rest } = item;
+    return { ...rest, unitCost: unitPrice, landedCost, landedUnitCost };
+  };
+  const invoice = { ...salesInvoice("POSTED"), id: "pi1", code: "PI-2026-000009", supplierId: "s1",
+    supplier: { id: "s1", code: SUPPLIER.code, name: SUPPLIER.name }, purchaseReturns: [], landedCost: "150",
+    lines: [
+      purchaseLine(LINES[0], "90", "198"),
+      purchaseLine(LINES[1], "60", "42"),
+      { ...purchaseLine(LINES[2], "0", null), product: { ...LINES[2].product, itemType: "SERVICE" } },
+    ] };
+  await openMocked(page, "/purchase-invoices/pi1", async () => {
+    await mockDetailsLists(page);
+    await mockGet(page, "/settings", SETTINGS);
+    await mockGet(page, "/purchase-invoices/pi1", invoice);
+  });
+  await expect(page.getByRole("button", { name: "طباعة" })).toBeEnabled();
+  await page.emulateMedia({ media: "print" });
+  await expect(sheet(page).locator("thead th")).toHaveText([
+    "م", "الصنف", "الوحدة", "الكمية", "السعر", "الخصم", "الضريبة %", "الإجمالي", "نصيب المصاريف", "التكلفة الواصلة للقطعة",
+  ]);
+  const rows = sheet(page).locator("tbody tr");
+  await expect(rows.nth(0).locator("td").nth(8)).toHaveText("90.00");
+  await expect(rows.nth(0).locator("td").nth(9)).toHaveText("198.00");
+  await expect(rows.nth(2).locator("td").nth(9)).toHaveText("");
+  await expect(sheet(page)).toContainText("مصاريف الشراء");
+  await expect(sheet(page)).toContainText("150.00");
+  await expect(sheet(page)).toContainText("المصاريف دي اتدفعت لجهات تانية، مش للمورد");
+});
+
 test("a stock report in print media still shows the company logo (PrintHeader → CompanyPrintBlock)", async ({ page }) => {
   await openMocked(page, "/reports/stock?tab=reorder", async () => {
     await mockGet(page, "/settings", SETTINGS);

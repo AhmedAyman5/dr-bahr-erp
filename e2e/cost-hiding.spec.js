@@ -74,12 +74,15 @@ const SALES_INVOICE = {
       stockUnitCost: "60.5", lineCost: "605" },
   ],
 };
+// Week 10 (prompt 101): a POSTED purchase cost of 50 on the invoice → the header landedCost + each line's share and
+// landed unit cost (all three are cost keys: ABSENT without cost.view).
 const PURCHASE_INVOICE = {
   ...purchaseInvoice("POSTED"),
+  landedCost: "50",
   lines: [
     { id: "pil1", productId: "p1", product: LINE_PRODUCT, itemUnitId: "unit1", itemUnit: UNIT, unitFactor: "1", quantity: "10",
       baseQuantity: "10", unitCost: "100", discountPercent: null, discountValue: null, lineTotal: "1000", notes: null,
-      stockUnitCost: "100", batchNumber: null, expiryDate: null },
+      stockUnitCost: "100", batchNumber: null, expiryDate: null, landedCost: "50", landedUnitCost: "105" },
   ],
 };
 const MOVEMENT_FIELDS = { productId: "p1", product: LINE_PRODUCT, warehouseId: "w1", warehouse: { id: "w1", name: "مخزن العبور" } };
@@ -165,10 +168,12 @@ for (const [name, user] of [["عرض فقط", VIEWER_USER], ["admin", FAKE_USER]
     await expect(page.getByRole("cell", { name: new RegExp(PRODUCT.name) })).toBeVisible();
     await expect(page.getByRole("cell", { name: "1,000.00", exact: true })).toBeVisible();
     const costTexts = ["سعر شراء الوحدة", "تكلفة القطعة في المخزن"];
+    const landedTexts = ["نصيب المصاريف", "التكلفة الواصلة للقطعة", "المصاريف دي اتدفعت لجهات تانية، مش للمورد"];
     if (user === FAKE_USER) {
-      for (const text of costTexts) await expect(page.getByText(text).first(), text).toBeVisible();
+      for (const text of [...costTexts, ...landedTexts]) await expect(page.getByText(text).first(), text).toBeVisible();
+      await expect(page.getByRole("cell", { name: "105.00", exact: true })).toBeVisible();
     } else {
-      await expectNoCost(page, [...costTexts, "100.00"]);
+      await expectNoCost(page, [...costTexts, ...landedTexts, "100.00", "105.00"]);
     }
   });
 }

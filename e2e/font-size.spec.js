@@ -1,4 +1,4 @@
-// Font size setting (حجم الخط) in the Header — utils/fontSize.js + components/layout/FontSizeMenu.jsx.
+// Font size setting (حجم الخط) in the Header — utils/fontSize.js + the «المظهر» panel (components/layout/AppearanceMenu.jsx).
 // It sets the ROOT font size on <html> (14 / 16 / 18px with the browser's normal 16px default),
 // saved on the device in localStorage ("ui.fontSize"). No backend needed: fake session + mocked login.
 import {
@@ -26,18 +26,26 @@ function rootFontSize(page) {
 }
 
 function menuButton(page) {
-  return page.getByRole("banner").getByRole("button", { name: "حجم الخط" });
+  return page.getByRole("banner").getByRole("button", { name: "المظهر" });
 }
 
+function panel(page) {
+  return page.getByRole("dialog", { name: "المظهر" });
+}
+
+// The حجم الخط choices: a radio group inside the «المظهر» panel.
 function option(page, label) {
-  return page.getByRole("menuitemradio", { name: label });
+  return page.getByRole("radiogroup", { name: "حجم الخط" }).getByRole("radio", { name: label });
 }
 
-// Opens the menu with the mouse and picks an option.
+// Opens the panel with the mouse, picks a size (the panel stays open: another choice can be tried), closes it.
 async function chooseFontSize(page, label) {
   await menuButton(page).click();
   await option(page, label).click();
-  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(option(page, label)).toHaveAttribute("aria-checked", "true");
+  await expect(panel(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(panel(page)).toBeHidden();
 }
 
 // Records the root font size at the moment React puts the first element in #root,
@@ -53,7 +61,7 @@ async function recordFontSizeAtFirstRender(page) {
   });
 }
 
-test("default is متوسط (16px): nothing saved, the menu marks متوسط", async ({ page }) => {
+test("default is متوسط (16px): nothing saved, the panel marks متوسط", async ({ page }) => {
   await page.goto("/login");
   expect(await rootFontSize(page)).toBe("16px");
   expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBeNull();
@@ -65,9 +73,10 @@ test("default is متوسط (16px): nothing saved, the menu marks متوسط", a
   await expect(option(page, "متوسط")).toHaveAttribute("aria-checked", "true");
   await expect(option(page, "صغير")).toHaveAttribute("aria-checked", "false");
   await expect(option(page, "كبير")).toHaveAttribute("aria-checked", "false");
-  // The check icon is shown only on the current option.
-  await expect(option(page, "متوسط").locator("svg")).toBeVisible();
-  await expect(option(page, "كبير").locator("svg")).toBeHidden();
+  // Roving tabindex: only the current option is in the Tab order, and it has the focus when the panel opens.
+  await expect(option(page, "متوسط")).toHaveAttribute("tabindex", "0");
+  await expect(option(page, "كبير")).toHaveAttribute("tabindex", "-1");
+  await expect(option(page, "متوسط")).toBeFocused();
 });
 
 test("كبير sets 18px on <html>, is saved, and survives a reload and logout / login", async ({ page }) => {
@@ -150,76 +159,76 @@ test("the saved size also applies on the login page (before any login)", async (
   expect(await rootFontSize(page)).toBe("14px");
 });
 
-test("keyboard: open with Enter, move with the arrows, choose with Enter, close with Escape", async ({ page }) => {
+test("keyboard: open with Enter, the arrows move AND choose, Escape closes, Tab leaves", async ({ page }) => {
   await mockOtherApi(page); // "/" is the Dashboard: no real API call with the fake token
   await setFakeSession(page);
   await page.goto("/");
   const button = menuButton(page);
-  const menu = page.getByRole("menu", { name: "حجم الخط" });
 
-  await expect(button).toHaveAttribute("title", "حجم الخط");
-  await expect(button).toHaveAttribute("aria-haspopup", "menu");
+  await expect(button).toHaveAttribute("title", "المظهر");
+  await expect(button).toHaveAttribute("aria-haspopup", "dialog");
   await expect(button).toHaveAttribute("aria-expanded", "false");
 
-  // Enter opens the menu on the current option.
+  // Enter opens the panel on the current size.
   await button.focus();
   await page.keyboard.press("Enter");
-  await expect(menu).toBeVisible();
+  await expect(panel(page)).toBeVisible();
   await expect(button).toHaveAttribute("aria-expanded", "true");
   await expect(option(page, "متوسط")).toBeFocused();
 
-  // Arrows move (and wrap around), Home / End jump.
-  await page.keyboard.press("ArrowDown");
+  // A radio group: the arrows move and choose at once (RTL: ← = next), wrapping around; Home / End jump.
+  await page.keyboard.press("ArrowLeft");
   await expect(option(page, "كبير")).toBeFocused();
-  await page.keyboard.press("ArrowDown");
+  await expect(option(page, "كبير")).toHaveAttribute("aria-checked", "true");
+  expect(await rootFontSize(page)).toBe("18px");
+  await page.keyboard.press("ArrowLeft");
   await expect(option(page, "صغير")).toBeFocused();
-  await page.keyboard.press("ArrowUp");
+  expect(await rootFontSize(page)).toBe("14px");
+  await page.keyboard.press("ArrowRight");
   await expect(option(page, "كبير")).toBeFocused();
   await page.keyboard.press("Home");
   await expect(option(page, "صغير")).toBeFocused();
   await page.keyboard.press("End");
   await expect(option(page, "كبير")).toBeFocused();
-
-  // Enter chooses: menu closed, focus back on the button.
-  await page.keyboard.press("Enter");
-  await expect(menu).toBeHidden();
-  await expect(button).toBeFocused();
   expect(await rootFontSize(page)).toBe("18px");
+  expect(await page.evaluate((key) => localStorage.getItem(key), STORAGE_KEY)).toBe("large");
+  await expect(panel(page)).toBeVisible(); // a choice never closes the panel
 
-  // Escape closes without changing anything, focus back on the button.
-  await page.keyboard.press("Space");
-  await expect(option(page, "كبير")).toBeFocused();
-  await page.keyboard.press("ArrowDown");
+  // Escape closes, focus back on the button, the size stays.
   await page.keyboard.press("Escape");
-  await expect(menu).toBeHidden();
+  await expect(panel(page)).toBeHidden();
   await expect(button).toBeFocused();
   await expect(button).toHaveAttribute("aria-expanded", "false");
   expect(await rootFontSize(page)).toBe("18px");
 
-  // Tab leaves the menu and closes it.
-  await page.keyboard.press("Enter");
-  await expect(menu).toBeVisible();
+  // Space opens it again on the current size; Tab goes to the colors group (still inside), the next Tab leaves.
+  await page.keyboard.press("Space");
+  await expect(option(page, "كبير")).toBeFocused();
   await page.keyboard.press("Tab");
-  await expect(menu).toBeHidden();
+  await expect(page.getByRole("radiogroup", { name: "الألوان" }).getByRole("radio", { checked: true })).toBeFocused();
+  await expect(panel(page)).toBeVisible();
+  await page.keyboard.press("Tab");
+  await expect(panel(page)).toBeHidden();
+  expect(await rootFontSize(page)).toBe("18px");
 });
 
-test("a click outside closes the menu without changing the size", async ({ page }) => {
+test("a click outside closes the panel without changing the size", async ({ page }) => {
   await mockOtherApi(page); // "/" is the Dashboard: no real API call with the fake token
   await setFakeSession(page);
   await page.goto("/");
 
   await menuButton(page).click();
-  await expect(page.getByRole("menu")).toBeVisible();
-  // Outside = the far (left) edge of the page content: the open menu covers the page heading.
+  await expect(panel(page)).toBeVisible();
+  // Outside = the far (left) edge of the page content: the open panel covers the page heading.
   await page.locator("main").click({ position: { x: 10, y: 300 } });
-  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(panel(page)).toBeHidden();
   expect(await rootFontSize(page)).toBe("16px");
 
   // The button itself toggles it closed too.
   await menuButton(page).click();
-  await expect(page.getByRole("menu")).toBeVisible();
+  await expect(panel(page)).toBeVisible();
   await menuButton(page).click();
-  await expect(page.getByRole("menu")).toBeHidden();
+  await expect(panel(page)).toBeHidden();
 });
 
 test.describe("Week 4 / Week 5 / Week 6 pages at كبير, 1280×720 (real API)", () => {

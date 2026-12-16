@@ -666,13 +666,13 @@ test.describe("mocked API", () => {
     await expect(page.getByRole("columnheader").nth(5)).toHaveText("الرصيد");
     const owes = rowWith(page, "موظف عليه سلفة").getByRole("cell").nth(5);
     await expect(owes).toContainText("1,250.50");
-    await expect(owes.getByText("مدين", { exact: true })).toHaveClass(/bg-sky-600/);
+    await expect(owes.getByText("مدين", { exact: true })).toHaveClass(/bg-debit/);
     await expect(owes.getByText("عليه", { exact: true })).toBeVisible();
 
     const owed = rowWith(page, "موظف ليه فلوس").getByRole("cell").nth(5);
     await expect(owed).toContainText("75.25");
     await expect(owed).not.toContainText("-75.25");
-    await expect(owed.getByText("دائن", { exact: true })).toHaveClass(/bg-violet-600/);
+    await expect(owed.getByText("دائن", { exact: true })).toHaveClass(/bg-credit/);
     await expect(owed.getByText("له", { exact: true })).toBeVisible();
 
     const settled = rowWith(page, "موظف خالص").getByRole("cell").nth(5);

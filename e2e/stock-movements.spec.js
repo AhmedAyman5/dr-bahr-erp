@@ -513,6 +513,9 @@ test.describe("mocked API", () => {
       "إلغاء هالك",
       "صيانة",
       "إلغاء صيانة",
+      // Week 10: value-only movements (purchase costs).
+      "مصاريف شراء",
+      "إلغاء مصاريف شراء",
     ]);
   });
 
@@ -555,7 +558,7 @@ test.describe("mocked API", () => {
     }
   });
 
-  test("Week 8 types: هالك / صيانة red, their cancels green; SW / MO numbers are plain text until their pages exist", async ({
+  test("Week 8 types: هالك / صيانة red, their cancels green; SW / MO numbers link to their pages", async ({
     page,
   }) => {
     const doc = (type, sourceId, sourceCode) => ({ sourceType: type, sourceId, sourceCode });
@@ -573,7 +576,16 @@ test.describe("mocked API", () => {
     await expect(rows.nth(3).getByText("إلغاء صيانة", { exact: true })).toHaveClass(/bg-green-50/);
     await expect(rows.nth(0).getByRole("cell").nth(3)).toContainText("SW-2026-000001");
     await expect(rows.nth(2).getByRole("cell").nth(3)).toContainText("MO-2026-000001");
-    await expect(page.locator("main table:visible").getByRole("link", { name: /SW-|MO-/ })).toHaveCount(0);
+    // The scrap notes / maintenance orders pages exist (prompts 81 / 82): SourceDocumentLink opens them.
+    await expect(rows.nth(0).getByRole("cell").nth(3).getByRole("link", { name: "SW-2026-000001" })).toHaveAttribute(
+      "href",
+      "/scrap-notes/sw1",
+    );
+    await expect(rows.nth(2).getByRole("cell").nth(3).getByRole("link", { name: "MO-2026-000001" })).toHaveAttribute(
+      "href",
+      "/maintenance-orders/mo1",
+    );
+    await expect(page.locator("main table:visible").getByRole("link", { name: /SW-|MO-/ })).toHaveCount(4);
   });
 
   test('dates: "25/11/2026" sends the Cairo day boundaries; a movement at 01:30 Cairo shows on the 25th', async ({

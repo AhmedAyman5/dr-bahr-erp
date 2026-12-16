@@ -469,7 +469,7 @@ export function typedDate(day) {
 }
 
 // Opening balance table cell (customers / suppliers): the amount WITHOUT its sign (in dir=ltr),
-// then the solid "مدين" (sky-600) / "دائن" (violet-600) badge and the meaning line. Leave label out for a 0 balance
+// then the solid "مدين" (bg-debit, sky-700) / "دائن" (bg-credit, violet-600) badge and the meaning line. Leave label out for a 0 balance
 // (then the cell must contain the amount only, no badge).
 //   await expectBalanceCell(cell, "500.00", "مدين", "لنا عند المورد");
 //   await expectBalanceCell(cell, "0.00");
@@ -481,14 +481,15 @@ export async function expectBalanceCell(cell, amount, label, meaning) {
   }
   const badge = cell.getByText(label, { exact: true });
   await expect(badge).toBeVisible();
-  // Each side has its own color: مدين = sky, دائن = violet. Never red / green (a direction, not good or bad).
-  const color = label === "مدين" ? "sky" : "violet";
-  const otherColor = label === "مدين" ? "violet" : "sky";
+  // Each side has its own color token: مدين = bg-debit (sky), دائن = bg-credit (violet). Never red / green
+  // (a direction, not good or bad).
+  const color = label === "مدين" ? "debit" : "credit";
+  const otherColor = label === "مدين" ? "credit" : "debit";
   // Solid and bold so it is clearly visible.
-  for (const className of [`bg-${color}-600`, "text-white", "font-bold", "text-sm", "rounded-full"]) {
+  for (const className of [`bg-${color}`, "text-white", "font-bold", "text-sm", "rounded-full"]) {
     await expect(badge).toHaveClass(new RegExp(`(^|\\s)${className}(\\s|$)`));
   }
-  await expect(badge).not.toHaveClass(new RegExp(`${otherColor}|slate|red|green|border`));
+  await expect(badge).not.toHaveClass(new RegExp(`${otherColor}|slate|-red-|green|border`));
   // The amount is semibold and a bit bigger than the meaning line (text-xs).
   await expect(cell.locator("span[dir=ltr]")).toHaveClass(/(^|\s)font-semibold(\s|$)/);
   await expect(cell.locator("span[dir=ltr]")).toHaveClass(/(^|\s)text-sm(\s|$)/);
@@ -579,6 +580,7 @@ export const WEEK8_PAGES = [
 export const WEEK10_PAGES = [
   { path: "/purchase-costs", heading: "مصاريف الشراء" },
   { path: "/purchase-costs/new", heading: "مصاريف شراء جديدة" },
+  { path: "/reports/purchase-costs", heading: "تقرير مصاريف الشراء" },
 ];
 
 export async function getStoredToken(page) {

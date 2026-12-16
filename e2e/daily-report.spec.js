@@ -148,7 +148,7 @@ test("system administrator: today first, the cards / profit / cash / credit / do
   await expect(profit).toContainText("512.73");
   await expect(profit).toContainText("171.27");
   await expect(profit).toContainText("25.04%");
-  await expect(profit.locator(".text-green-700").filter({ hasText: "171.27" })).toBeVisible();
+  await expect(profit.locator(".text-green-800").filter({ hasText: "171.27" })).toBeVisible();
 
   // The cash card: the server's 4 numbers + 3 lines, the entry → the journal entries of its document.
   for (const text of ["9,900.00", "300.00", "1,289.00", "8,911.00"]) {

@@ -156,14 +156,14 @@ test.describe("mocked API", () => {
     const branchLabel = dialog.locator("label", { hasText: "الفرع" });
     const branchError = dialog.getByText("اختر فرع المستخدم (الدور ده مش بيشوف كل الفروع)");
     // The asterisk follows the chosen role.
-    await expect(branchLabel.locator(".text-red-600")).toHaveText("*");
+    await expect(branchLabel.locator(".text-red-700")).toHaveText("*");
     await dialog.getByRole("button", { name: "حفظ" }).click();
     await expect(branchError).toBeVisible();
     await expect(branchSelect).toHaveClass(/border-red-600/);
 
     // محاسب sees every branch: no asterisk, the error goes.
     await dialog.getByLabel("الدور").selectOption("role-accountant");
-    await expect(branchLabel.locator(".text-red-600")).toHaveCount(0);
+    await expect(branchLabel.locator(".text-red-700")).toHaveCount(0);
     await expect(branchError).toBeHidden();
 
     // بياع again + an employee: the branch follows the employee, no error.

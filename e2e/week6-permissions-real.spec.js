@@ -199,7 +199,9 @@ test.describe("with backend: the Week 6 screens of بياع, أمين مخزن, 
 
     // The accounting reports open; the backups screen does not (backup.manage).
     await nav.getByRole("link", { name: "أعمار الديون", exact: true }).click();
-    await expect(page.getByRole("heading", { level: 1, name: "أعمار الديون" })).toBeVisible();
+    // The page's h1 by CSS, not getByRole: the stock report just shown holds every row of the real database (hundreds),
+    // and a role query computes the accessible name of the whole DOM on each poll (> 1 s each), starving the page.
+    await expect(page.locator("main h1")).toHaveText("أعمار الديون");
     await page.goto("/backups");
     await expect(page.getByRole("heading", { name: NO_PAGE_PERMISSION })).toBeVisible();
   });

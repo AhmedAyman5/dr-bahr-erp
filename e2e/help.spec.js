@@ -368,6 +368,7 @@ test("دليل الاستخدام as the system administrator: the groups in the
     "تقرير المشتريات",
     "تقارير المخزن",
     "تقارير الهالك والصيانة",
+    "تقرير مصاريف الشراء",
     "أعمار الديون",
   ]);
   await expect(main.getByRole("region", { name: "البيانات الأساسية" }).getByRole("heading", { level: 3 })).toHaveText([
@@ -382,6 +383,7 @@ test("دليل الاستخدام as the system administrator: the groups in the
     "فواتير الشراء",
     "عروض أسعار الشراء",
     "مرتجعات الشراء",
+    "مصاريف الشراء",
   ]);
   await expect(main.getByRole("region", { name: "الخزنة" }).getByRole("heading", { level: 3 })).toHaveText([
     "سندات القبض والصرف",

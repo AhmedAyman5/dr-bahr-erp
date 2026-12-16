@@ -1368,7 +1368,9 @@ test.describe("mocked API", () => {
       await pickSearchOption(page, page.getByRole("combobox", { name: "الصنف — البند 1" }), "معجون", /معجون/);
       await page.getByLabel("الكمية — البند 1").fill("3");
       const deleteLine = page.getByRole("button", { name: "حذف البند رقم 1" });
-      await deleteLine.scrollIntoViewIfNeeded();
+      // Centered, not scrollIntoViewIfNeeded: that one stops with the button's edge ON the page's edge, and the icon
+      // button (30 px at متوسط, 33.75 at كبير) then sits a fraction of a pixel outside (scrollTop is whole pixels).
+      await deleteLine.evaluate((el) => el.scrollIntoView({ block: "center", inline: "center" }));
       await expect(deleteLine).toBeInViewport({ ratio: 1 });
       await expect(page.getByLabel("سعر الوحدة — البند 1")).toBeVisible();
     });

@@ -172,6 +172,9 @@ test.describe("with backend", () => {
     // SERVICE products have no stock: only STOCK ones are listed.
     await productSelect.selectOption({ label: productLabel(product) });
     await expect(page).toHaveURL(new RegExp(`/item-card\\?product=${product.id}$`));
+    // The URL changes at once, the page reads it a moment later (React Router 7 updates inside a transition): under a
+    // loaded CPU the next choice could still see "no product". Wait for the Select to show it, like a user would.
+    await expect(productSelect).toHaveValue(product.id);
     await expect(page.getByText(PICK_HINT)).toBeVisible();
 
     await inventorySelect.selectOption({ label: `${inventory.name} — ${branch.name}` });
