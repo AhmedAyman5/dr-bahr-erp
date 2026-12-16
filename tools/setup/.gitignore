@@ -1,0 +1,4 @@
+# Build inputs and outputs of the AXON setup (build-setup.ps1): never committed.
+staging/
+vendor/
+output/
