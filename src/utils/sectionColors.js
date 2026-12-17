@@ -6,8 +6,8 @@
 //    They are the same in every theme; only "home" follows the theme (its accent on dark, its primary on light).
 // 2) BADGE_COLORS: the gradients of components/ui/IconBadge (from → to, a white icon ≥ 3:1 on both ends), by a
 //    section id (the page's place: PageHeader, card titles, empty states) or a MEANING key (the Dashboard's KPIs,
-//    a confirm): sales emerald · purchases orange · cash gold · parties blue · stock teal · fleet copper · reports
-//    pink · accounting indigo · setup slate · admin cyan · profit gold · money blue · warning amber (warning content
+//    a confirm): sales emerald · purchases orange · cash gold · parties blue · stock teal · fleet copper · hr lime ·
+//    reports pink · accounting indigo · setup slate · admin cyan · profit gold · money blue · warning amber (warning content
 //    only) · danger red · success green · neutral slate · primary / home = the theme's primary.
 //
 // Usage:
@@ -25,6 +25,7 @@ export const SECTION_COLORS = {
   parties: { light: "#60A5FA", solid: "#2563EB" }, // blue
   stock: { light: "#2DD4BF", solid: "#0F766E" }, // teal
   fleet: { light: "#E0A47A", solid: "#A0522D" }, // copper
+  hr: { light: "#A3E635", solid: "#65A30D" }, // lime (Week 11: الموارد البشرية)
   reports: { light: "#F472B6", solid: "#DB2777" }, // pink
   accounting: { light: "#A5B4FC", solid: "#4F46E5" }, // indigo
   setup: { light: "#CBD5E1", solid: "#475569" }, // slate
@@ -46,6 +47,7 @@ export const BADGE_COLORS = {
   parties: BLUE,
   stock: { from: "#0D9488", to: "#0F766E" }, // teal
   fleet: { from: "#B8693A", to: "#8B4513" }, // copper
+  hr: { from: "#65A30D", to: "#4D7C0F" }, // lime (white 3.1:1 on from, 5:1 on to)
   reports: { from: "#EC4899", to: "#BE185D" }, // pink
   accounting: { from: "#6366F1", to: "#4338CA" }, // indigo
   setup: SLATE,

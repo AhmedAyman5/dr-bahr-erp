@@ -4,7 +4,8 @@
 import api from "../../services/api";
 
 // GET /settings → { id: "company", companyName, companyNameEn, logo, phone, email, address, taxNumber,
-// commercialRecord, defaultTaxPercent ("14"), invoiceFooter, etaActivityCode, updatedAt, updatedBy }.
+// commercialRecord, defaultTaxPercent ("14"), invoiceFooter, etaActivityCode, updatedAt, updatedBy } + Week 11
+// payrollDayDivisor (30, a number), workHoursPerDay ("8"), overtimeMultiplier ("1.5").
 // A fresh request (not the cache): this screen shows what is saved now.
 export async function getSettings() {
   const response = await api.get("/settings");
@@ -19,12 +20,13 @@ export async function getLastSettingsChange() {
 }
 
 // The PATCH body: ONLY the changed fields (settingsForm.js getChangedFields). An emptied optional text → null
-// (null clears it); companyName is trimmed and never null (the form requires it); defaultTaxPercent is a number;
-// logo = the data URL, or null to remove it.
+// (null clears it); companyName is trimmed and never null (the form requires it); defaultTaxPercent and the 3 payroll
+// settings are numbers (never null: 400); logo = the data URL, or null to remove it.
+const NUMBER_FIELDS = ["defaultTaxPercent", "payrollDayDivisor", "workHoursPerDay", "overtimeMultiplier"];
 function toSettingsBody(form, changedFields) {
   const body = {};
   for (const field of changedFields) {
-    if (field === "defaultTaxPercent") body.defaultTaxPercent = Number(form.defaultTaxPercent);
+    if (NUMBER_FIELDS.includes(field)) body[field] = Number(String(form[field]).trim());
     else if (field === "logo") body.logo = form.logo || null;
     else if (field === "companyName") body.companyName = form.companyName.trim();
     else body[field] = form[field].trim() || null;

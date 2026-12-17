@@ -50,6 +50,12 @@ export const AUDIT_ENTITY_TYPES = [
   { value: "MaintenanceOrder", label: "أمر صيانة" },
   // Week 10 (purchase-costs.txt "Audit").
   { value: "PurchaseCost", label: "مصاريف شراء" },
+  // Week 11 (FRONTEND_WEEK11_READ_FIRST 0.5): attendance, a bonus / penalty, an advance, a payroll. A salary change is
+  // an UPDATE of "Employee"; without payroll.view its numbers come as "***" (0.8: shown as they are).
+  { value: "Attendance", label: "حضور" },
+  { value: "EmployeeAdjustment", label: "مكافأة / جزاء" },
+  { value: "EmployeeAdvance", label: "سلفة موظف" },
+  { value: "Payroll", label: "مسير رواتب" },
   { value: "CompanySetting", label: "إعدادات الشركة" },
 ];
 

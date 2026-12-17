@@ -59,6 +59,13 @@ export function formatDay(value) {
   return formatDate(`${value.slice(0, 10)}T00:00:00`);
 }
 
+// A MONTH from the API / a form ("2026-11", Week 11) → "نوفمبر 2026" (the 1st of that month at local midnight, so it
+// never shifts).  empty / invalid → "-"
+export function formatMonth(month) {
+  if (!month || !/^\d{4}-\d{2}$/.test(month)) return "-";
+  return new Date(`${month}-01T00:00:00`).toLocaleDateString(LOCALE, { year: "numeric", month: "long" });
+}
+
 // formatDateTime("2026-11-21T13:05:00.000Z") → date + time in local time, e.g. "21 نوفمبر 2026 في 3:05 م"
 // empty / invalid → "-"
 export function formatDateTime(value) {

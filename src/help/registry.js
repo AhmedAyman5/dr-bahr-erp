@@ -114,6 +114,14 @@ export const HELP_PAGES = [
   { id: "fleet-reports", group: "fleet", paths: ["/reports/fleet"] },
   // An employee's statement: its own entry (not party-statements: another permission, another meaning of the sides).
   { id: "employee-statement", group: "fleet", paths: ["/employees/:id/statement"] },
+  // الموارد البشرية (Week 11), in the Sidebar's order.
+  { id: "attendance", group: "hr", paths: ["/attendance"] },
+  { id: "employee-adjustments", group: "hr", paths: ["/employee-adjustments"] },
+  {
+    id: "employee-advances",
+    group: "hr",
+    paths: ["/employee-advances", "/employee-advances/new", "/employee-advances/:id", "/employee-advances/:id/edit"],
+  },
   // التقارير, in the Sidebar's order (أعمار الديون needs reports.accounts, but it sits in this Sidebar group).
   { id: "daily-report", group: "reports", paths: ["/reports/daily"] },
   { id: "sales-report", group: "reports", paths: ["/reports/sales"] },
@@ -163,6 +171,7 @@ const GROUP_LOADERS = {
   parties: () => import("./content/parties.js"),
   stock: () => import("./content/stock.js"),
   fleet: () => import("./content/fleet.js"),
+  hr: () => import("./content/hr.js"),
   reports: () => import("./content/reports.js"),
   accounting: () => import("./content/accounting.js"),
   setup: () => import("./content/setup.js"),

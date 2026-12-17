@@ -1,6 +1,6 @@
 // Which permission each page needs (Week 5). The ONE place used by the Sidebar (which links to show) and by
 // PermissionRoute (open the page, or "ليس لديك صلاحية"). Keys: ../backend/doc/week5/permissions.txt (the GET
-// a page loads first): 96 keys since Week 10 (../backend/doc/week10/week10flow.txt §3.4; never counted here).
+// a page loads first): 102 keys since Week 11 (../backend/doc/week11/week11flow.txt §3.4; never counted here).
 //
 // A new page = a new route in AppRoutes.jsx + its rule here. A page missing from the table is REFUSED.
 //
@@ -100,6 +100,14 @@ const PAGE_RULES = [
   ["/maintenance-orders/new", "maintenance.create"],
   ["/maintenance-orders/:id/edit", "maintenance.create"],
   ["/reports/fleet", "reports.fleet"],
+  // الموارد البشرية (Week 11, hr.txt): attendance + bonuses / penalties read with attendance.view (recording them =
+  // attendance.manage, buttons); the advances (EA) are a document whose keys are "payroll.*": list + "/:id" view,
+  // "/new" + "/:id/edit" create (post / cancel: buttons on the details page). The EA source links follow these rules.
+  ["/attendance", "attendance.view"],
+  ["/employee-adjustments", "attendance.view"],
+  ["/employee-advances", "payroll.view"],
+  ["/employee-advances/new", "payroll.create"],
+  ["/employee-advances/:id/edit", "payroll.create"],
   // الإدارة
   ["/audit-logs", "audit.view"],
   ["/settings", "settings.manage"],

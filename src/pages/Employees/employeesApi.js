@@ -51,3 +51,20 @@ export async function updateEmployee(id, form) {
 export async function deleteEmployee(id) {
   await api.delete(`/employees/${id}`);
 }
+
+// ---- Week 11: the salary data (بيانات المرتب, hr.txt A) ----
+// Confidential: on its OWN endpoint (payroll.view / payroll.create), never in the employee's answers or PATCH body.
+
+// GET /employees/:id/salary → { employee: { id, code, fullName }, basicSalary: "3000.00", allowance: "300.00",
+// insuranceDeduction: "250.00" } ("0.00" three times for a new employee). Another branch's (scoped user) = 404.
+export async function getEmployeeSalary(id) {
+  const response = await api.get(`/employees/${id}/salary`);
+  return response.data.data;
+}
+
+// PATCH /employees/:id/salary with ONLY the changed numbers ({ basicSalary: 3000 }: each ≥ 0, 2 decimals, never null).
+// Returns the same shape as GET.
+export async function updateEmployeeSalary(id, changes) {
+  const response = await api.patch(`/employees/${id}/salary`, changes);
+  return response.data.data;
+}

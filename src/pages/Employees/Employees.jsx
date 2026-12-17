@@ -4,8 +4,10 @@
 // Week 5: add / edit / delete need employees.manage (محاسب has employees.view only: the list + السجل).
 // SMALL_EDITS_AFTER_WEEK7 edit 2: GET /employees has each one's "balance" (1107, the server's string): the last
 // column «الرصيد» (BalanceCell: مدين «عليه» / دائن «له», 0.00 without a badge), like the customers / suppliers lists.
+// Week 11: the row action «بيانات المرتب» (payroll.view) opens components/EmployeeSalaryModal: the salary has its own
+// endpoint and permission (the محاسب role has the payroll keys, not employees.manage, so it is not a part of تعديل).
 import { useState } from "react";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Banknote, Pencil, Plus, Trash2 } from "lucide-react";
 import AuditLogButton from "../../components/documents/AuditLogButton";
 import BalanceCell from "../../components/ui/BalanceCell";
 import PageHeader from "../../components/layout/PageHeader";
@@ -24,32 +26,12 @@ import useAutoHideMessage from "../../hooks/useAutoHideMessage";
 import useLoadData from "../../hooks/useLoadData";
 import useSessionUser from "../../hooks/useSessionUser";
 import { canOpenPage } from "../../routes/pagePermissions";
-import { getErrorMessage } from "../../utils/errors";
 import { formatDay } from "../../utils/format";
 import { hasPermission } from "../../utils/permissions";
 import { deleteEmployee, getBranches, getEmployees } from "./employeesApi";
+import { getDeleteErrorMessage, matchesSearch } from "./employeeRules";
 import EmployeeFormModal from "./components/EmployeeFormModal";
-
-// Case-insensitive search in code, name, national ID and job title.
-function matchesSearch(employee, search) {
-  const text = search.trim().toLowerCase();
-  if (!text) return true;
-  return [employee.code, employee.fullName, employee.nationalId, employee.jobTitle].some((value) =>
-    (value || "").toLowerCase().includes(text),
-  );
-}
-
-// DELETE 400 BAD_REQUEST field "id" (Week 7) has two meanings: the driver of a vehicle (0.6) or a balance on 1107
-// that is not 0 (0.10). Reading `message` is allowed here only (CLAUDE.md §3 rule 9, stable texts):
-// "Employee is the driver of vehicle VEH-… (plate)" / "Employee balance is 50.00: settle it before deleting".
-function getDeleteErrorMessage(err) {
-  const { code, field, message } = err.response?.data || {};
-  if (code !== "BAD_REQUEST" || field !== "id") return getErrorMessage(err);
-  const text = String(message);
-  if (text.includes("driver of vehicle")) return "الموظف ده سواق عربية: غيّر سواق العربية الأول";
-  if (text.includes("Employee balance")) return "الموظف عليه (أو ليه) رصيد: لازم يتسوّى قبل المسح";
-  return getErrorMessage(err);
-}
+import EmployeeSalaryModal from "./components/EmployeeSalaryModal";
 
 // The employees and the branches (for their names, the filter and the form), loaded together.
 async function loadPageData() {
@@ -65,7 +47,8 @@ function Employees() {
   const branches = data?.branches ?? [];
   const user = useSessionUser();
   const canManage = hasPermission(user, "employees.manage");
-  const hasRowActions = canManage || canOpenPage(user, "/audit-logs");
+  const canSeeSalary = hasPermission(user, "payroll.view");
+  const hasRowActions = canManage || canSeeSalary || canOpenPage(user, "/audit-logs");
   const [search, setSearch] = useState("");
   const [branchFilter, setBranchFilter] = useState(""); // "" = all branches
 
@@ -76,6 +59,9 @@ function Employees() {
   // Add / edit form: employeeToEdit = null → add mode
   const [formOpen, setFormOpen] = useState(false);
   const [employeeToEdit, setEmployeeToEdit] = useState(null);
+
+  // Week 11: «بيانات المرتب» (null = closed)
+  const [salaryEmployee, setSalaryEmployee] = useState(null);
 
   // Delete
   const [employeeToDelete, setEmployeeToDelete] = useState(null);
@@ -165,7 +151,7 @@ function Employees() {
     );
   }
 
-  // تعديل · السجل · حذف
+  // تعديل · بيانات المرتب · السجل · حذف
   function renderRowActions(employee) {
     return (
       <>
@@ -178,6 +164,17 @@ function Employees() {
             onClick={() => openEdit(employee)}
           >
             <Pencil size={16} />
+          </Button>
+        )}
+        {canSeeSalary && (
+          <Button
+            variant="ghost"
+            size="icon"
+            title="بيانات المرتب"
+            aria-label={`بيانات مرتب ${employee.fullName}`}
+            onClick={() => setSalaryEmployee(employee)}
+          >
+            <Banknote size={16} />
           </Button>
         )}
         <AuditLogButton entityType="Employee" record={employee} icon label={`السجل — ${employee.fullName}`} />
@@ -272,6 +269,17 @@ function Employees() {
           defaultBranchId={branchFilter}
           onClose={closeForm}
           onSaved={handleSaved}
+        />
+      )}
+
+      {salaryEmployee && (
+        <EmployeeSalaryModal
+          employee={salaryEmployee}
+          onClose={() => setSalaryEmployee(null)}
+          onSaved={(message) => {
+            setSalaryEmployee(null);
+            showSuccess(message);
+          }}
         />
       )}
 

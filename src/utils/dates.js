@@ -63,6 +63,20 @@ export function addDaysToDay(day, count) {
   return `${next.getUTCFullYear()}-${pad(next.getUTCMonth() + 1)}-${pad(next.getUTCDate())}`;
 }
 
+// ─── Months ("YYYY-MM", Week 11: a bonus / penalty, an advance's first deduction, a payroll) ──────────────
+
+// This month in the browser's time zone: "2026-12".
+export function currentMonth() {
+  return todayDay().slice(0, 7);
+}
+
+// addMonths("2026-11", 2) → "2027-01" · ("2026-01", -1) → "2025-12". Plain number math (no Date, no time zone).
+export function addMonths(month, count) {
+  const total = Number(month.slice(0, 4)) * 12 + Number(month.slice(5, 7)) - 1 + count;
+  const year = Math.floor(total / 12);
+  return `${year}-${String((total % 12) + 1).padStart(2, "0")}`;
+}
+
 // ─── DD/MM/YYYY text (DateInput) ─────────────────────────────────────────────────────────────────────────
 
 // Years accepted by DateInput: catches typos like 0202 or 20266.

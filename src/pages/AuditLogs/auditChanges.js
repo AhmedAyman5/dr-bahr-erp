@@ -13,6 +13,8 @@
 import { FIELD_AR } from "../../utils/errorTexts";
 import { formatCount, formatDateTime, formatDay, formatFileSize } from "../../utils/format";
 import {
+  ADJUSTMENT_TYPES,
+  ATTENDANCE_STATUSES,
   DOCUMENT_STATUSES,
   ITEM_TYPES,
   PAYMENT_TYPES,
@@ -25,7 +27,8 @@ export const EMPTY_VALUE = "—";
 
 // Enum fields shown with their Arabic label (the value itself when unknown).
 const ENUM_FIELDS = {
-  status: [...QUOTATION_STATUSES, ...DOCUMENT_STATUSES],
+  status: [...QUOTATION_STATUSES, ...DOCUMENT_STATUSES, ...ATTENDANCE_STATUSES], // Week 11: an attendance record
+  type: ADJUSTMENT_TYPES, // Week 11: a bonus / penalty (any other type value is shown as it is)
   paymentType: PAYMENT_TYPES,
   itemType: ITEM_TYPES,
   condition: RETURN_CONDITIONS, // Week 8: a sales return's «حالة البضاعة»

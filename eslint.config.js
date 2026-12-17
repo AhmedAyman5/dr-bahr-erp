@@ -5,7 +5,8 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // tools/setup/staging = the Windows setup's build output (git-ignored, has the backend's compiled code).
+  globalIgnores(['dist', 'tools/setup/staging']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [

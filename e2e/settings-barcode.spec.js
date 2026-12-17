@@ -24,6 +24,10 @@ const SETTINGS = {
   defaultTaxPercent: "14",
   invoiceFooter: null,
   etaActivityCode: null,
+  // Week 11 (0.2): the payroll settings, as GET /settings sends them.
+  payrollDayDivisor: 30,
+  workHoursPerDay: "8",
+  overtimeMultiplier: "1.5",
   updatedAt: "2026-12-06T03:45:26.710Z",
   updatedBy: "u1",
 };

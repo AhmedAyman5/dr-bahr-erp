@@ -171,6 +171,27 @@ export const FIELD_AR = {
   technicianId: "الفني",
   chargeInvoiceId: "فاتورة الأجرة",
   result: "النتيجة",
+  // Week 11 (hr.txt, payroll.txt): the salary data, the payroll settings, attendance, bonuses / penalties, advances
+  // and the money of a payroll (an audit line's changes; "***" without payroll.view is shown as it is).
+  basicSalary: "المرتب الأساسي",
+  allowance: "البدل الثابت",
+  insuranceDeduction: "التأمينات",
+  payrollDayDivisor: "عدد أيام الشهر في حساب المرتب",
+  workHoursPerDay: "ساعات العمل في اليوم",
+  overtimeMultiplier: "معامل الساعة الإضافية",
+  records: "الموظفين",
+  lateMinutes: "دقايق التأخير",
+  overtimeMinutes: "دقايق الإضافي",
+  month: "الشهر",
+  advanceDate: "تاريخ السلفة",
+  installmentAmount: "القسط الشهري",
+  startMonth: "أول شهر خصم",
+  payDate: "تاريخ الصرف",
+  employeesCount: "عدد الموظفين",
+  earnedTotal: "المستحق",
+  insuranceTotal: "التأمينات",
+  advanceTotal: "السلف",
+  netTotal: "الصافي",
 };
 
 // Week 8: the damaged-goods warehouse (مخزن التالف). BAD_REQUEST + warehouseId means "a warehouse of another branch"

@@ -101,6 +101,12 @@ const VehicleExpenseForm = lazy(() => import("../pages/VehicleExpenses/VehicleEx
 const VehicleDays = lazy(() => import("../pages/VehicleDays/VehicleDays"));
 const VehicleDayDetails = lazy(() => import("../pages/VehicleDays/VehicleDayDetails"));
 const FleetReports = lazy(() => import("../pages/FleetReports/FleetReports"));
+// Week 11: الموارد البشرية (attendance, bonuses / penalties, advances).
+const Attendance = lazy(() => import("../pages/Attendance/Attendance"));
+const EmployeeAdjustments = lazy(() => import("../pages/EmployeeAdjustments/EmployeeAdjustments"));
+const EmployeeAdvances = lazy(() => import("../pages/EmployeeAdvances/EmployeeAdvances"));
+const EmployeeAdvanceDetails = lazy(() => import("../pages/EmployeeAdvances/EmployeeAdvanceDetails"));
+const EmployeeAdvanceForm = lazy(() => import("../pages/EmployeeAdvances/EmployeeAdvanceForm"));
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -230,6 +236,13 @@ const router = createBrowserRouter(
           <Route path="vehicle-days" element={<VehicleDays />} />
           <Route path="vehicle-days/:id" element={<VehicleDayDetails />} />
           <Route path="reports/fleet" element={<FleetReports />} />
+          {/* Week 11 HR: attendance (2 tabs) + bonuses / penalties (list + modal) + advances (a document). */}
+          <Route path="attendance" element={<Attendance />} />
+          <Route path="employee-adjustments" element={<EmployeeAdjustments />} />
+          <Route path="employee-advances" element={<EmployeeAdvances />} />
+          <Route path="employee-advances/new" element={<EmployeeAdvanceForm key="new" />} />
+          <Route path="employee-advances/:id" element={<EmployeeAdvanceDetails />} />
+          <Route path="employee-advances/:id/edit" element={<EmployeeAdvanceForm key="edit" />} />
           <Route path="customers" element={<Customers />} />
           <Route path="customers/:id/statement" element={<Statement key="customer" kind="customer" />} />
           <Route path="suppliers" element={<Suppliers />} />

@@ -193,6 +193,10 @@ export const JOURNAL_SOURCES = [
   { value: "MO", label: "أمر صيانة" },
   // Week 10 (FRONTEND_WEEK10_READ_FIRST 0.2 / 0.8): a purchase cost (also the integrity check's document type LC).
   { value: "LC", label: "مصاريف شراء" },
+  // Week 11 (FRONTEND_WEEK11_READ_FIRST 0.6): an employee's advance (1107 / the cash box) and a payroll (5208 / 2103 /
+  // 1107 / the cash box; its page comes with Prompt 111).
+  { value: "EA", label: "سلفة موظف" },
+  { value: "PY", label: "مسير رواتب" },
   { value: "MANUAL", label: "قيد يدوي" },
   { value: "OPENING_STOCK", label: "رصيد افتتاحي لصنف" },
   { value: "STOCK_ADJUSTMENT", label: "تسوية مخزون يدوية" },
@@ -301,4 +305,19 @@ export const VOUCHER_PARTY_TYPES = [
   { value: "SUPPLIER", label: "مورد" },
   { value: "EMPLOYEE", label: "موظف" },
   { value: "ACCOUNT", label: "حساب آخر" },
+];
+
+// Week 11 (hr.txt B, week11flow §3.2): an attendance record's status (الحالة). Only the EXCEPTIONS are saved: a day
+// without a record = a normal present day. The minutes (late / overtime) are allowed on PRESENT only.
+export const ATTENDANCE_STATUSES = [
+  { value: "PRESENT", label: "حاضر" },
+  { value: "ABSENT", label: "غياب" },
+  { value: "PAID_LEAVE", label: "إجازة مدفوعة" },
+  { value: "UNPAID_LEAVE", label: "إجازة من غير مرتب" },
+];
+
+// Week 11 (hr.txt C): a bonus / penalty (مكافأة / جزاء) on an employee and a month: an amount OR a number of days.
+export const ADJUSTMENT_TYPES = [
+  { value: "BONUS", label: "مكافأة" },
+  { value: "PENALTY", label: "جزاء" },
 ];

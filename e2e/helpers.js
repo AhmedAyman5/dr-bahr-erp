@@ -17,18 +17,20 @@ import path from "node:path";
 const TOKEN_KEY = "drbahr_token";
 const USER_KEY = "drbahr_user";
 
-// Every permission key since Week 10 (96, sorted A-Z like the server: ../backend/doc/week5/permissions.txt; Week 7 =
+// Every permission key since Week 11 (102, sorted A-Z like the server: ../backend/doc/week5/permissions.txt; Week 7 =
 // the 11 fleet keys, Week 8 = the 13 cash-transfers / maintenance / scrap-notes / reports.service keys,
-// ../backend/doc/week8/week8flow.txt §3.4; Week 10 = the 4 purchase-costs keys, FRONTEND_WEEK10_READ_FIRST 0.1).
+// ../backend/doc/week8/week8flow.txt §3.4; Week 10 = the 4 purchase-costs keys, FRONTEND_WEEK10_READ_FIRST 0.1;
+// Week 11 = the 6 HR keys attendance.* / payroll.*, FRONTEND_WEEK11_READ_FIRST 0.1).
 // Never counted in src/: GET /permissions is the source there.
 export const ALL_PERMISSIONS = [
-  "accounts.manage", "accounts.view", "audit.view", "backup.manage", "branches.all", "branches.manage",
+  "accounts.manage", "accounts.view", "attendance.manage", "attendance.view", "audit.view", "backup.manage", "branches.all", "branches.manage",
   "cash-transfers.cancel", "cash-transfers.create", "cash-transfers.post", "cash-transfers.view",
   "cost.view", "currencies.manage", "customers.manage", "customers.view", "dashboard.view",
   "employees.manage", "employees.view", "import.run", "journal-entries.cancel",
   "journal-entries.create", "journal-entries.post", "journal-entries.view", "maintenance.cancel", "maintenance.create",
   "maintenance.deliver", "maintenance.view", "payment-vouchers.cancel",
-  "payment-vouchers.create", "payment-vouchers.post", "payment-vouchers.view", "products.manage",
+  "payment-vouchers.create", "payment-vouchers.post", "payment-vouchers.view",
+  "payroll.cancel", "payroll.create", "payroll.post", "payroll.view", "products.manage",
   "products.view", "purchase-costs.cancel", "purchase-costs.create", "purchase-costs.post", "purchase-costs.view",
   "purchase-invoices.cancel", "purchase-invoices.create", "purchase-invoices.post",
   "purchase-invoices.view", "purchase-quotations.create", "purchase-quotations.view",
@@ -216,6 +218,10 @@ export const FAKE_SETTINGS = {
   defaultTaxPercent: "0",
   invoiceFooter: null,
   etaActivityCode: null,
+  // Week 11 (0.2): the payroll settings, as GET /settings sends them.
+  payrollDayDivisor: 30,
+  workHoursPerDay: "8",
+  overtimeMultiplier: "1.5",
   updatedAt: "2026-12-01T10:00:00.000Z",
   updatedBy: null,
 };
@@ -581,6 +587,15 @@ export const WEEK10_PAGES = [
   { path: "/purchase-costs", heading: "مصاريف الشراء" },
   { path: "/purchase-costs/new", heading: "مصاريف شراء جديدة" },
   { path: "/reports/purchase-costs", heading: "تقرير مصاريف الشراء" },
+];
+
+// Every Week 11 screen (HR: attendance, bonuses / penalties, advances) with its page heading, for the same
+// cross-page specs (not wired into their loops yet: the Week 11 end-of-week test does it). Read only.
+export const WEEK11_PAGES = [
+  { path: "/attendance", heading: "الحضور والانصراف" },
+  { path: "/employee-adjustments", heading: "المكافآت والجزاءات" },
+  { path: "/employee-advances", heading: "سلف الموظفين" },
+  { path: "/employee-advances/new", heading: "سلفة جديدة" },
 ];
 
 export async function getStoredToken(page) {

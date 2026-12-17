@@ -11,13 +11,16 @@
 import {
   ArrowLeftRight,
   ArrowRightLeft,
+  Award,
   BanknoteArrowDown,
   BanknoteArrowUp,
   BookOpenText,
   BookOpen,
   Boxes,
+  BriefcaseBusiness,
   Building2,
   Calculator,
+  CalendarCheck,
   CalendarDays,
   ChartColumn,
   ChartPie,
@@ -33,6 +36,7 @@ import {
   Forklift,
   Fuel,
   Gauge,
+  HandCoins,
   History,
   Hourglass,
   House,
@@ -152,6 +156,17 @@ export const NAV_GROUPS = [
         icon: Gauge,
         keywords: "تقرير عربية تكلفة تنبيهات سواقين مديونية",
       },
+    ],
+  },
+  // Week 11: the employees' month (attendance, bonuses / penalties, advances; Prompt 111 adds مسير الرواتب).
+  {
+    id: "hr",
+    title: "الموارد البشرية",
+    icon: BriefcaseBusiness,
+    items: [
+      { label: "الحضور والانصراف", path: "/attendance", icon: CalendarCheck, keywords: "حضور غياب تأخير إضافي إجازة" },
+      { label: "المكافآت والجزاءات", path: "/employee-adjustments", icon: Award, keywords: "مكافأة جزاء خصم" },
+      { label: "سلف الموظفين", path: "/employee-advances", icon: HandCoins, keywords: "سلفة قسط موظف" },
     ],
   },
   {

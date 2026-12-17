@@ -1,4 +1,5 @@
-// The company settings form (a full page, not a modal): بيانات الشركة · الشعار · الضرائب والفواتير + a sticky حفظ bar.
+// The company settings form (a full page, not a modal): بيانات الشركة · الشعار · الضرائب والفواتير · إعدادات الرواتب
+// (Week 11) + a sticky حفظ bar.
 // Rendered by CompanySettings once GET /settings answered, so the form starts from the saved row.
 // حفظ sends ONLY the changed fields (an emptied optional field → null); after a save the saved row is the new
 // starting point (no unsaved changes), the shared cache (services/companySettings) is updated and "آخر تعديل" follows.
@@ -26,6 +27,12 @@ const CHECK_FIELDS = "راجع الحقول المحددة باللون الأح
 const GRID = "grid grid-cols-1 gap-4 sm:grid-cols-2";
 // Week 9 (FRONTEND_WEEK9_READ_FIRST 0.4): the default rate of a NEW product (the server never reads it).
 const TAX_HINT = "بتتحط تلقائي في الصنف الجديد، وكل صنف له نسبته";
+// Week 11 (FRONTEND_WEEK11_READ_FIRST 0.2): the 3 numbers of the payroll formula, with what each one does.
+const PAYROLL_INPUTS = [
+  { name: "payrollDayDivisor", label: "عدد أيام الشهر في حساب المرتب", hint: "أجر اليوم = (الأساسي + البدل) ÷ العدد ده، حتى لو الشهر 31 يوم" },
+  { name: "workHoursPerDay", label: "ساعات العمل في اليوم", hint: "أجر الساعة = أجر اليوم ÷ العدد ده" },
+  { name: "overtimeMultiplier", label: "معامل الساعة الإضافية", hint: "الساعة الإضافية = أجر الساعة × المعامل ده" },
+];
 
 function SettingsEditor({ settings: loadedSettings, lastChangedBy = "", savedBy = "" }) {
   const [settings, setSettings] = useState(loadedSettings); // the saved row
@@ -160,6 +167,18 @@ function SettingsEditor({ settings: loadedSettings, lastChangedBy = "", savedBy 
             </p>
           </div>
         </div>
+      </SectionCard>
+
+      <SectionCard title="إعدادات الرواتب">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {PAYROLL_INPUTS.map((input) => (
+            <div key={input.name}>
+              <Input label={input.label} required dir="ltr" inputMode="decimal" {...fieldProps(input.name)} />
+              {!errors[input.name] && <p className="mt-1 text-xs text-slate-500">{input.hint}</p>}
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-xs text-slate-500">مسير الرواتب اللي اتعمل قبل التغيير مش بيتغيّر لوحده: لازم يتحسب تاني.</p>
       </SectionCard>
 
       {/* The sticky save bar of the full-page forms (FormSaveBar's look, without its branch check / إلغاء). */}

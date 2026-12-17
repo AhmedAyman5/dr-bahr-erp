@@ -123,6 +123,8 @@ function FleetDriversTab({ lists, filters, defaults, onChange, noBranch, onFilte
 
   return (
     <div>
+      {/* Week 11 (0.9): an employee's advance (EA) is on 1107 too, so one who drives nothing can be a row. */}
+      <p className="mb-3 text-sm text-slate-500 print:hidden">الرصيد فيه سلف الموظفين كمان</p>
       <FiltersCard filtersSet={filtersSet} onClear={clearFilters} loading={report.loading}>
         <DateInput label="في تاريخ" required value={inputDay} onChange={changeDay} />
         <ReportScopeFilters
