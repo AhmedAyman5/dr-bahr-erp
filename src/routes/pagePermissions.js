@@ -108,6 +108,9 @@ const PAGE_RULES = [
   ["/employee-advances", "payroll.view"],
   ["/employee-advances/new", "payroll.create"],
   ["/employee-advances/:id/edit", "payroll.create"],
+  // مسير الرواتب (prompt 111, payroll.txt): the list + "/:id" with payroll.view; «مسير جديد» / تعديل are modals and
+  // the actions buttons (payroll.create / .post / .cancel). The PY source links follow this rule.
+  ["/payrolls", "payroll.view"],
   // الإدارة
   ["/audit-logs", "audit.view"],
   ["/settings", "settings.manage"],

@@ -36,6 +36,7 @@ export const NAV_LINKS = [
   { group: "hr", label: "الحضور والانصراف", path: "/attendance" },
   { group: "hr", label: "المكافآت والجزاءات", path: "/employee-adjustments" },
   { group: "hr", label: "سلف الموظفين", path: "/employee-advances" },
+  { group: "hr", label: "مسير الرواتب", path: "/payrolls" },
   { group: "reports", label: "التقرير اليومي", path: "/reports/daily" },
   { group: "reports", label: "تقرير المبيعات", path: "/reports/sales" },
   { group: "reports", label: "تقرير المشتريات", path: "/reports/purchases" },

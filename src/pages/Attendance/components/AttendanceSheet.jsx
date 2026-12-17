@@ -3,11 +3,14 @@
 // «حفظ» (attendance.manage) = ONE POST /attendance with the CHANGED rows that are not a plain حاضر (the whole row:
 // a record replaces the saved one), THEN a DELETE for each saved record turned back to a plain حاضر. The deletes run
 // only after the POST succeeded; one that fails is told by name (what was saved stays saved).
-// Usage: <AttendanceSheet key={…} day rows canEdit reloadDay onSaved({ message | error }, freshDay) onDirtyChange />
+// Usage: <AttendanceSheet key={…} day branchId rows canEdit reloadDay onSaved({ message | error, locked }, freshDay)
+//          onDirtyChange />
+// The month lock (the branch's payroll of that month is POSTED) → the message + «افتح المسير» (that payroll).
 // onDirtyChange(true / false): the parents ask before another day / branch / page drops the typed changes (the
 // unsaved-changes guard lives in Attendance.jsx: this table may sit in a hidden tab).
 import { useState } from "react";
 import Alert from "../../../components/ui/Alert";
+import PageLink from "../../../components/ui/PageLink";
 import DataTable from "../../../components/ui/DataTable";
 import Input from "../../../components/ui/Input";
 import Select from "../../../components/ui/Select";
@@ -20,18 +23,22 @@ import { deleteAttendance, saveAttendance } from "../attendanceApi";
 import {
   MAX_NOTES,
   MAX_RECORDS,
+  MONTH_LOCKED,
   changeRow,
   getSaveError,
+  isMonthLocked,
   isPlainRow,
   isRowChanged,
+  lockedPayrollPath,
   toRecord,
   validateRows,
 } from "../attendanceRows";
 
-function AttendanceSheet({ day, rows: savedRows, canEdit, reloadDay, onSaved, onDirtyChange }) {
+function AttendanceSheet({ day, branchId, rows: savedRows, canEdit, reloadDay, onSaved, onDirtyChange }) {
   const [rows, setRows] = useState(savedRows);
   const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
+  const [locked, setLocked] = useState(false); // the error is the month lock
   const [saving, setSaving] = useState(false);
 
   const savedById = new Map(savedRows.map((row) => [row.employeeId, row]));
@@ -55,6 +62,7 @@ function AttendanceSheet({ day, rows: savedRows, canEdit, reloadDay, onSaved, on
   async function handleSubmit(event) {
     event.preventDefault();
     setError("");
+    setLocked(false);
     const found = validateRows(changedRows);
     setErrors(found);
     if (Object.keys(found).length > 0) {
@@ -75,6 +83,7 @@ function AttendanceSheet({ day, rows: savedRows, canEdit, reloadDay, onSaved, on
       const found = getSaveError(err, toSave);
       if (found.employeeId) setErrors({ [found.employeeId]: { [found.field ?? "status"]: found.message } });
       setError(found.message);
+      setLocked(Boolean(found.locked));
       setSaving(false);
       return;
     }
@@ -82,19 +91,21 @@ function AttendanceSheet({ day, rows: savedRows, canEdit, reloadDay, onSaved, on
     // The deletes, one by one (each is a separate request): the names of the ones that failed.
     const failed = [];
     let lastError = "";
+    let lockedMonth = false;
     for (const row of toDelete) {
       try {
         await deleteAttendance(row.recordId);
       } catch (err) {
         failed.push(row.fullName);
-        lastError = getErrorMessage(err);
+        lockedMonth = isMonthLocked(err, "date");
+        lastError = lockedMonth ? MONTH_LOCKED : getErrorMessage(err);
       }
     }
     // The day again (the new records' ids); null when that fails: the parent loads it itself.
     const fresh = await reloadDay().catch(() => null);
     const saved = formatCount(toSave.length + toDelete.length - failed.length, "موظف", "موظفين");
     if (failed.length > 0) {
-      onSaved({ error: `اتحفظ ${saved}، بس ماتمسحش تسجيل: ${failed.join("، ")} (${lastError})` }, fresh);
+      onSaved({ error: `اتحفظ ${saved}، بس ماتمسحش تسجيل: ${failed.join("، ")} (${lastError})`, locked: lockedMonth }, fresh);
     } else {
       onSaved({ message: `تم حفظ حضور ${saved}` }, fresh);
     }
@@ -182,6 +193,11 @@ function AttendanceSheet({ day, rows: savedRows, canEdit, reloadDay, onSaved, on
       {error && (
         <Alert type="error" className="mb-4">
           {error}
+          {locked && (
+            <PageLink to={lockedPayrollPath(branchId, day)} fallback={null} className="ms-2 font-semibold underline">
+              افتح المسير
+            </PageLink>
+          )}
         </Alert>
       )}
       <DataTable columns={columns} rows={rows} rowKey="employeeId" dense rowClassName={rowClassName} />

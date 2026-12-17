@@ -589,13 +589,14 @@ export const WEEK10_PAGES = [
   { path: "/reports/purchase-costs", heading: "تقرير مصاريف الشراء" },
 ];
 
-// Every Week 11 screen (HR: attendance, bonuses / penalties, advances) with its page heading, for the same
-// cross-page specs (not wired into their loops yet: the Week 11 end-of-week test does it). Read only.
+// Every Week 11 screen (HR: attendance, bonuses / penalties, advances, the payroll) with its page heading, for the
+// same cross-page specs (console errors, font size, permissions). Read only: opening them writes nothing.
 export const WEEK11_PAGES = [
   { path: "/attendance", heading: "الحضور والانصراف" },
   { path: "/employee-adjustments", heading: "المكافآت والجزاءات" },
   { path: "/employee-advances", heading: "سلف الموظفين" },
   { path: "/employee-advances/new", heading: "سلفة جديدة" },
+  { path: "/payrolls", heading: "مسير الرواتب" },
 ];
 
 export async function getStoredToken(page) {

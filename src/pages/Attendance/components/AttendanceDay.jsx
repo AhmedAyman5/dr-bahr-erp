@@ -4,6 +4,7 @@
 // the page (its unsaved-changes guard covers a link click from either tab).
 import { useState } from "react";
 import Alert from "../../../components/ui/Alert";
+import PageLink from "../../../components/ui/PageLink";
 import ConfirmDialog from "../../../components/ui/ConfirmDialog";
 import DateInput from "../../../components/ui/DateInput";
 import EmptyState from "../../../components/ui/EmptyState";
@@ -17,7 +18,7 @@ import { NO_BRANCH_TEXT, isScopedWithoutBranch } from "../../../utils/branchScop
 import { todayDay } from "../../../utils/dates";
 import { hasPermission, isBranchScoped } from "../../../utils/permissions";
 import { getBranchEmployees, getDayAttendance } from "../attendanceApi";
-import { FUTURE_DAY_ERROR, buildRows } from "../attendanceRows";
+import { FUTURE_DAY_ERROR, buildRows, lockedPayrollPath } from "../attendanceRows";
 import AttendanceSheet from "./AttendanceSheet";
 
 // The rows of one day in one branch. Without employees.view / users.manage only the saved records are shown.
@@ -47,7 +48,7 @@ function AttendanceDay({ branches, dirty, onDirtyChange: setDirty }) {
   const [pending, setPending] = useState(null); // a filter change waiting for «تجاهل التغييرات»
   const [savedCount, setSavedCount] = useState(0);
   const [message, showMessage] = useAutoHideMessage();
-  const [saveError, setSaveError] = useState("");
+  const [saveError, setSaveError] = useState(null); // { text, locked } of a save that was half done
 
   const { data, loading, error, reload, setData } = useLoadData(
     () => loadDay(filters.day, filters.branchId, canListEmployees),
@@ -57,7 +58,7 @@ function AttendanceDay({ branches, dirty, onDirtyChange: setDirty }) {
 
   function applyFilters(changes) {
     setFilters({ ...filters, ...changes });
-    setSaveError("");
+    setSaveError(null);
     setDirty(false);
   }
 
@@ -78,9 +79,9 @@ function AttendanceDay({ branches, dirty, onDirtyChange: setDirty }) {
     if (fresh) setData(fresh);
     else reload();
     if (result.error) {
-      setSaveError(result.error);
+      setSaveError({ text: result.error, locked: Boolean(result.locked) });
     } else {
-      setSaveError("");
+      setSaveError(null);
       showMessage(result.message);
     }
   }
@@ -98,6 +99,7 @@ function AttendanceDay({ branches, dirty, onDirtyChange: setDirty }) {
       <AttendanceSheet
         key={`${data.day}|${data.branchId}|${savedCount}`}
         day={data.day}
+        branchId={data.branchId}
         rows={data.rows}
         canEdit={canEdit}
         reloadDay={() => loadDay(data.day, data.branchId, canListEmployees)}
@@ -138,7 +140,16 @@ function AttendanceDay({ branches, dirty, onDirtyChange: setDirty }) {
       )}
       {saveError && (
         <Alert type="error" className="mb-4">
-          {saveError}
+          {saveError.text}
+          {saveError.locked && (
+            <PageLink
+              to={lockedPayrollPath(filters.branchId, filters.day)}
+              fallback={null}
+              className="ms-2 font-semibold underline"
+            >
+              افتح المسير
+            </PageLink>
+          )}
         </Alert>
       )}
       {renderBody()}

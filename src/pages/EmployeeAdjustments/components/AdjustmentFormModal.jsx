@@ -1,18 +1,27 @@
 // Add / edit a bonus or a penalty (one modal, attendance.manage): الموظف · الشهر · مكافأة / جزاء · «مبلغ» / «أيام» with
 // ONE input (exactly one of amount / days is sent) · السبب. A DOES_NOT_EXIST employee clears the choice and
-// refreshes the lists; the month lock is shown under الشهر.
+// refreshes the lists; the month lock is shown under الشهر, with «افتح المسير» (the POSTED payroll of that month).
 // Usage: {formState && <AdjustmentFormModal adjustment={formState.adjustment} employees onClose onSaved onRefreshLists />}
 import { useState } from "react";
 import Alert from "../../../components/ui/Alert";
 import Button from "../../../components/ui/Button";
 import Input from "../../../components/ui/Input";
 import Modal from "../../../components/ui/Modal";
+import PageLink from "../../../components/ui/PageLink";
 import MonthInput from "../../../components/ui/MonthInput";
 import RadioCards from "../../../components/ui/RadioCards";
 import SearchSelect from "../../../components/ui/SearchSelect";
 import Textarea from "../../../components/ui/Textarea";
 import { createAdjustment, updateAdjustment } from "../employeeAdjustmentsApi";
-import { MAX_REASON, getInitialForm, getSaveError, isFormDirty, validateForm } from "../adjustmentForm";
+import {
+  MAX_REASON,
+  getInitialForm,
+  getSaveError,
+  isFormDirty,
+  lockedMonthOf,
+  lockedPayrollPath,
+  validateForm,
+} from "../adjustmentForm";
 
 const FORM_ID = "adjustment-form";
 const TYPE_OPTIONS = [
@@ -31,6 +40,7 @@ function AdjustmentFormModal({ adjustment, employees, onClose, onSaved, onRefres
   const [errors, setErrors] = useState({});
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [lockPath, setLockPath] = useState(""); // the month lock: the payroll to open
 
   const employeeOptions = employees.map((employee) => ({ value: employee.id, label: employee.fullName, sub: employee.code }));
 
@@ -39,6 +49,7 @@ function AdjustmentFormModal({ adjustment, employees, onClose, onSaved, onRefres
     const cleared = { ...errors };
     for (const key of Object.keys(changes)) delete cleared[key === "mode" ? "value" : key];
     setErrors(cleared);
+    if (changes.month || changes.employeeId) setLockPath("");
   }
 
   async function handleSubmit(event) {
@@ -54,9 +65,13 @@ function AdjustmentFormModal({ adjustment, employees, onClose, onSaved, onRefres
       const kind = saved.type === "PENALTY" ? "الجزاء" : "المكافأة";
       onSaved(`تم حفظ ${kind} — ${saved.employee?.fullName ?? ""}`);
     } catch (err) {
-      const { field, message } = getSaveError(err);
+      const { field, message, locked } = getSaveError(err);
       if (field) setErrors({ ...errors, [field]: message });
       else setError(message);
+      if (locked) {
+        const employee = employees.find((item) => item.id === form.employeeId) ?? adjustment?.employee;
+        setLockPath(lockedPayrollPath(employee?.branchId, lockedMonthOf(err, form.month)));
+      }
       if (field === "employeeId" && err.response?.data?.code === "DOES_NOT_EXIST") {
         setForm({ ...form, employeeId: "" });
         onRefreshLists();
@@ -101,6 +116,13 @@ function AdjustmentFormModal({ adjustment, employees, onClose, onSaved, onRefres
             error={errors.month}
           />
         </div>
+        {lockPath && (
+          <p className="-mt-2 text-sm">
+            <PageLink to={lockPath} fallback={null} className="font-semibold text-primary underline">
+              افتح المسير
+            </PageLink>
+          </p>
+        )}
         <RadioCards legend="النوع" name="adjustment-type" options={TYPE_OPTIONS} value={form.type} onChange={(type) => change({ type })} required />
         <RadioCards legend="الحساب" name="adjustment-mode" options={MODE_OPTIONS} value={form.mode} onChange={(mode) => change({ mode })} required />
         <Input

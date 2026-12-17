@@ -12,6 +12,7 @@ import {
   ArrowLeftRight,
   ArrowRightLeft,
   Award,
+  Banknote,
   BanknoteArrowDown,
   BanknoteArrowUp,
   BookOpenText,
@@ -158,7 +159,7 @@ export const NAV_GROUPS = [
       },
     ],
   },
-  // Week 11: the employees' month (attendance, bonuses / penalties, advances; Prompt 111 adds مسير الرواتب).
+  // Week 11: the employees' month (attendance, bonuses / penalties, advances, then the payroll that pays them).
   {
     id: "hr",
     title: "الموارد البشرية",
@@ -167,6 +168,7 @@ export const NAV_GROUPS = [
       { label: "الحضور والانصراف", path: "/attendance", icon: CalendarCheck, keywords: "حضور غياب تأخير إضافي إجازة" },
       { label: "المكافآت والجزاءات", path: "/employee-adjustments", icon: Award, keywords: "مكافأة جزاء خصم" },
       { label: "سلف الموظفين", path: "/employee-advances", icon: HandCoins, keywords: "سلفة قسط موظف" },
+      { label: "مسير الرواتب", path: "/payrolls", icon: Banknote, keywords: "مرتب مرتبات رواتب صرف مفردات" },
     ],
   },
   {

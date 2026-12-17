@@ -194,7 +194,7 @@ export const JOURNAL_SOURCES = [
   // Week 10 (FRONTEND_WEEK10_READ_FIRST 0.2 / 0.8): a purchase cost (also the integrity check's document type LC).
   { value: "LC", label: "مصاريف شراء" },
   // Week 11 (FRONTEND_WEEK11_READ_FIRST 0.6): an employee's advance (1107 / the cash box) and a payroll (5208 / 2103 /
-  // 1107 / the cash box; its page comes with Prompt 111).
+  // 1107 / the cash box).
   { value: "EA", label: "سلفة موظف" },
   { value: "PY", label: "مسير رواتب" },
   { value: "MANUAL", label: "قيد يدوي" },

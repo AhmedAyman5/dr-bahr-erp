@@ -46,7 +46,7 @@ export async function getAdvance(id) {
 
 // The body from the form (create + PATCH: the same fields, PATCH merges them). Never branchId / code / status.
 // notes: left out on create when empty, null on edit (clears it). Money as numbers.
-export function toAdvanceBody(form, isEdit) {
+function toAdvanceBody(form, isEdit) {
   return {
     advanceDate: form.advanceDate,
     employeeId: form.employeeId,

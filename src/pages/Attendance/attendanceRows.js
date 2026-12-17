@@ -6,11 +6,11 @@
 import { getErrorMessage } from "../../utils/errors";
 import { toDay } from "../../utils/dates";
 
-export const MAX_MINUTES = 600;
+const MAX_MINUTES = 600;
 export const MAX_NOTES = 250;
 export const MAX_RECORDS = 200;
 
-export const MINUTES_ERROR = `من 0 لـ ${MAX_MINUTES} دقيقة (رقم صحيح)`;
+const MINUTES_ERROR = `من 0 لـ ${MAX_MINUTES} دقيقة (رقم صحيح)`;
 export const FUTURE_DAY_ERROR = "ماينفعش تسجل حضور ليوم لسه ماجاش";
 export const MONTH_LOCKED = "رواتب الشهر ده اتصرفت للفرع: الغي المسير الأول";
 
@@ -123,7 +123,14 @@ export function isMonthLocked(err, field) {
   return code === "BAD_REQUEST" && errorField === field && String(message).includes("POSTED");
 }
 
-// A save error → { message (the Alert), employeeId + field (under that row's input) | null }.
+// «افتح المسير» of a month lock: the POSTED payroll of that branch and month (the payrolls list reads the query).
+export function lockedPayrollPath(branchId, day) {
+  const params = new URLSearchParams({ branchId, month: day.slice(0, 7), status: "POSTED" });
+  return `/payrolls?${params}`;
+}
+
+// A save error → { message (the Alert), employeeId + field (under that row's input) | null, locked (the month lock:
+// the Alert links to the payroll) }.
 // "records.N.<field>": N = the N-th SENT record (`sentRows`).
 export function getSaveError(err, sentRows) {
   const { code, field, message } = err.response?.data || {};
@@ -133,7 +140,7 @@ export function getSaveError(err, sentRows) {
     const text = RECORD_TEXTS[`${code}:${match[2]}`] ?? getErrorMessage(err);
     return { message: row ? `${row.fullName}: ${text}` : text, employeeId: row?.employeeId, field: RECORD_FIELDS[match[2]] };
   }
-  if (isMonthLocked(err, "date")) return { message: MONTH_LOCKED };
+  if (isMonthLocked(err, "date")) return { message: MONTH_LOCKED, locked: true };
   if (code === "BAD_REQUEST" && field === "date") {
     const text = String(message);
     if (text.includes("after today")) return { message: FUTURE_DAY_ERROR };

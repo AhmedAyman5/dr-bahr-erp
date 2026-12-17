@@ -64,3 +64,13 @@ export async function saveAttendance(day, records) {
 export async function deleteAttendance(id) {
   await api.delete(`/attendance/${id}`);
 }
+
+// «ملخص الشهر» (payroll.txt C): GET /attendance/summary?month&branchId (not paginated, by name) → { month, branchId,
+// employees: [{ employee: { id, code, fullName, branchId }, absentDays, paidLeaveDays, unpaidLeaveDays, lateMinutes,
+// overtimeMinutes, bonuses: { amount, days }, penalties: { amount, days } }] }. Every active employee of the branch
+// (also the ones with nothing recorded or no salary). branchId left out = the user's branch, or every branch for a
+// user who sees them all. The bonuses / penalties are AS ENTERED (the amounts and the days apart, no money from days).
+export async function getAttendanceSummary(month, branchId) {
+  const response = await api.get("/attendance/summary", { params: { month, branchId: branchId || undefined } });
+  return response.data.data;
+}

@@ -122,6 +122,7 @@ export const HELP_PAGES = [
     group: "hr",
     paths: ["/employee-advances", "/employee-advances/new", "/employee-advances/:id", "/employee-advances/:id/edit"],
   },
+  { id: "payrolls", group: "hr", paths: ["/payrolls", "/payrolls/:id"] },
   // التقارير, in the Sidebar's order (أعمار الديون needs reports.accounts, but it sits in this Sidebar group).
   { id: "daily-report", group: "reports", paths: ["/reports/daily"] },
   { id: "sales-report", group: "reports", paths: ["/reports/sales"] },

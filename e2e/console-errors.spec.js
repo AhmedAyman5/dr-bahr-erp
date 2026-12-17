@@ -17,6 +17,7 @@ import {
   WEEK7_PAGES,
   WEEK8_PAGES,
   WEEK10_PAGES,
+  WEEK11_PAGES,
 } from "./helpers.js";
 
 const LOG_409 = "console error: Failed to load resource: the server responded with a status of 409 (Conflict)";
@@ -38,13 +39,13 @@ test("an allow-once pattern removes exactly ONE matching error", () => {
 });
 
 appTest.describe("with backend", () => {
-  appTest("every Week 4 / 5 / 6 / 7 / 8 / 10 page loads with its data and no console / page error", async ({ page, request }) => {
+  appTest("every Week 4 / 5 / 6 / 7 / 8 / 10 / 11 page loads with its data and no console / page error", async ({ page, request }) => {
     appTest.skip(!(await isApiUp(request)), API_DOWN_MESSAGE);
-    // 31 full page loads (each one runs GET /auth/me first).
-    appTest.setTimeout(90_000);
+    // 36 full page loads (each one runs GET /auth/me first).
+    appTest.setTimeout(105_000);
     const session = await apiLogin(request);
     await setSession(page, session.access_token, session.user);
-    for (const { path, heading } of [...WEEK4_PAGES, ...WEEK5_PAGES, ...WEEK6_PAGES, ...WEEK7_PAGES, ...WEEK8_PAGES, ...WEEK10_PAGES]) {
+    for (const { path, heading } of [...WEEK4_PAGES, ...WEEK5_PAGES, ...WEEK6_PAGES, ...WEEK7_PAGES, ...WEEK8_PAGES, ...WEEK10_PAGES, ...WEEK11_PAGES]) {
       await page.goto(path);
       await expect(page.getByRole("heading", { level: 1, name: heading }), path).toBeVisible();
       // Loaded: no spinner text, no error state.

@@ -46,6 +46,20 @@ export function isMonthLocked(err) {
   return code === "BAD_REQUEST" && field === "month" && String(message).includes("POSTED");
 }
 
+// The locked month named by that stable message ("The payroll of 2026-11 …"): an edit may move an adjustment INTO or
+// OUT OF a locked month, so the form's month is only the fallback.
+export function lockedMonthOf(err, fallback) {
+  const match = /\d{4}-\d{2}/.exec(String(err.response?.data?.message ?? ""));
+  return match ? match[0] : fallback;
+}
+
+// «افتح المسير» of a month lock: the POSTED payroll of the employee's branch and that month (the payrolls list reads
+// the query). "" without a branch.
+export function lockedPayrollPath(branchId, month) {
+  if (!branchId || !month) return "";
+  return `/payrolls?${new URLSearchParams({ branchId, month, status: "POSTED" })}`;
+}
+
 const FIELD_ERRORS = {
   "BAD_REQUEST:amount": ["value", ONE_OF],
   "BAD_REQUEST:days": ["value", ONE_OF],
@@ -57,9 +71,9 @@ const FIELD_ERRORS = {
   "FORBIDDEN:employeeId": ["employeeId", "الموظف ده مش في فرعك"],
 };
 
-// A save / delete error → { field, message } (field null = the Alert).
+// A save / delete error → { field, message, locked } (field null = the Alert; locked = the month lock).
 export function getSaveError(err) {
-  if (isMonthLocked(err)) return { field: "month", message: MONTH_LOCKED };
+  if (isMonthLocked(err)) return { field: "month", message: MONTH_LOCKED, locked: true };
   const { code, field } = err.response?.data || {};
   const found = FIELD_ERRORS[`${code}:${field}`];
   if (found) return { field: found[0], message: found[1] };

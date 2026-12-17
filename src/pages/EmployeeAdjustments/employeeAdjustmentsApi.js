@@ -37,7 +37,7 @@ export async function getAdjustments({ page, pageSize, employeeId, branchId, mon
 
 // { employeeId, month, type, amount | days, reason }: EXACTLY one of amount / days (a number), never both.
 // The same body on edit: PATCH merges it, and sending amount clears the saved days (and the other way round).
-export function toAdjustmentBody(form) {
+function toAdjustmentBody(form) {
   const body = { employeeId: form.employeeId, month: form.month, type: form.type, reason: form.reason.trim() };
   if (form.mode === "days") body.days = Number(form.value);
   else body.amount = Number(form.value);

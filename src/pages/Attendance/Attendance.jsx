@@ -1,8 +1,9 @@
 // الحضور والانصراف (/attendance, attendance.view; Week 11, hr.txt B, FRONTEND_WEEK11_READ_FIRST PART 1 B). Only the
 // EXCEPTIONS are saved (غياب، إجازة، تأخير، إضافي): an employee with no record on a day = a normal present day.
-// Two tabs (?tab=day|log, replace): «تسجيل اليوم» (AttendanceDay: one day of one branch, saved by attendance.manage)
-// and «السجل» (AttendanceLog: every saved record, paginated). The day tab stays MOUNTED (hidden) while the log is
-// shown, so switching tabs never drops typed changes; the unsaved-changes guard lives here (not in the hidden tab).
+// Three tabs (?tab=day|log|summary, replace): «تسجيل اليوم» (AttendanceDay: one day of one branch, saved by
+// attendance.manage), «السجل» (AttendanceLog: every saved record, paginated) and «ملخص الشهر» (AttendanceSummary: a
+// month per employee, checked before the payroll). The day tab stays MOUNTED (hidden) while another tab is shown, so
+// switching tabs never drops typed changes; the unsaved-changes guard lives here (not in the hidden tab).
 // ONE lists loader: the branches + every employee (employees.view
 // or users.manage; a scoped user's branch only) for the log's الموظف filter.
 import { useState } from "react";
@@ -19,10 +20,12 @@ import { hasPermission, isBranchScoped } from "../../utils/permissions";
 import { getBranches, getEmployees } from "./attendanceApi";
 import AttendanceDay from "./components/AttendanceDay";
 import AttendanceLog from "./components/AttendanceLog";
+import AttendanceSummary from "./components/AttendanceSummary";
 
 const TABS = [
   { id: "day", label: "تسجيل اليوم" },
   { id: "log", label: "السجل" },
+  { id: "summary", label: "ملخص الشهر" },
 ];
 
 // branches + employees (null = the user can't list them: the log has no الموظف filter).
@@ -63,6 +66,7 @@ function Attendance() {
           <AttendanceDay branches={data.branches} dirty={dayDirty} onDirtyChange={setDayDirty} />
         </div>
         {tab.id === "log" && <AttendanceLog branches={data.branches} employees={data.employees} />}
+        {tab.id === "summary" && <AttendanceSummary branches={data.branches} />}
       </>
     );
   }

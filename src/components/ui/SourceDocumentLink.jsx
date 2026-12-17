@@ -15,7 +15,8 @@
 //   sourceType "MO" (maintenance order) → a link to /maintenance-orders/:sourceId (Week 8: entries + MAINTENANCE movements)
 //   sourceType "LC" (purchase cost)    → a link to /purchase-costs/:sourceId (Week 10: entries + LANDED_COST movements)
 //   sourceType "EA" (employee advance) → a link to /employee-advances/:sourceId (Week 11: entries, an employee's
-//                                        statement). "PY" (a payroll) stays plain text until its page (Prompt 111).
+//                                        statement)
+//   sourceType "PY" (payroll)          → a link to /payrolls/:sourceId (Week 11: entries, statements)
 //   another document type (no details page) → the number as plain text
 //   no document (OPENING / ADJUSTMENT) → "-"
 // A page the session user may not open → the number as plain text (PageLink).
@@ -40,6 +41,7 @@ const DOCUMENT_PAGES = {
   MO: "/maintenance-orders",
   LC: "/purchase-costs",
   EA: "/employee-advances",
+  PY: "/payrolls",
 };
 
 function SourceDocumentLink({ movement }) {

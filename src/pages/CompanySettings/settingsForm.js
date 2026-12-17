@@ -21,7 +21,7 @@ export const MAX_LENGTHS = {
   invoiceFooter: 500,
 };
 // Week 11: the payroll settings (numbers kept as the typed text, like the tax).
-export const PAYROLL_FIELDS = ["payrollDayDivisor", "workHoursPerDay", "overtimeMultiplier"];
+const PAYROLL_FIELDS = ["payrollDayDivisor", "workHoursPerDay", "overtimeMultiplier"];
 const FIELDS = [...Object.keys(MAX_LENGTHS), "defaultTaxPercent", "logo", ...PAYROLL_FIELDS];
 
 // The logo: PNG / JPEG, at most 500KB (the picture itself: file.size ≤ 512000).

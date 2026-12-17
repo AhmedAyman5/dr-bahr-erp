@@ -1,7 +1,19 @@
 // Week 5 permissions on the frontend: the Sidebar + the page guard (routes/pagePermissions.js), GET /auth/me on load,
 // 401 → login with "انتهت الجلسة", the Header's role name and "تغيير كلمة المرور". No backend: fake sessions
 // (setFakeSession mocks GET /auth/me) and EVERY other API call mocked (mockOtherApi: 404 unless a test says otherwise).
-import { test, expect, setFakeSession, getStoredToken, FAKE_USER, API_URL, WEEK4_PAGES, WEEK5_PAGES, WEEK6_PAGES, WEEK10_PAGES } from "./helpers";
+import {
+  test,
+  expect,
+  setFakeSession,
+  getStoredToken,
+  FAKE_USER,
+  API_URL,
+  WEEK4_PAGES,
+  WEEK5_PAGES,
+  WEEK6_PAGES,
+  WEEK10_PAGES,
+  WEEK11_PAGES,
+} from "./helpers";
 import { HELP_LINK_LABEL, NAV_LINKS, openAllSidebarGroups } from "./session-helpers";
 import { CORS, SALES_USER, VIEWER_USER, mockOtherApi, mockStatus } from "./permission-fixtures";
 
@@ -85,6 +97,9 @@ test("بياع: the Sidebar shows only the role's pages; other pages are refused
     "/customers/x1/statement",
     // Week 10: no purchase-costs.view for بياع (the list, the form and «تقرير مصاريف الشراء»).
     ...WEEK10_PAGES.map((item) => item.path),
+    // Week 11: no HR key for بياع (attendance, bonuses / penalties, advances, the payroll).
+    ...WEEK11_PAGES.map((item) => item.path),
+    "/payrolls/x1",
   ]) {
     await expectRefused(page, path);
     await expect(nav.getByRole("link")).toHaveText(SALES_LINKS);

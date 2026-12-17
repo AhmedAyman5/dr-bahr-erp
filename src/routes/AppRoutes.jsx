@@ -107,6 +107,8 @@ const EmployeeAdjustments = lazy(() => import("../pages/EmployeeAdjustments/Empl
 const EmployeeAdvances = lazy(() => import("../pages/EmployeeAdvances/EmployeeAdvances"));
 const EmployeeAdvanceDetails = lazy(() => import("../pages/EmployeeAdvances/EmployeeAdvanceDetails"));
 const EmployeeAdvanceForm = lazy(() => import("../pages/EmployeeAdvances/EmployeeAdvanceForm"));
+const Payrolls = lazy(() => import("../pages/Payrolls/Payrolls"));
+const PayrollDetails = lazy(() => import("../pages/Payrolls/PayrollDetails"));
 
 const router = createBrowserRouter(
   createRoutesFromElements(
@@ -236,13 +238,16 @@ const router = createBrowserRouter(
           <Route path="vehicle-days" element={<VehicleDays />} />
           <Route path="vehicle-days/:id" element={<VehicleDayDetails />} />
           <Route path="reports/fleet" element={<FleetReports />} />
-          {/* Week 11 HR: attendance (2 tabs) + bonuses / penalties (list + modal) + advances (a document). */}
+          {/* Week 11 HR: attendance (3 tabs) + bonuses / penalties (list + modal) + advances (a document) + the payroll
+              (a list + its page; new / edit = a modal). */}
           <Route path="attendance" element={<Attendance />} />
           <Route path="employee-adjustments" element={<EmployeeAdjustments />} />
           <Route path="employee-advances" element={<EmployeeAdvances />} />
           <Route path="employee-advances/new" element={<EmployeeAdvanceForm key="new" />} />
           <Route path="employee-advances/:id" element={<EmployeeAdvanceDetails />} />
           <Route path="employee-advances/:id/edit" element={<EmployeeAdvanceForm key="edit" />} />
+          <Route path="payrolls" element={<Payrolls />} />
+          <Route path="payrolls/:id" element={<PayrollDetails />} />
           <Route path="customers" element={<Customers />} />
           <Route path="customers/:id/statement" element={<Statement key="customer" kind="customer" />} />
           <Route path="suppliers" element={<Suppliers />} />
